@@ -1,0 +1,33 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8001:8000"
+    env_file:
+      - ./.env
+    depends_on:
+      - db
+    networks:
+      - aplec-network
+
+  db:
+    image: postgres:16
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    env_file:
+      - ./.env
+    environment:
+      POSTGRES_DB: ${DB_NAME:-aplec}
+      POSTGRES_USER: ${DB_USER:-aplec}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-aplec}
+    ports:
+      - "5432:5432"
+    networks:
+      - aplec-network
+
+volumes:
+  postgres_data:
+
+networks:
+  aplec-network:
+    driver: bridge
