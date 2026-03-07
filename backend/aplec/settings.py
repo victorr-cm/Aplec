@@ -73,11 +73,11 @@ WSGI_APPLICATION = 'aplec.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.getenv('DB_NAME', 'aplec'),
-        'USER': os.getenv('DB_USER', 'aplec'),
-        'PASSWORD': os.getenv('DB_PASSWORD', 'aplec'),
-        'HOST': os.getenv('DB_HOST', 'localhost'),
-        'PORT': os.getenv('DB_PORT', '5432'),
+        'NAME': os.getenv('DATABASE_NAME', 'aplec'),
+        'USER': os.getenv('DATABASE_USER', 'aplec'),
+        'PASSWORD': os.getenv('DATABASE_PASSWORD', 'aplec'),
+        'HOST': os.getenv('DATABASE_HOST', 'localhost'),
+        'PORT': os.getenv('DATABASE_PORT', '5432'),
     }
 }
 
