@@ -1,10 +1,18 @@
 import 'package:flutter/material.dart';
-import 'package:aplec/screens/login_screen.dart';
-import 'package:aplec/utils/constants.dart';
+import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:aplec/screens/login_screen.dart';
+import 'package:aplec/screens/main_screen.dart';
+import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/utils/constants.dart';
 
 void main() {
-  runApp(const AplecApp());
+  runApp(
+    MultiProvider(
+      providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
+      child: const AplecApp(),
+    ),
+  );
 }
 
 class AplecApp extends StatelessWidget {
@@ -14,24 +22,34 @@ class AplecApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: AppStrings.appTitle,
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
-        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
         colorScheme: ColorScheme.fromSeed(
           seedColor: AppColors.primary,
           primary: AppColors.primary,
           secondary: AppColors.secondary,
-          error: AppColors.error,
+          surface: AppColors.surface,
+          background: AppColors.background,
         ),
-        scaffoldBackgroundColor: AppColors.background,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
+        appBarTheme: AppBarTheme(
+          backgroundColor: AppColors.background,
+          elevation: 0,
           centerTitle: true,
+          titleTextStyle: GoogleFonts.outfit(
+            color: Colors.black,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          iconTheme: const IconThemeData(color: Colors.black),
         ),
       ),
       initialRoute: '/',
-      routes: {'/': (context) => const LoginScreen()},
+      routes: {
+        '/': (context) => const LoginScreen(),
+        '/home': (context) => const MainScreen(),
+      },
     );
   }
 }
