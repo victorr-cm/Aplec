@@ -5,12 +5,9 @@
 // gestures. You can also use WidgetTester to find child widgets in the widget
 // tree, read text, and verify that the values of widget properties are correct.
 
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import '../lib/main.dart';
-import '../lib/utils/constants.dart';
-import '../lib/screens/login_screen.dart';
+import 'package:aplec/main.dart';
+import 'package:aplec/utils/constants.dart';
 
 void main() {
   testWidgets('Login screen smoke test', (WidgetTester tester) async {
