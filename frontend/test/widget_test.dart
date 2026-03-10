@@ -18,7 +18,7 @@ void main() {
     // Verify that the login screen elements are present
     // We check for "Ingresar" (the login button text)
     expect(find.text(AppStrings.loginButton), findsOneWidget);
-    
+
     // Check for email label
     expect(find.text(AppStrings.emailLabel), findsOneWidget);
   });
