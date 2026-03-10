@@ -2,7 +2,7 @@ name: Backend CI
 
 on:
   pull_request:
-    branches: [develop, main]
+    branches: [develop, main, feature/**]
     paths:
       - "backend/**"
 
@@ -26,11 +26,11 @@ jobs:
           --health-retries=5
 
     env:
-      DATABASE_NAME: test_db
-      DATABASE_USER: test_user
-      DATABASE_PASSWORD: test_pass
-      DATABASE_HOST: localhost
-      DATABASE_PORT: "5432"
+      DB_NAME: test_db
+      DB_USER: test_user
+      DB_PASSWORD: test_pass
+      DB_HOST: localhost
+      DB_PORT: "5432"
 
     defaults:
       run:
