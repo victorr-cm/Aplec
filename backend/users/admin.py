@@ -16,6 +16,7 @@ class UserAdmin(BaseUserAdmin):
         ('Perfil', {'fields': ('bio', 'birth_date', 'location', 'avatar')}),
     )
     add_fieldsets = BaseUserAdmin.add_fieldsets + (
-        ('Perfil', {'fields': ('email', 'bio', 'birth_date',
-                                'location', 'avatar')}),
+        ('Perfil', {'fields': (
+            'email', 'bio', 'birth_date', 'location', 'avatar',
+        )}),
     )
