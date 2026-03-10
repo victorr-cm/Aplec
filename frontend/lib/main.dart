@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'screens/main_screen.dart';
-import 'providers/event_provider.dart';
-import 'utils/constants.dart';
+import 'package:aplec/screens/login_screen.dart';
+import 'package:aplec/screens/main_screen.dart';
+import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/utils/constants.dart';
 
 void main() {
   runApp(
     MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => EventProvider()),
-      ],
+      providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
       child: const AplecApp(),
     ),
   );
@@ -33,12 +32,11 @@ class AplecApp extends StatelessWidget {
           surface: AppColors.surface,
           background: AppColors.background,
         ),
-        textTheme: GoogleFonts.outfitTextTheme(
-          Theme.of(context).textTheme,
-        ),
+        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
         appBarTheme: AppBarTheme(
           backgroundColor: AppColors.background,
           elevation: 0,
+          centerTitle: true,
           titleTextStyle: GoogleFonts.outfit(
             color: Colors.black,
             fontSize: 20,
@@ -47,7 +45,11 @@ class AplecApp extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.black),
         ),
       ),
-      home: const MainScreen(),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const LoginScreen(),
+        '/home': (context) => const MainScreen(),
+      },
     );
   }
 }
