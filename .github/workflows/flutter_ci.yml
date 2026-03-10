@@ -4,9 +4,9 @@ name: Flutter CI
 # hacia las ramas principales (main o master).
 on:
   push:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "develop", "feature/*" ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ "main", "master", "develop", "feature/*" ]
 
 jobs:
   test-and-lint:
