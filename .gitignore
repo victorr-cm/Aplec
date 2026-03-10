@@ -235,3 +235,4 @@ frontend/**/*.keystore
 frontend/**/*.jks
 
 .cursor/
+.antigravity/
