@@ -75,7 +75,3 @@ Ver `flutter doctor` si falta configurar el entorno (Android SDK, etc.).
 | 4 | Abrir http://localhost:8001 | `flutter run -d chrome` (o otro dispositivo) |
 
 ---
-
-## Licencia y contacto
-
-Proyecto universitario. Ver documentación en cada carpeta (`backend/README.md`, `frontend/`) para más detalle.

@@ -47,4 +47,3 @@ app.*.map.json
 # Agent related
 .agents/
 .antigravity/
-
