@@ -12,6 +12,9 @@ jobs:
   test-and-lint:
     # El servidor en la nube de GitHub usará una máquina con Ubuntu para correr el código
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
 
     steps:
       # 1. Descarga el código de tu repositorio en la máquina virtual de GitHub
