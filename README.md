@@ -74,6 +74,7 @@ Ver `flutter doctor` si falta configurar el entorno (Android SDK, etc.).
 | 3 | `make up-build` | `flutter pub get` |
 | 4 | Abrir http://localhost:8001 | `flutter run -d chrome` (o otro dispositivo) |
 
+<<<<<<< HEAD
 ---
 
 ## Setup para desarrollo
@@ -116,3 +117,6 @@ pre-commit run --all-files
 ## Licencia y contacto
 
 Proyecto universitario. Ver documentación en cada carpeta (`backend/README.md`, `frontend/`) para más detalle.
+=======
+---
+>>>>>>> origin/develop
