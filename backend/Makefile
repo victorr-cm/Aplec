@@ -67,7 +67,7 @@ bash:
 	docker compose exec web bash
 
 psql:
-	docker compose exec db psql -U $${DB_USER:-aplec} -d $${DB_NAME:-aplec}
+	docker compose exec db psql -U $${POSTGRES_USER:-aplec} -d $${POSTGRES_DB:-aplec}
 
 pip-install:
 	docker compose exec web pip install -r requirements.txt

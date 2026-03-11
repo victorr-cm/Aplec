@@ -1,0 +1,325 @@
+import shutil
+import tempfile
+from io import BytesIO
+
+from django.core.files.uploadedfile import SimpleUploadedFile
+from django.test import override_settings
+from PIL import Image
+from rest_framework import status
+from rest_framework.test import APITestCase
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from users.models import User
+
+MEDIA_ROOT_TESTS = tempfile.mkdtemp()
+
+
+def _make_image(fmt="JPEG", name="avatar.jpg"):
+    buf = BytesIO()
+    Image.new("RGB", (100, 100)).save(buf, format=fmt)
+    buf.seek(0)
+    ct = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}[fmt]
+    return SimpleUploadedFile(name, buf.read(), content_type=ct)
+
+
+class _AuthMixin:
+    """Helpers compartidos para tests que requieren autenticación JWT."""
+
+    def _create_user(self, email="user@example.com", password="testpass1234"):
+        return User.objects.create_user(email=email, password=password)
+
+    def _auth(self, user):
+        token = RefreshToken.for_user(user)
+        self.client.credentials(
+            HTTP_AUTHORIZATION=f"Bearer {token.access_token}",
+        )
+        return token
+
+
+# ───────────────────────── Auth endpoints ─────────────────────────
+
+
+class RegisterViewTest(APITestCase):
+    URL = "/api/auth/register/"
+
+    def test_register_success(self):
+        data = {
+            "email": "new@example.com",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resp.data["email"], "new@example.com")
+        self.assertIn("id", resp.data)
+        self.assertTrue(User.objects.filter(email="new@example.com").exists())
+
+    def test_register_duplicate_email(self):
+        User.objects.create_user(email="dup@example.com", password="pass1234")
+        data = {
+            "email": "dup@example.com",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_register_passwords_mismatch(self):
+        data = {
+            "email": "new@example.com",
+            "password": "securepass123",
+            "password_confirm": "otherpass123",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_register_password_too_short(self):
+        data = {
+            "email": "new@example.com",
+            "password": "short",
+            "password_confirm": "short",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_register_missing_fields(self):
+        resp = self.client.post(self.URL, {})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class LoginViewTest(_AuthMixin, APITestCase):
+    URL = "/api/auth/login/"
+
+    def setUp(self):
+        self.user = self._create_user()
+
+    def test_login_success(self):
+        resp = self.client.post(
+            self.URL, {"email": "user@example.com", "password": "testpass1234"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn("access", resp.data)
+        self.assertIn("refresh", resp.data)
+        self.assertEqual(resp.data["user"]["email"], "user@example.com")
+
+    def test_login_wrong_password(self):
+        resp = self.client.post(
+            self.URL, {"email": "user@example.com", "password": "wrongpass"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+        self.assertEqual(resp.data["detail"], "Credenciales incorrectas.")
+
+    def test_login_nonexistent_email(self):
+        resp = self.client.post(
+            self.URL, {"email": "ghost@example.com", "password": "testpass1234"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_login_missing_fields(self):
+        resp = self.client.post(self.URL, {})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+class LogoutViewTest(_AuthMixin, APITestCase):
+    URL = "/api/auth/logout/"
+
+    def setUp(self):
+        self.user = self._create_user()
+        self.token = self._auth(self.user)
+
+    def test_logout_success(self):
+        resp = self.client.post(self.URL, {"refresh": str(self.token)})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["detail"], "Sesión cerrada correctamente.")
+
+    def test_logout_invalid_token(self):
+        resp = self.client.post(self.URL, {"refresh": "invalid-token"})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_logout_missing_refresh(self):
+        resp = self.client.post(self.URL, {})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_logout_unauthenticated(self):
+        self.client.credentials()
+        resp = self.client.post(self.URL, {"refresh": str(self.token)})
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class TokenRefreshViewTest(_AuthMixin, APITestCase):
+    URL = "/api/auth/token/refresh/"
+
+    def test_refresh_success(self):
+        user = self._create_user()
+        token = RefreshToken.for_user(user)
+        resp = self.client.post(self.URL, {"refresh": str(token)})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn("access", resp.data)
+
+    def test_refresh_invalid_token(self):
+        resp = self.client.post(self.URL, {"refresh": "bad-token"})
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ───────────────────────── Profile endpoints ─────────────────────────
+
+
+class ProfileViewTest(_AuthMixin, APITestCase):
+    URL = "/api/perfil/me/"
+
+    def setUp(self):
+        self.user = self._create_user()
+        self._auth(self.user)
+
+    def test_get_profile(self):
+        resp = self.client.get(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["email"], "user@example.com")
+        self.assertIn("id", resp.data)
+        self.assertIn("created_at", resp.data)
+
+    def test_get_profile_unauthenticated(self):
+        self.client.credentials()
+        resp = self.client.get(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_patch_profile(self):
+        resp = self.client.patch(
+            self.URL, {"username": "Nuevo", "bio": "Hola"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["username"], "Nuevo")
+        self.assertEqual(resp.data["bio"], "Hola")
+
+    def test_patch_cannot_change_email(self):
+        self.client.patch(self.URL, {"email": "hacked@example.com"})
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.email, "user@example.com")
+
+    def test_patch_location_fields(self):
+        resp = self.client.patch(
+            self.URL,
+            {
+                "location_text": "Barcelona",
+                "location_lat": "41.389000",
+                "location_lon": "2.159000",
+            },
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["location_text"], "Barcelona")
+
+
+@override_settings(MEDIA_ROOT=MEDIA_ROOT_TESTS)
+class AvatarUploadViewTest(_AuthMixin, APITestCase):
+    URL = "/api/perfil/me/avatar/"
+
+    def setUp(self):
+        self.user = self._create_user()
+        self._auth(self.user)
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(MEDIA_ROOT_TESTS, ignore_errors=True)
+        super().tearDownClass()
+
+    def test_upload_avatar_jpeg(self):
+        img = _make_image("JPEG")
+        resp = self.client.post(self.URL, {"avatar": img}, format="multipart")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn("avatar", resp.data)
+        self.user.refresh_from_db()
+        self.assertNotEqual(self.user.avatar, "")
+
+    def test_upload_avatar_png(self):
+        img = _make_image("PNG", name="avatar.png")
+        resp = self.client.post(self.URL, {"avatar": img}, format="multipart")
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+    def test_upload_too_large(self):
+        big = SimpleUploadedFile(
+            "big.jpg", b"\x00" * (6 * 1024 * 1024), content_type="image/jpeg",
+        )
+        resp = self.client.post(self.URL, {"avatar": big}, format="multipart")
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_upload_invalid_type(self):
+        gif = SimpleUploadedFile("a.gif", b"GIF89a", content_type="image/gif")
+        resp = self.client.post(self.URL, {"avatar": gif}, format="multipart")
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_upload_unauthenticated(self):
+        self.client.credentials()
+        img = _make_image("JPEG")
+        resp = self.client.post(self.URL, {"avatar": img}, format="multipart")
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class ChangePasswordViewTest(_AuthMixin, APITestCase):
+    URL = "/api/perfil/me/change-password/"
+
+    def setUp(self):
+        self.user = self._create_user()
+        self._auth(self.user)
+
+    def test_change_password_success(self):
+        data = {
+            "old_password": "testpass1234",
+            "new_password": "newpass12345",
+            "new_password_confirm": "newpass12345",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("newpass12345"))
+
+    def test_change_password_wrong_old(self):
+        data = {
+            "old_password": "wrongpass",
+            "new_password": "newpass12345",
+            "new_password_confirm": "newpass12345",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_change_password_mismatch(self):
+        data = {
+            "old_password": "testpass1234",
+            "new_password": "newpass12345",
+            "new_password_confirm": "different123",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_change_password_unauthenticated(self):
+        self.client.credentials()
+        data = {
+            "old_password": "testpass1234",
+            "new_password": "newpass12345",
+            "new_password_confirm": "newpass12345",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class DeleteAccountViewTest(_AuthMixin, APITestCase):
+    URL = "/api/perfil/me/delete/"
+
+    def setUp(self):
+        self.user = self._create_user()
+        self._auth(self.user)
+
+    def test_delete_account_soft_delete(self):
+        resp = self.client.delete(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["detail"], "Cuenta desactivada.")
+        self.user.refresh_from_db()
+        self.assertFalse(self.user.is_active)
+
+    def test_user_still_exists_in_db(self):
+        self.client.delete(self.URL)
+        self.assertTrue(User.objects.filter(email="user@example.com").exists())
+
+    def test_delete_unauthenticated(self):
+        self.client.credentials()
+        resp = self.client.delete(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
