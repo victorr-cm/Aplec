@@ -100,20 +100,7 @@ make down
 
 ## Setup para desarrollo
 
-### Instalar pre-commit hooks (solo la primera vez)
-
-```bash
-pip install pre-commit
-pre-commit install
-```
-
-Esto instalará hooks que se ejecutan automáticamente antes de cada commit. Si el código no pasa black, flake8 o isort, el commit se bloquea.
-
-### Ejecutar manualmente en todo el proyecto
-
-```bash
-pre-commit run --all-files
-```
+Ver la sección de pre-commit en el [README de la raíz](../README.md#setup-para-desarrollo).
 
 ## Comandos Make
 
