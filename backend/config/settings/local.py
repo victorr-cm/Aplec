@@ -1,0 +1,35 @@
+from .base import *  # noqa: F401,F403
+from .base import env
+
+DEBUG = True
+
+SECRET_KEY = env("SECRET_KEY", "django-insecure-dev-key-change-in-production-aplec-2026")
+
+ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0"]
+
+# Database — PostgreSQL local (Docker)
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": env("POSTGRES_DB", "aplec_db"),
+        "USER": env("POSTGRES_USER", "aplec_user"),
+        "PASSWORD": env("POSTGRES_PASSWORD", "aplec_password"),
+        "HOST": env("POSTGRES_HOST", "localhost"),
+        "PORT": env("POSTGRES_PORT", "5432"),
+    }
+}
+
+# CORS — permitir todo en desarrollo
+CORS_ALLOW_ALL_ORIGINS = True
+
+# Email — consola en desarrollo
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Media files — almacenamiento local en desarrollo
+DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
+
+# Throttling desactivado en desarrollo
+REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []  # noqa: F405
+
+# Logging más detallado
+LOGGING["root"]["level"] = "DEBUG"  # noqa: F405

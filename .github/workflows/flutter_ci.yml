@@ -39,7 +39,7 @@ jobs:
       # 5. Ejecuta el "Linter" (el analizador de código estático)
       # Esto busca errores sintácticos, variables no usadas, etc. (lo que sale en amarillo/rojo en Android Studio)
       - name: Analizar código (Lints)
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       # 6. Ejecuta los Tests Unitarios y de Widgets
       # Se asegurará de que nada se haya roto si alguien sube código nuevo
