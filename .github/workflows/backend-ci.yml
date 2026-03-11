@@ -26,11 +26,12 @@ jobs:
           --health-retries=5
 
     env:
-      DB_NAME: test_db
-      DB_USER: test_user
-      DB_PASSWORD: test_pass
-      DB_HOST: localhost
-      DB_PORT: "5432"
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      POSTGRES_DB: test_db
+      POSTGRES_USER: test_user
+      POSTGRES_PASSWORD: test_pass
+      POSTGRES_HOST: localhost
+      POSTGRES_PORT: "5432"
 
     defaults:
       run:
@@ -48,7 +49,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Lint with flake8
-        run: flake8 .
+        run: flake8 --config=setup.cfg .
 
       - name: Run tests
         run: python manage.py test

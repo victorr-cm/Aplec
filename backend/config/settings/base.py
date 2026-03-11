@@ -2,8 +2,6 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
-from django.core.exceptions import ImproperlyConfigured
-
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
@@ -13,13 +11,7 @@ def env(key, default=None):
 
 
 # ---------- Security ----------
-
-SECRET_KEY = env("SECRET_KEY")
-if not SECRET_KEY:
-    raise ImproperlyConfigured(
-        "La variable de entorno SECRET_KEY es obligatoria. "
-        "Defínela en tu .env o en las variables del sistema."
-    )
+# SECRET_KEY se define en local.py / production.py
 
 
 # ---------- Apps ----------
