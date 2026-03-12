@@ -27,12 +27,20 @@ class _LoginScreenState extends State<LoginScreen> {
         _errorMessage = null;
       });
 
-      await Future.delayed(const Duration(seconds: 2));
+      // Simulation of a login request
+      await Future.delayed(const Duration(seconds: 1));
 
-      setState(() {
-        _isLoading = false;
-      });
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+        Navigator.pushReplacementNamed(context, '/home');
+      }
     }
+  }
+
+  void _loginAsGuest() {
+    Navigator.pushReplacementNamed(context, '/home');
   }
 
   @override
@@ -163,7 +171,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 _buildForgotPassword(isDark: false),
                 const SizedBox(height: 24),
                 _buildLoginButton(styleType: 0), // Default solid
-                const SizedBox(height: 32),
+                const SizedBox(height: 16),
+                _buildGuestButton(), // Added guest button
+                const SizedBox(height: 24),
                 _buildSignUpText(isDark: false),
               ],
             ),
@@ -210,7 +220,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildForgotPassword(isDark: true),
                   const SizedBox(height: 24),
                   _buildLoginButton(styleType: 1), // Glass button
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
+                  _buildGuestButton(isDark: true),
+                  const SizedBox(height: 24),
                   _buildSignUpText(isDark: true),
                 ],
               ),
@@ -267,7 +279,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   _buildForgotPassword(isDark: true),
                   const SizedBox(height: 24),
                   _buildLoginButton(styleType: 2), // Soft button
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 16),
+                  _buildGuestButton(isDark: true),
+                  const SizedBox(height: 24),
                   _buildSignUpText(isDark: true),
                 ],
               ),
@@ -299,6 +313,8 @@ class _LoginScreenState extends State<LoginScreen> {
             _buildForgotPassword(isDark: false),
             const SizedBox(height: 32),
             _buildLoginButton(styleType: 3), // Minimalist
+            const SizedBox(height: 16),
+            _buildGuestButton(),
             const SizedBox(height: 48),
             _buildSignUpText(isDark: false),
           ],
@@ -530,6 +546,30 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildGuestButton({bool isDark = false}) {
+    return OutlinedButton(
+      onPressed: _loginAsGuest,
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(vertical: 16),
+        side: BorderSide(
+          color: isDark ? Colors.white54 : AppColors.primary.withValues(alpha: 0.5),
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(
+            _currentTheme == LoginTheme.minimalist ? 30 : 8,
+          ),
+        ),
+      ),
+      child: Text(
+        'Acceso Invitado (Modo Debug)',
+        style: GoogleFonts.outfit(
+          color: isDark ? Colors.white70 : AppColors.primary,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
     );
   }
 
