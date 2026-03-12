@@ -6,7 +6,8 @@ services:
     env_file:
       - ./.env
     depends_on:
-      - db
+      db:
+        condition: service_healthy
     networks:
       - aplec-network
 
@@ -16,12 +17,13 @@ services:
       - postgres_data:/var/lib/postgresql/data
     env_file:
       - ./.env
-    environment:
-      POSTGRES_DB: ${DB_NAME:-aplec}
-      POSTGRES_USER: ${DB_USER:-aplec}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-aplec}
     ports:
-      - "5432:5432"
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-aplec}"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
     networks:
       - aplec-network
 

@@ -28,7 +28,9 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Consumer<EventProvider>(
           builder: (context, provider, _) {
             if (provider.isLoading) {
-              return const Center(child: CircularProgressIndicator(color: AppColors.primary));
+              return const Center(
+                child: CircularProgressIndicator(color: AppColors.primary),
+              );
             }
 
             if (provider.error != null) {
@@ -57,12 +59,26 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildFilterRow(),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text('Cerca de ti hoy', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, fontFamily: 'Outfit')),
+            child: Text(
+              'Cerca de ti hoy',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                fontFamily: 'Outfit',
+              ),
+            ),
           ),
           _buildHorizontalList(provider.eventsToday),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text('Este fin de semana', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 22, fontFamily: 'Outfit')),
+            child: Text(
+              'Este fin de semana',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 22,
+                fontFamily: 'Outfit',
+              ),
+            ),
           ),
           _buildVerticalGrid(provider.eventsWeekly),
           const SizedBox(height: 20),
@@ -79,7 +95,16 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           const Icon(Icons.menu, color: Colors.grey),
           // Logo Placeholder
-          Text(AppStrings.appTitle, style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppColors.primary, letterSpacing: -1, fontFamily: 'Outfit')),
+          Text(
+            AppStrings.appTitle,
+            style: TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              color: AppColors.primary,
+              letterSpacing: -1,
+              fontFamily: 'Outfit',
+            ),
+          ),
           Row(
             children: [
               Stack(
@@ -90,9 +115,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     top: 0,
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: Colors.red, shape: BoxShape.circle),
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
                     ),
-                  )
+                  ),
                 ],
               ),
               const SizedBox(width: 15),
@@ -107,7 +135,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
 
   Widget _buildSearchBar() {
     return Padding(
@@ -176,7 +203,10 @@ class _HomeScreenState extends State<HomeScreen> {
               image: DecorationImage(
                 image: NetworkImage(event.imageUrl),
                 fit: BoxFit.cover,
-                colorFilter: ColorFilter.mode(Colors.black.withOpacity(0.3), BlendMode.darken),
+                colorFilter: ColorFilter.mode(
+                  Colors.black.withOpacity(0.3),
+                  BlendMode.darken,
+                ),
               ),
             ),
             child: Padding(
@@ -185,9 +215,22 @@ class _HomeScreenState extends State<HomeScreen> {
                 mainAxisAlignment: MainAxisAlignment.end,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(event.title, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
+                  Text(
+                    event.title,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
                   const SizedBox(height: 5),
-                  Text(event.date, style: TextStyle(color: Colors.white.withOpacity(0.8), fontSize: 12)),
+                  Text(
+                    event.date,
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.8),
+                      fontSize: 12,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -219,13 +262,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Container(
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(15),
-                    image: DecorationImage(image: NetworkImage(event.imageUrl), fit: BoxFit.cover),
+                    image: DecorationImage(
+                      image: NetworkImage(event.imageUrl),
+                      fit: BoxFit.cover,
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 8),
-              Text(event.title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-              Text(event.date, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+              Text(
+                event.title,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
+              ),
+              Text(
+                event.date,
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+              ),
             ],
           );
         },
@@ -242,7 +297,11 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 16),
           Text(provider.error ?? AppStrings.error),
           const SizedBox(height: 16),
-          ElevatedButton(onPressed: provider.loadEvents, style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary), child: const Text(AppStrings.retry)),
+          ElevatedButton(
+            onPressed: provider.loadEvents,
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
+            child: const Text(AppStrings.retry),
+          ),
         ],
       ),
     );

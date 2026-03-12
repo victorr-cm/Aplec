@@ -42,8 +42,16 @@ class EventModel extends Equatable {
   };
 
   @override
-  List<Object?> get props => [id, title, date, imageUrl, location, category, price];
-  
+  List<Object?> get props => [
+    id,
+    title,
+    date,
+    imageUrl,
+    location,
+    category,
+    price,
+  ];
+
   @override
   String toString() => 'Event: $title ($date)';
 }

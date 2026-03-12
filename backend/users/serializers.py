@@ -1,39 +1,90 @@
-from django.contrib.auth import get_user_model
 from rest_framework import serializers
 
-User = get_user_model()
+from .models import User
 
 
-class UserSerializer(serializers.ModelSerializer):
-    """Serializer de lectura y actualización del perfil."""
-
-    class Meta:
-        model = User
-        fields = [
-            'id', 'username', 'email', 'first_name', 'last_name',
-            'bio', 'birth_date', 'location', 'avatar', 'date_joined',
-        ]
-        read_only_fields = ['id', 'date_joined']
-
-
-class UserCreateSerializer(serializers.ModelSerializer):
-    """Serializer para registro de nuevos usuarios."""
+class RegisterSerializer(serializers.Serializer):
+    email = serializers.EmailField()
     password = serializers.CharField(write_only=True, min_length=8)
-
-    class Meta:
-        model = User
-        fields = [
-            'id', 'username', 'email', 'password',
-            'first_name', 'last_name',
-        ]
-        read_only_fields = ['id']
+    password_confirm = serializers.CharField(write_only=True)
 
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
+            raise serializers.ValidationError("Este email ya está registrado.")
+        return value
+
+    def validate(self, attrs):
+        if attrs["password"] != attrs["password_confirm"]:
             raise serializers.ValidationError(
-                'Ya existe un usuario con este email.'
+                {"password_confirm": "Las contraseñas no coinciden."},
+            )
+        return attrs
+
+    def create(self, validated_data):
+        validated_data.pop("password_confirm")
+        return User.objects.create_user(
+            email=validated_data["email"],
+            password=validated_data["password"],
+        )
+
+
+class LoginSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    password = serializers.CharField(write_only=True)
+
+
+class ProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = [
+            "id",
+            "email",
+            "username",
+            "bio",
+            "birth_date",
+            "avatar",
+            "location_text",
+            "location_lat",
+            "location_lon",
+            "created_at",
+        ]
+        read_only_fields = ["id", "email", "avatar", "created_at"]
+
+
+class AvatarSerializer(serializers.Serializer):
+    avatar = serializers.ImageField()
+
+    MAX_SIZE = 5 * 1024 * 1024  # 5 MB
+    ALLOWED_TYPES = ("image/jpeg", "image/png", "image/webp")
+
+    def validate_avatar(self, value):
+        if value.size > self.MAX_SIZE:
+            raise serializers.ValidationError(
+                "El archivo no puede superar 5 MB.",
+            )
+        if value.content_type not in self.ALLOWED_TYPES:
+            raise serializers.ValidationError(
+                "Formato no permitido. Usa JPEG, PNG o WebP.",
             )
         return value
 
-    def create(self, validated_data):
-        return User.objects.create_user(**validated_data)
+
+class ChangePasswordSerializer(serializers.Serializer):
+    old_password = serializers.CharField(write_only=True)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password_confirm = serializers.CharField(write_only=True)
+
+    def validate_old_password(self, value):
+        user = self.context["request"].user
+        if not user.check_password(value):
+            raise serializers.ValidationError(
+                "La contraseña actual es incorrecta.",
+            )
+        return value
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError(
+                {"new_password_confirm": "Las contraseñas no coinciden."},
+            )
+        return attrs
