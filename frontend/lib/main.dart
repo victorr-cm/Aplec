@@ -2,14 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/screens/login_screen.dart';
+import 'package:aplec/screens/register_screen.dart';
 import 'package:aplec/screens/main_screen.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/utils/constants.dart';
 
 void main() {
   runApp(
     MultiProvider(
-      providers: [ChangeNotifierProvider(create: (_) => EventProvider())],
+      providers: [
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
       child: const AplecApp(),
     ),
   );
@@ -44,9 +49,10 @@ class AplecApp extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.black),
         ),
       ),
-      initialRoute: '/',
+      initialRoute: context.watch<AuthProvider>().isAuthenticated ? '/home' : '/',
       routes: {
         '/': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
         '/home': (context) => const MainScreen(),
       },
     );

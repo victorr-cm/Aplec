@@ -2,6 +2,8 @@ import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -12,8 +14,17 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _isLoading = false;
   String? _errorMessage;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   // --- THEME SWITCHER ---
   // Change this to test different designs easily!
@@ -27,14 +38,23 @@ class _LoginScreenState extends State<LoginScreen> {
         _errorMessage = null;
       });
 
-      // Simulation of a login request
-      await Future.delayed(const Duration(seconds: 1));
+      final authProvider = context.read<AuthProvider>();
+      final success = await authProvider.login(
+        _emailController.text.trim(),
+        _passwordController.text.trim(),
+      );
 
       if (mounted) {
         setState(() {
           _isLoading = false;
         });
-        Navigator.pushReplacementNamed(context, '/home');
+        if (success) {
+           Navigator.pushReplacementNamed(context, '/home');
+        } else {
+           setState(() {
+             _errorMessage = authProvider.error ?? 'Falló el inicio de sesión';
+           });
+        }
       }
     }
   }
@@ -371,6 +391,7 @@ class _LoginScreenState extends State<LoginScreen> {
     double radius = isSoft ? 12 : (isMinimal ? 12 : 8);
 
     return TextFormField(
+      controller: _emailController,
       decoration: InputDecoration(
         labelText: AppStrings.emailLabel,
         labelStyle: GoogleFonts.outfit(color: labelColor),
@@ -430,6 +451,7 @@ class _LoginScreenState extends State<LoginScreen> {
     double radius = isSoft ? 12 : (isMinimal ? 12 : 8);
 
     return TextFormField(
+      controller: _passwordController,
       decoration: InputDecoration(
         labelText: AppStrings.passwordLabel,
         labelStyle: GoogleFonts.outfit(color: labelColor),
@@ -538,11 +560,14 @@ class _LoginScreenState extends State<LoginScreen> {
             color: isDark ? Colors.white60 : Colors.grey[600],
           ),
         ),
-        Text(
-          'Regístrate',
-          style: GoogleFonts.outfit(
-            color: isDark ? Colors.white : AppColors.primary,
-            fontWeight: FontWeight.bold,
+        TextButton(
+          onPressed: () => Navigator.pushNamed(context, '/register'),
+          child: Text(
+            'Regístrate',
+            style: GoogleFonts.outfit(
+              color: isDark ? Colors.white : AppColors.primary,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
       ],
