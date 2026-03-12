@@ -30,7 +30,6 @@ class AplecApp extends StatelessWidget {
           primary: AppColors.primary,
           secondary: AppColors.secondary,
           surface: AppColors.surface,
-          background: AppColors.background,
         ),
         textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
         appBarTheme: AppBarTheme(
