@@ -22,21 +22,26 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Consumer<EventProvider>(
       builder: (context, eventProvider, child) {
-        final events = [...eventProvider.eventsToday, ...eventProvider.eventsWeekly];
-        
+        final events = [
+          ...eventProvider.eventsToday,
+          ...eventProvider.eventsWeekly,
+        ];
+
         // Crear marcadores solo para eventos con coordenadas
         final markers = events
             .where((e) => e.latitude != null && e.longitude != null)
-            .map((e) => Marker(
-                  point: LatLng(e.latitude!, e.longitude!),
-                  width: 40,
-                  height: 40,
-                  child: const Icon(
-                    Icons.location_on,
-                    color: AppColors.primary,
-                    size: 40,
-                  ),
-                ))
+            .map(
+              (e) => Marker(
+                point: LatLng(e.latitude!, e.longitude!),
+                width: 40,
+                height: 40,
+                child: const Icon(
+                  Icons.location_on,
+                  color: AppColors.primary,
+                  size: 40,
+                ),
+              ),
+            )
             .toList();
 
         return Scaffold(
@@ -74,4 +79,3 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 }
-

@@ -555,7 +555,9 @@ class _LoginScreenState extends State<LoginScreen> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
         side: BorderSide(
-          color: isDark ? Colors.white54 : AppColors.primary.withValues(alpha: 0.5),
+          color: isDark
+              ? Colors.white54
+              : AppColors.primary.withValues(alpha: 0.5),
         ),
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(
