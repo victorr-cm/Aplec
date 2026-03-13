@@ -1,1 +1,80 @@
-# Create your models here.
+from django.db import models
+
+
+class Categoria(models.Model):
+    nombre = models.CharField(max_length=100, unique=True)
+    activa = models.BooleanField(default=True)
+
+    def __str__(self):
+        return self.nombre
+
+
+class Ubicacion(models.Model):
+    latitud = models.DecimalField(max_digits=9, decimal_places=6)
+    longitud = models.DecimalField(max_digits=9, decimal_places=6)
+    ciudad = models.CharField(max_length=100)
+    direccion = models.CharField(max_length=255, blank=True, null=True)
+    codigo_postal = models.CharField(max_length=20, blank=True, null=True)
+    comarca = models.CharField(max_length=100, blank=True, null=True)
+    municipio = models.CharField(max_length=100, blank=True, null=True)
+    region = models.CharField(max_length=100, blank=True, null=True)
+    venue = models.CharField(max_length=255, blank=True, null=True)
+    email = models.EmailField(blank=True, null=True)
+    telefono = models.CharField(max_length=20, blank=True, null=True)
+
+    def __str__(self):
+        return f"{self.venue} - {self.ciudad}" if self.venue else self.ciudad
+
+
+class Evento(models.Model):
+    ubicacion = models.ForeignKey(
+        Ubicacion,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="eventos",
+    )
+    categorias = models.ManyToManyField(Categoria, blank=True, related_name="eventos")
+    titulo = models.CharField(max_length=200)
+    subtitulo = models.CharField(max_length=200, blank=True, null=True)
+    descripcion = models.TextField(blank=True, null=True)
+    precio_entrada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    url_web = models.URLField(blank=True, null=True)  # web oficial del evento
+    url_entrades = models.URLField(blank=True, null=True)  # URL de compra de entradas
+    nom_boto_entrades = models.CharField(
+        max_length=100, blank=True, null=True
+    )  # texto del botón de compra (anticpades, abonament... lo pone en el dataset si lo queremos)
+    horario = models.CharField(max_length=200, blank=True, null=True)
+    es_gratuito = models.BooleanField(default=False)
+    es_permanente = models.BooleanField(default=False)
+    ocultar_fechas = models.BooleanField(
+        default=False
+    )  # eventos permanentes sin fechas concretas, util para el frontend
+    modalidad = models.CharField(max_length=100, blank=True, null=True)
+    fecha_inicio = models.DateField(null=True, blank=True)
+    fecha_fin = models.DateField(null=True, blank=True)
+    fecha_fin_aproximada = models.BooleanField(default=False)
+    url_activitat = models.URLField(blank=True, null=True)
+    imagen_url = models.URLField(blank=True, null=True)
+    imagen_app_url = models.URLField(blank=True, null=True)  # imagen optimizada para móvil
+    video_url = models.URLField(blank=True, null=True)
+    es_destacada = models.BooleanField(
+        default=False
+    )  # eventos marcados como destacados para mostrar eninicio si queremos tener una
+    activo = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.titulo
+
+
+class EventoDataset(models.Model):
+    evento = models.OneToOneField(Evento, on_delete=models.CASCADE, related_name="dataset")
+    external_id = models.CharField(max_length=100, unique=True)
+    url_original = models.URLField(blank=True, null=True)
+    raw_data = models.JSONField(blank=True, null=True)
+    importado_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return self.external_id
