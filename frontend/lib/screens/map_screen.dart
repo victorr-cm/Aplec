@@ -19,6 +19,25 @@ class _MapScreenState extends State<MapScreen> {
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
 
+  IconData _getIconForCategory(String category) {
+    final lowerCat = category.toLowerCase();
+    if (lowerCat.contains('música') ||
+        lowerCat.contains('musica') ||
+        lowerCat.contains('concert')) {
+      return Icons.music_note;
+    } else if (lowerCat.contains('teatre') ||
+        lowerCat.contains('teatro') ||
+        lowerCat.contains('espectacle')) {
+      return Icons.theater_comedy;
+    } else if (lowerCat.contains('divulgacio') ||
+        lowerCat.contains('divulgació')) {
+      return Icons.lightbulb;
+    } else if (lowerCat.contains('tradicional')) {
+      return Icons.festival;
+    }
+    return Icons.location_on; // Default
+  }
+
   // Estilos limpios sin etiquetas de texto (No Labels)
   final Map<String, String> _mapStyles = {
     'Minimal (Light)':
@@ -44,25 +63,36 @@ class _MapScreenState extends State<MapScreen> {
         // Crear marcadores (Pins)
         final markers = events
             .where((e) => e.latitude != null && e.longitude != null)
-            .map(
-              (e) => Marker(
+            .map((e) {
+              final iconData = _getIconForCategory(e.category);
+              return Marker(
                 point: LatLng(e.latitude!, e.longitude!),
-                width: 40,
-                height: 40,
+                width: 45,
+                height: 45,
                 child: GestureDetector(
                   onTap: () {
                     ScaffoldMessenger.of(
                       context,
                     ).showSnackBar(SnackBar(content: Text(e.title)));
                   },
-                  child: const Icon(
-                    Icons.location_on,
-                    color: AppColors.primary,
-                    size: 40,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: AppColors.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 4,
+                          offset: Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Icon(iconData, color: Colors.white, size: 24),
                   ),
                 ),
-              ),
-            )
+              );
+            })
             .toList();
 
         return Scaffold(
