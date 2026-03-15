@@ -19,22 +19,27 @@ class _MapScreenState extends State<MapScreen> {
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
 
+  static const Map<String, IconData> _categoryKeywords = {
+    'música': Icons.music_note,
+    'musica': Icons.music_note,
+    'concert': Icons.music_note,
+    'teatre': Icons.theater_comedy,
+    'teatro': Icons.theater_comedy,
+    'espectacle': Icons.theater_comedy,
+    'divulgacio': Icons.lightbulb,
+    'divulgació': Icons.lightbulb,
+    'tradicional': Icons.festival,
+  };
+
   IconData _getIconForCategory(String category) {
     final lowerCat = category.toLowerCase();
-    if (lowerCat.contains('música') ||
-        lowerCat.contains('musica') ||
-        lowerCat.contains('concert')) {
-      return Icons.music_note;
-    } else if (lowerCat.contains('teatre') ||
-        lowerCat.contains('teatro') ||
-        lowerCat.contains('espectacle')) {
-      return Icons.theater_comedy;
-    } else if (lowerCat.contains('divulgacio') ||
-        lowerCat.contains('divulgació')) {
-      return Icons.lightbulb;
-    } else if (lowerCat.contains('tradicional')) {
-      return Icons.festival;
+
+    for (final entry in _categoryKeywords.entries) {
+      if (lowerCat.contains(entry.key)) {
+        return entry.value;
+      }
     }
+
     return Icons.location_on; // Default
   }
 
