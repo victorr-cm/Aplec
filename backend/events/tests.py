@@ -120,8 +120,9 @@ class EventsApiTests(APITestCase):
 
     def test_eventos_filtro_categoria_multiple(self):
         url = (
-            f"/api/eventos/?categoria={self.categoria_musica.id}"
-            "&ciudad=barcelona&precio_max=15&es_gratuito=false"
+            f"/api/eventos/"
+            f"?categoria={self.categoria_trad.id}"
+            f"&categoria={self.categoria_musica.id}"
         )
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
