@@ -67,7 +67,7 @@ class EventProvider extends ChangeNotifier {
           imageUrl:
               'https://images.unsplash.com/photo-1506377247377-2a5b3b0ec7ec',
           location: 'Born',
-          category: 'Comida',
+          category: 'Divulgación',
           latitude: 41.3854,
           longitude: 2.1818,
         ),
