@@ -489,7 +489,7 @@ class _LoginScreenState extends State<LoginScreen> {
     bool isSoft = styleType == 2;
     bool isMinimal = styleType == 3;
     bool useGlassStyle = styleType == 1 || styleType == 2;
-    double radius = isSoft ? 12 : (isMinimal ? 30 : 8);
+    double radius = isSoft ? 12 : 8;
 
     return Container(
       decoration: BoxDecoration(
@@ -535,7 +535,7 @@ class _LoginScreenState extends State<LoginScreen> {
         Text(
           '¿No tienes cuenta? ',
           style: GoogleFonts.outfit(
-            color: isDark ? Colors.white60 : Colors.grey[600],
+            color: isDark ? Colors.white60 : AppColors.primary,
           ),
         ),
         Text(
