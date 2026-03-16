@@ -84,7 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               Text(
                 'Registrarse',
                 style: TextStyle(
-                  fontSize: 32,
+                  fontSize: 38,
                   fontWeight: FontWeight.w800,
                   fontFamily: 'Outfit',
                   color: AppColors.primary,
