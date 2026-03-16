@@ -1,5 +1,7 @@
+import os
+
 from .base import *  # noqa: F401,F403
-from .base import env
+from .base import BASE_DIR, env
 
 DEBUG = True
 
@@ -26,6 +28,9 @@ CORS_ALLOW_ALL_ORIGINS = True
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Media files — almacenamiento local en desarrollo
+# Carpeta donde Django guardará los archivos subidos por usuarios (imágenes, etc.)
+MEDIA_ROOT = os.path.join(BASE_DIR, "media")
+# Usar almacenamiento en el sistema de archivos local en lugar de S3
 DEFAULT_FILE_STORAGE = "django.core.files.storage.FileSystemStorage"
 
 # Throttling desactivado en desarrollo
