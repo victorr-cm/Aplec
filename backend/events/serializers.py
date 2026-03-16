@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Categoria, Evento, EventoDataset, Ubicacion
+from .models import Categoria, Evento, EventoDataset, EventoUsuario, SolicitudAcceso, Ubicacion
 
 
 class CategoriaSerializer(serializers.ModelSerializer):
@@ -27,6 +27,20 @@ class EventoDatasetSerializer(serializers.ModelSerializer):
     class Meta:
         model = EventoDataset
         fields = ["external_id", "url_original", "raw_data", "importado_at"]
+
+
+class EventoUsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventoUsuario
+        fields = [
+            "id",
+            "evento",
+            "creador",
+            "visibilidad",
+            "estado_moderacion",
+            "max_participantes",
+        ]
+        read_only_fields = ["creador", "estado_moderacion"]
 
 
 class EventoListSerializer(serializers.ModelSerializer):
@@ -127,3 +141,22 @@ class EventoDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+
+class SolicitudAccesoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SolicitudAcceso
+        fields = ["id", "evento_usuario", "solicitante", "estado", "created_at", "responded_at"]
+        read_only_fields = ["solicitante", "estado", "created_at", "responded_at"]
+
+    def validate(self, data):
+        # El solicitante no viene en 'data' por ser read_only, lo sacamos del contexto
+        solicitante = self.context["request"].user
+        evento_usuario = data["evento_usuario"]
+
+        if SolicitudAcceso.objects.filter(
+            evento_usuario=evento_usuario, solicitante=solicitante
+        ).exists():
+            raise serializers.ValidationError("Ya has solicitado unirte a este evento.")
+
+        return data
