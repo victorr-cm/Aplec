@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 
 
@@ -78,3 +79,41 @@ class EventoDataset(models.Model):
 
     def __str__(self):
         return self.external_id
+
+
+class EventoUsuario(models.Model):
+    evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name="usuarios")
+    creador = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="eventos"
+    )
+    visibilidad = models.CharField(max_length=100, blank=True, null=True)
+    estado_moderacion = models.CharField(max_length=100, blank=True, null=True)
+    max_participantes = models.IntegerField(default=1)
+
+    def __str__(self):
+        return f"{self.evento} - {self.creador}"
+
+
+class SolicitudAcceso(models.Model):
+    ESTADOS = [
+        ("pendiente", "Pendiente"),
+        ("aceptada", "Aceptada"),
+        ("rechazada", "Rechazada"),
+    ]
+
+    evento_usuario = models.ForeignKey(
+        EventoUsuario, on_delete=models.CASCADE, related_name="solicitudes"
+    )
+    solicitante = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="solicitudes_enviadas"
+    )
+    estado = models.CharField(max_length=20, choices=ESTADOS, default="pendiente")
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = ("evento_usuario", "solicitante")
+
+    def __str__(self):
+        return f"{self.solicitante} -> {self.evento_usuario.evento.titulo} ({self.estado})"

@@ -1,13 +1,16 @@
 from datetime import date
 
+from django.contrib.auth import get_user_model
+
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from .models import Categoria, Evento, EventoDataset, Ubicacion
+from .models import Categoria, Evento, EventoDataset, EventoUsuario, SolicitudAcceso, Ubicacion
 
 
 class EventsApiTests(APITestCase):
     def setUp(self):
+
         self.categoria_trad = Categoria.objects.create(nombre="Tradicional", activa=True)
         self.categoria_musica = Categoria.objects.create(nombre="Musica", activa=True)
         self.categoria_inactiva = Categoria.objects.create(nombre="Oculta", activa=False)
@@ -89,6 +92,14 @@ class EventsApiTests(APITestCase):
             url_original="https://dataset.example/evento/123",
             raw_data={"fuente": "dataset-x"},
         )
+
+        self.user = get_user_model().objects.create_user(
+            email="testuser@example.com", password="password123"
+        )
+        self.other_user = get_user_model().objects.create_user(
+            email="otheruser@example.com", password="password123"
+        )
+        self.ev_usuario = EventoUsuario.objects.create(evento=self.evento_a, creador=self.user)
 
     def _ids_from_results(self, response):
         return [item["id"] for item in response.data["results"]]
@@ -194,3 +205,97 @@ class EventsApiTests(APITestCase):
     def test_evento_detail_404(self):
         response = self.client.get("/api/eventos/999999/")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_create_evento_usuario_anonimo_falla(self):
+        """Un usuario no identificado no puede crear eventos (403)"""
+        data = {"evento": self.evento_a.id, "max_participantes": 5}
+        response = self.client.post("/api/eventos/usuario/", data)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_create_evento_usuario_autenticado_ok(self):
+        """Un usuario autenticado puede crear un evento"""
+        self.client.force_authenticate(user=self.user)
+        data = {"evento": self.evento_a.id, "visibilidad": "publico", "max_participantes": 20}
+        response = self.client.post("/api/eventos/usuario/", data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["creador"], self.user.id)
+
+    def test_mis_eventos_solo_muestra_propios(self):
+        """El listado 'mis-eventos' debe filtrar por el usuario logueado"""
+        # Creamos uno para mi usuario y otro para otro
+        EventoUsuario.objects.create(evento=self.evento_a, creador=self.user)
+        EventoUsuario.objects.create(evento=self.evento_b, creador=self.other_user)
+
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get("/api/eventos/mis-eventos/")
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        # Debería haber 2 resultados (el de setUp y el nuevo)
+        self.assertEqual(len(response.data["results"]), 2)
+
+    def test_solicitar_acceso_ok(self):
+        """Un usuario puede solicitar unirse a un evento de otro"""
+        self.client.force_authenticate(user=self.other_user)
+        data = {"evento_usuario": self.ev_usuario.id}
+        response = self.client.post("/api/eventos/solicitar/", data)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["solicitante"], self.other_user.id)
+        self.assertEqual(response.data["estado"], "pendiente")
+
+    def test_solicitar_acceso_duplicado_falla(self):
+        """No se permite pedir entrar dos veces al mismo evento (unique_together)"""
+        SolicitudAcceso.objects.create(evento_usuario=self.ev_usuario, solicitante=self.other_user)
+
+        self.client.force_authenticate(user=self.other_user)
+        data = {"evento_usuario": self.ev_usuario.id}
+        response = self.client.post("/api/eventos/solicitar/", data)
+
+        # Debe fallar por la restricción de base de datos / validación del serializer
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_ver_solicitudes_recibidas_solo_mostradas_al_dueno(self):
+        """Solo el creador del evento debe ver quién ha solicitado entrar"""
+        SolicitudAcceso.objects.create(evento_usuario=self.ev_usuario, solicitante=self.other_user)
+
+        # 1. El dueño (self.user) sí las ve
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get("/api/eventos/solicitudes/recibidas/")
+        self.assertEqual(len(response.data["results"]), 1)
+
+        # 2. Otro usuario (self.other_user) no ve nada (aunque él sea el solicitante)
+        self.client.force_authenticate(user=self.other_user)
+        response = self.client.get("/api/eventos/solicitudes/recibidas/")
+        self.assertEqual(len(response.data["results"]), 0)
+
+    def test_responder_solicitud_ok_por_dueno(self):
+        """El dueño del evento puede aceptar una solicitud"""
+        solicitud = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario, solicitante=self.other_user
+        )
+
+        self.client.force_authenticate(user=self.user)
+        data = {"estado": "aceptada"}
+        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        response = self.client.patch(url, data)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["estado"], "aceptada")
+        self.assertIsNotNone(response.data["responded_at"])
+
+    def test_responder_solicitud_falla_por_no_dueno(self):
+        """Un usuario NO dueño no puede aceptar solicitudes de otros"""
+        # Evento de 'user', solicitud de 'other_user'
+        solicitud = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario, solicitante=self.other_user
+        )
+
+        # Tercer usuario intenta "hackear" la respuesta
+        hacker = get_user_model().objects.create_user(email="hacker@example.com", password="123")
+        self.client.force_authenticate(user=hacker)
+
+        data = {"estado": "aceptada"}
+        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        response = self.client.patch(url, data)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
