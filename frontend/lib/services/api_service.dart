@@ -58,24 +58,17 @@ class ApiService {
     final url = Uri.parse('$baseUrl$endpoint');
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
-
-
     try {
       final response = await http
           .post(url, headers: headers, body: jsonEncode(body))
           .timeout(const Duration(seconds: 10));
 
-
-
       return response;
     } on SocketException catch (_) {
-
       rethrow;
     } on TimeoutException catch (_) {
-
       rethrow;
     } catch (_) {
-
       rethrow;
     }
   }
@@ -85,24 +78,17 @@ class ApiService {
     final url = Uri.parse('$baseUrl$endpoint');
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
-
-
     try {
       final response = await http
           .get(url, headers: headers)
           .timeout(const Duration(seconds: 10));
 
-
-
       return response;
     } on SocketException catch (_) {
-
       rethrow;
     } on TimeoutException catch (_) {
-
       rethrow;
     } catch (_) {
-
       rethrow;
     }
   }
