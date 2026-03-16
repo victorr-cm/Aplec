@@ -1,9 +1,9 @@
 import logging
+import uuid
 
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
 
@@ -128,18 +128,21 @@ class AvatarUploadView(APIView):
 
     def post(self, request):
         serializer = AvatarSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         file = serializer.validated_data["avatar"]
-        # TODO: en producción subir a S3 en vez de almacenar localmente.
-        path = default_storage.save(
-            f"avatars/{request.user.id}/{file.name}",
-            file,
-        )
-        url = request.build_absolute_uri(settings.MEDIA_URL + path)
 
-        request.user.avatar = url
-        request.user.save(update_fields=["avatar", "updated_at"])
+        # Generar nombre único
+        extension = file.name.split(".")[-1]
+        filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
+        # TODO: en producción subir a S3 en vez de almacenar localmente.
+        path = default_storage.save(filename, file)
+        url = default_storage.url(path)
+
+        user = request.user
+        user.avatar = url
+        user.save(update_fields=["avatar", "updated_at"])
 
         return Response(
             {"avatar": url},
