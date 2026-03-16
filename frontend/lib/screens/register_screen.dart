@@ -81,25 +81,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 24),
-              const Text(
+              Text(
                 'Registrarse',
                 style: TextStyle(
-                  fontSize: 32,
+                  fontSize: 38,
                   fontWeight: FontWeight.w800,
                   fontFamily: 'Outfit',
-                  color: Colors.black87,
+                  color: AppColors.primary,
                 ),
-                textAlign: TextAlign.left,
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Crea una cuenta para empezar.',
                 style: TextStyle(
                   fontSize: 16,
-                  color: Colors.black54,
+                  color: AppColors.primary,
                   fontFamily: 'Outfit',
                 ),
-                textAlign: TextAlign.left,
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 48),
               _buildMinimalTextField(
