@@ -33,7 +33,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=60, blank=True, default="")
     bio = models.TextField(blank=True, default="")
     birth_date = models.DateField(null=True, blank=True)
-    avatar = models.URLField(blank=True, default="")
+    avatar = models.ImageField(upload_to="profile_pictures/", null=True, blank=True, default="")
     location_text = models.CharField(max_length=120, blank=True, default="")
     location_lat = models.DecimalField(
         max_digits=9,
