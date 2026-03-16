@@ -21,11 +21,6 @@ class UserModel {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'email': email,
-      'username': username,
-      'avatar': avatar,
-    };
+    return {'id': id, 'email': email, 'username': username, 'avatar': avatar};
   }
 }

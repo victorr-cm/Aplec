@@ -3,17 +3,16 @@ import '../models/user_model.dart';
 import 'api_service.dart';
 
 class AuthService {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  AuthService({ApiService? apiService})
+    : _apiService = apiService ?? ApiService();
 
   Future<Map<String, dynamic>> login(String email, String password) async {
-    final response = await _apiService.post(
-      '/auth/login/',
-      {
-        'email': email,
-        'password': password,
-      },
-      requiresAuth: false,
-    );
+    final response = await _apiService.post('/auth/login/', {
+      'email': email,
+      'password': password,
+    }, requiresAuth: false);
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -21,11 +20,8 @@ class AuthService {
         access: data['access'],
         refresh: data['refresh'],
       );
-      
-      return {
-        'success': true,
-        'user': UserModel.fromJson(data['user']),
-      };
+
+      return {'success': true, 'user': UserModel.fromJson(data['user'])};
     } else {
       final error = jsonDecode(response.body);
       return {
@@ -35,33 +31,30 @@ class AuthService {
     }
   }
 
-  Future<Map<String, dynamic>> register(String username, String email, String password) async {
-    final response = await _apiService.post(
-      '/auth/register/',
-      {
-        'username': username,
-        'email': email,
-        'password': password,
-      },
-      requiresAuth: false,
-    );
+  Future<Map<String, dynamic>> register(
+    String email,
+    String password,
+    String passwordConfirm,
+  ) async {
+    final response = await _apiService.post('/auth/register/', {
+      'email': email,
+      'password': password,
+      'password_confirm': passwordConfirm,
+    }, requiresAuth: false);
 
     if (response.statusCode == 201) {
-       // Registration successful, now login to get tokens
-       return await login(email, password);
+      // Registration successful, now login to get tokens
+      return await login(email, password);
     } else {
-       final error = jsonDecode(response.body);
-       String message = 'Error en el registro';
-       if(error is Map && error.isNotEmpty) {
-           message = error.values.first.toString();
-           // remove brackets if it's a list
-           message = message.replaceAll('[', '').replaceAll(']', '');
-       }
+      final error = jsonDecode(response.body);
+      String message = 'Error en el registro';
+      if (error is Map && error.isNotEmpty) {
+        message = error.values.first.toString();
+        // remove brackets if it's a list
+        message = message.replaceAll('[', '').replaceAll(']', '');
+      }
 
-       return {
-        'success': false,
-        'message': message,
-      };
+      return {'success': false, 'message': message};
     }
   }
 
@@ -78,7 +71,7 @@ class AuthService {
         // Continue clearing local tokens even if server logout fails
       }
     }
-    
+
     await _apiService.clearTokens();
     return true;
   }

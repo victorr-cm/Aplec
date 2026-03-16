@@ -11,27 +11,34 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
 
   Future<void> _register() async {
     final authProvider = context.read<AuthProvider>();
-    
+
     // Basic validation
-    if (_usernameController.text.trim().isEmpty || 
-        _emailController.text.trim().isEmpty || 
-        _passwordController.text.trim().isEmpty) {
+    if (_emailController.text.trim().isEmpty ||
+        _passwordController.text.trim().isEmpty ||
+        _confirmPasswordController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Por favor, rellena todos los campos.')),
       );
       return;
     }
 
+    if (_passwordController.text != _confirmPasswordController.text) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Las contraseñas no coinciden.')),
+      );
+      return;
+    }
+
     final success = await authProvider.register(
-      _usernameController.text.trim(),
       _emailController.text.trim(),
-      _passwordController.text.trim()
+      _passwordController.text.trim(),
+      _confirmPasswordController.text.trim(),
     );
 
     if (success && mounted) {
@@ -39,7 +46,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(authProvider.error ?? 'Error desconocido en el registro.'),
+          content: Text(
+            authProvider.error ?? 'Error desconocido en el registro.',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -48,9 +57,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
-    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
+    _confirmPasswordController.dispose();
     super.dispose();
   }
 
@@ -94,12 +103,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 48),
               _buildMinimalTextField(
-                controller: _usernameController,
-                label: 'Nombre de usuario',
-                icon: Icons.person_outline,
-              ),
-              const SizedBox(height: 24),
-              _buildMinimalTextField(
                 controller: _emailController,
                 label: 'Correo electrónico',
                 icon: Icons.email_outlined,
@@ -110,6 +113,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 controller: _passwordController,
                 label: 'Contraseña',
                 icon: Icons.lock_outline,
+                obscureText: true,
+              ),
+              const SizedBox(height: 24),
+              _buildMinimalTextField(
+                controller: _confirmPasswordController,
+                label: 'Confirmar contraseña',
+                icon: Icons.lock_reset_outlined,
                 obscureText: true,
               ),
               const SizedBox(height: 48),
@@ -163,7 +173,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
       style: const TextStyle(fontFamily: 'Outfit', color: Colors.black87),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(color: Colors.black54, fontFamily: 'Outfit'),
+        labelStyle: const TextStyle(
+          color: Colors.black54,
+          fontFamily: 'Outfit',
+        ),
         prefixIcon: Icon(icon, color: Colors.black45),
         filled: true,
         fillColor: Colors.grey.shade100,

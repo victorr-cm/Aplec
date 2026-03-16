@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,8 +13,8 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  final _emailController = TextEditingController(text: "test@aplec.com");
+  final _passwordController = TextEditingController(text: "12345678");
   bool _isLoading = false;
   String? _errorMessage;
 
@@ -25,11 +24,6 @@ class _LoginScreenState extends State<LoginScreen> {
     _passwordController.dispose();
     super.dispose();
   }
-
-  // --- THEME SWITCHER ---
-  // Change this to test different designs easily!
-  // Options: LoginTheme.solidCard, LoginTheme.glassmorphism, LoginTheme.softGlass, LoginTheme.minimalist
-  final LoginTheme _currentTheme = LoginTheme.minimalist;
 
   void _handleLogin() async {
     if (_formKey.currentState!.validate()) {
@@ -49,295 +43,52 @@ class _LoginScreenState extends State<LoginScreen> {
           _isLoading = false;
         });
         if (success) {
-           Navigator.pushReplacementNamed(context, '/home');
+          Navigator.pushReplacementNamed(context, '/home');
         } else {
-           setState(() {
-             _errorMessage = authProvider.error ?? 'Falló el inicio de sesión';
-           });
+          setState(() {
+            _errorMessage = authProvider.error ?? 'Falló el inicio de sesión';
+          });
         }
       }
     }
   }
 
-  void _loginAsGuest() {
-    Navigator.pushReplacementNamed(context, '/home');
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Stack(
-        children: [
-          // Dynamic Background based on theme
-          _buildBackground(),
-
-          SafeArea(
-            child: Center(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24.0),
-                child: _isLoading
-                    ? _buildLoading()
-                    : _errorMessage != null
-                    ? _buildError()
-                    : _buildThemeContainer(),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBackground() {
-    if (_currentTheme == LoginTheme.minimalist) {
-      return Container(color: Colors.white);
-    }
-    if (_currentTheme == LoginTheme.softGlass) {
-      // Soft blurred background with muted versions of the brand colors
-      return Stack(
-        children: [
-          Container(color: const Color(0xFF2A1B38)), // Deep dark purple base
-          Positioned(
-            top: -100,
-            left: -100,
-            child: Container(
-              width: 400,
-              height: 400,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.accent1.withValues(alpha: 0.3), // Muted Coral
-              ),
-            ),
-          ),
-          Positioned(
-            bottom: -50,
-            right: -50,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.secondary.withValues(
-                  alpha: 0.4,
-                ), // Muted Purple
-              ),
-            ),
-          ),
-          // Blur everything together
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 80.0, sigmaY: 80.0),
-            child: Container(color: Colors.transparent),
-          ),
-        ],
-      );
-    }
-
-    // Default vibrant gradient background for solid and glass
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-    );
-  }
-
-  // --- THEME ROUTER ---
-  Widget _buildThemeContainer() {
-    switch (_currentTheme) {
-      case LoginTheme.solidCard:
-        return _buildSolidCardTheme();
-      case LoginTheme.glassmorphism:
-        return _buildGlassmorphismTheme();
-      case LoginTheme.softGlass:
-        return _buildSoftGlassTheme();
-      case LoginTheme.minimalist:
-        return _buildMinimalistTheme();
-    }
-  }
-
-  // ==========================================
-  // THEME 1: SOLID CARD (Current Version)
-  // ==========================================
-  Widget _buildSolidCardTheme() {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.35),
-            spreadRadius: 2,
-            blurRadius: 20,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Card(
-        elevation: 0,
-        margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        color: AppColors.background,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 32.0, vertical: 48.0),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                _buildLogo(isDark: true, useTransparentLogo: false),
-                const SizedBox(height: 48),
-                _buildEmailField(isDark: false),
-                const SizedBox(height: 16),
-                _buildPasswordField(isDark: false),
-                _buildForgotPassword(isDark: false),
-                const SizedBox(height: 24),
-                _buildLoginButton(styleType: 0), // Default solid
-                const SizedBox(height: 16),
-                _buildGuestButton(), // Added guest button
-                const SizedBox(height: 24),
-                _buildSignUpText(isDark: false),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // THEME 2: GLASSMORPHISM (Vibrant Concept)
-  // ==========================================
-  Widget _buildGlassmorphismTheme() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(20),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 15.0, sigmaY: 15.0),
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.2),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.3),
-              width: 1.5,
-            ),
-          ),
-          child: Padding(
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(
-              horizontal: 32.0,
+              horizontal: 24.0,
               vertical: 48.0,
             ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // the normal logo is white background, transparent is better here too
-                  _buildLogo(isDark: false, useTransparentLogo: true),
-                  const SizedBox(height: 48),
-                  _buildEmailField(isDark: true),
-                  const SizedBox(height: 16),
-                  _buildPasswordField(isDark: true),
-                  _buildForgotPassword(isDark: true),
-                  const SizedBox(height: 24),
-                  _buildLoginButton(styleType: 1), // Glass button
-                  const SizedBox(height: 16),
-                  _buildGuestButton(isDark: true),
-                  const SizedBox(height: 24),
-                  _buildSignUpText(isDark: true),
-                ],
-              ),
-            ),
+            child: _isLoading
+                ? _buildLoading()
+                : _errorMessage != null
+                ? _buildError()
+                : Form(
+                    key: _formKey,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 24),
+                        _buildLogo(),
+                        const SizedBox(height: 48),
+                        _buildEmailField(),
+                        const SizedBox(height: 16),
+                        _buildPasswordField(),
+                        _buildForgotPassword(),
+                        const SizedBox(height: 32),
+                        _buildLoginButton(),
+                        const SizedBox(height: 32),
+                        _buildSignUpText(),
+                      ],
+                    ),
+                  ),
           ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // THEME 3: SOFT GLASS (Elegant/Muted Concept)
-  // ==========================================
-  Widget _buildSoftGlassTheme() {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 25.0, sigmaY: 25.0), // Stronger blur
-        child: Container(
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.1), // Even more transparent
-            borderRadius: BorderRadius.circular(24),
-            border: Border.all(
-              color: Colors.white.withValues(alpha: 0.2), // Very subtle border
-              width: 1.0,
-            ),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 30,
-                spreadRadius: -5,
-              ),
-            ],
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 32.0,
-              vertical: 48.0,
-            ),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _buildLogo(
-                    isDark: false,
-                    useTransparentLogo: true,
-                  ), // Using transparent logo
-                  const SizedBox(height: 48),
-                  _buildEmailField(isDark: true, isSoft: true),
-                  const SizedBox(height: 16),
-                  _buildPasswordField(isDark: true, isSoft: true),
-                  _buildForgotPassword(isDark: true),
-                  const SizedBox(height: 24),
-                  _buildLoginButton(styleType: 2), // Soft button
-                  const SizedBox(height: 16),
-                  _buildGuestButton(isDark: true),
-                  const SizedBox(height: 24),
-                  _buildSignUpText(isDark: true),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ==========================================
-  // THEME 4: MINIMALIST (Apple / Instagram style)
-  // ==========================================
-  Widget _buildMinimalistTheme() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 48.0),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const SizedBox(height: 64),
-            _buildLogo(isDark: true, useTransparentLogo: false),
-            const SizedBox(height: 64),
-            _buildEmailField(isDark: false, isMinimal: true),
-            const SizedBox(height: 16),
-            _buildPasswordField(isDark: false, isMinimal: true),
-            _buildForgotPassword(isDark: false),
-            const SizedBox(height: 32),
-            _buildLoginButton(styleType: 3), // Minimalist
-            const SizedBox(height: 16),
-            _buildGuestButton(),
-            const SizedBox(height: 48),
-            _buildSignUpText(isDark: false),
-          ],
         ),
       ),
     );
@@ -347,78 +98,57 @@ class _LoginScreenState extends State<LoginScreen> {
   // SHARED COMPONENTS
   // ==========================================
 
-  Widget _buildLogo({required bool isDark, required bool useTransparentLogo}) {
-    String logoAsset = useTransparentLogo
-        ? 'assets/images/logoTrans.png'
-        : 'assets/images/logo.png';
+  Widget _buildLogo() {
     return Center(
-      child: Image.asset(
-        logoAsset,
-        height: 130,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => Text(
-          AppStrings.appTitle,
-          style: GoogleFonts.outfit(
-            fontSize: 48,
-            fontWeight: FontWeight.w900,
-            color: isDark ? AppColors.primary : Colors.white,
-            letterSpacing: -1.5,
+      // This SizedBox defines the SPACE the logo occupies in the layout.
+      // Change this height to move elements up/down.
+      child: SizedBox(
+        height: 200,
+        child: Image.asset(
+          'assets/images/logo.png',
+          // These control the actual image size (zoom).
+          // Change these to make the logo visually bigger/smaller.
+          width: 600,
+          height: 600,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Text(
+            AppStrings.appTitle,
+            style: GoogleFonts.outfit(
+              fontSize: 48,
+              fontWeight: FontWeight.w900,
+              color: AppColors.primary,
+              letterSpacing: -1.5,
+            ),
           ),
         ),
       ),
     );
   }
 
-  Widget _buildEmailField({
-    required bool isDark,
-    bool isSoft = false,
-    bool isMinimal = false,
-  }) {
-    Color textColor = isDark ? Colors.white : Colors.black87;
-    Color labelColor = isDark
-        ? (isSoft ? Colors.white54 : Colors.white70)
-        : Colors.grey[600]!;
-    Color borderColor = isMinimal
-        ? Colors.transparent
-        : (isDark
-              ? (isSoft ? Colors.white24 : Colors.white30)
-              : Colors.grey.shade300);
-    Color fillColor = isMinimal
-        ? Colors.grey[100]!
-        : (isDark
-              ? Colors.white.withValues(alpha: isSoft ? 0.05 : 0.1)
-              : Colors.grey[50]!);
-    double radius = isSoft ? 12 : (isMinimal ? 12 : 8);
-
+  Widget _buildEmailField() {
     return TextFormField(
       controller: _emailController,
       decoration: InputDecoration(
         labelText: AppStrings.emailLabel,
-        labelStyle: GoogleFonts.outfit(color: labelColor),
+        labelStyle: GoogleFonts.outfit(color: Colors.grey[600]),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? BorderSide.none
-              : BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? BorderSide.none
-              : BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? const BorderSide(color: AppColors.primary, width: 1.5)
-              : BorderSide(color: isDark ? Colors.white : AppColors.primary),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        prefixIcon: Icon(Icons.email_outlined, color: labelColor),
+        prefixIcon: Icon(Icons.email_outlined, color: Colors.grey[600]),
         filled: true,
-        fillColor: fillColor,
+        fillColor: Colors.grey[100],
       ),
       keyboardType: TextInputType.emailAddress,
-      style: GoogleFonts.outfit(color: textColor),
+      style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Por favor ingrese su correo';
@@ -429,56 +159,30 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildPasswordField({
-    required bool isDark,
-    bool isSoft = false,
-    bool isMinimal = false,
-  }) {
-    Color textColor = isDark ? Colors.white : Colors.black87;
-    Color labelColor = isDark
-        ? (isSoft ? Colors.white54 : Colors.white70)
-        : Colors.grey[600]!;
-    Color borderColor = isMinimal
-        ? Colors.transparent
-        : (isDark
-              ? (isSoft ? Colors.white24 : Colors.white30)
-              : Colors.grey.shade300);
-    Color fillColor = isMinimal
-        ? Colors.grey[100]!
-        : (isDark
-              ? Colors.white.withValues(alpha: isSoft ? 0.05 : 0.1)
-              : Colors.grey[50]!);
-    double radius = isSoft ? 12 : (isMinimal ? 12 : 8);
-
+  Widget _buildPasswordField() {
     return TextFormField(
       controller: _passwordController,
       decoration: InputDecoration(
         labelText: AppStrings.passwordLabel,
-        labelStyle: GoogleFonts.outfit(color: labelColor),
+        labelStyle: GoogleFonts.outfit(color: Colors.grey[600]),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? BorderSide.none
-              : BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? BorderSide.none
-              : BorderSide(color: borderColor),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radius),
-          borderSide: isMinimal
-              ? const BorderSide(color: AppColors.primary, width: 1.5)
-              : BorderSide(color: isDark ? Colors.white : AppColors.primary),
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
         ),
-        prefixIcon: Icon(Icons.lock_outline, color: labelColor),
+        prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600]),
         filled: true,
-        fillColor: fillColor,
+        fillColor: Colors.grey[100],
       ),
       obscureText: true,
-      style: GoogleFonts.outfit(color: textColor),
+      style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.isEmpty) {
           return 'Por favor ingrese su contraseña';
@@ -489,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildForgotPassword({required bool isDark}) {
+  Widget _buildForgotPassword() {
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
@@ -497,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
         child: Text(
           '¿Olvidaste tu contraseña?',
           style: GoogleFonts.outfit(
-            color: isDark ? Colors.white70 : AppColors.primary,
+            color: AppColors.primary,
             fontWeight: FontWeight.w500,
             fontSize: 13,
           ),
@@ -506,26 +210,11 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildLoginButton({int styleType = 0}) {
-    // 0 = Solid, 1 = Vibrant Glass, 2 = Soft Glass, 3 = Minimalist
-    bool isSoft = styleType == 2;
-    bool isMinimal = styleType == 3;
-    bool useGlassStyle = styleType == 1 || styleType == 2;
-    double radius = isSoft ? 12 : (isMinimal ? 30 : 8);
-
+  Widget _buildLoginButton() {
     return Container(
       decoration: BoxDecoration(
-        color: useGlassStyle
-            ? Colors.white.withValues(alpha: isSoft ? 0.15 : 0.25)
-            : null,
-        gradient: useGlassStyle ? null : AppColors.primaryGradient,
-        borderRadius: BorderRadius.circular(radius),
-        border: useGlassStyle
-            ? Border.all(
-                color: Colors.white.withValues(alpha: isSoft ? 0.2 : 0.54),
-                width: 1,
-              )
-            : null,
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(30),
       ),
       child: ElevatedButton(
         onPressed: _handleLogin,
@@ -535,13 +224,13 @@ class _LoginScreenState extends State<LoginScreen> {
           foregroundColor: Colors.white,
           padding: const EdgeInsets.symmetric(vertical: 16),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: BorderRadius.circular(30),
           ),
         ),
         child: Text(
           AppStrings.loginButton,
           style: GoogleFonts.outfit(
-            fontSize: isMinimal ? 18 : 16,
+            fontSize: 18,
             fontWeight: FontWeight.bold,
             color: Colors.white,
           ),
@@ -550,22 +239,20 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildSignUpText({required bool isDark}) {
+  Widget _buildSignUpText() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
           '¿No tienes cuenta? ',
-          style: GoogleFonts.outfit(
-            color: isDark ? Colors.white60 : Colors.grey[600],
-          ),
+          style: GoogleFonts.outfit(color: Colors.grey[600]),
         ),
         TextButton(
           onPressed: () => Navigator.pushNamed(context, '/register'),
           child: Text(
             'Regístrate',
             style: GoogleFonts.outfit(
-              color: isDark ? Colors.white : AppColors.primary,
+              color: AppColors.primary,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -574,70 +261,32 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  Widget _buildGuestButton({bool isDark = false}) {
-    return OutlinedButton(
-      onPressed: _loginAsGuest,
-      style: OutlinedButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        side: BorderSide(
-          color: isDark
-              ? Colors.white54
-              : AppColors.primary.withValues(alpha: 0.5),
-        ),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(
-            _currentTheme == LoginTheme.minimalist ? 30 : 8,
-          ),
-        ),
-      ),
-      child: Text(
-        'Acceso Invitado (Modo Debug)',
-        style: GoogleFonts.outfit(
-          color: isDark ? Colors.white70 : AppColors.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-
   // --- STATE WIDGETS ---
   Widget _buildLoading() {
-    bool isWhiteBg = _currentTheme == LoginTheme.minimalist;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        CircularProgressIndicator(
-          color: isWhiteBg ? AppColors.primary : Colors.white,
-        ),
+        const CircularProgressIndicator(color: AppColors.primary),
         const SizedBox(height: 16),
         Text(
           AppStrings.loading,
-          style: GoogleFonts.outfit(
-            color: isWhiteBg ? Colors.black87 : Colors.white,
-          ),
+          style: GoogleFonts.outfit(color: Colors.black87),
         ),
       ],
     );
   }
 
   Widget _buildError() {
-    bool isWhiteBg = _currentTheme == LoginTheme.minimalist;
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
-          Icons.error_outline,
-          size: 48,
-          color: isWhiteBg ? AppColors.error : Colors.white,
-        ),
+        const Icon(Icons.error_outline, size: 48, color: AppColors.error),
         const SizedBox(height: 16),
         Text(
           _errorMessage ?? AppStrings.error,
-          style: GoogleFonts.outfit(
-            color: isWhiteBg ? Colors.black87 : Colors.white,
-          ),
+          style: GoogleFonts.outfit(color: Colors.black87),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 24),

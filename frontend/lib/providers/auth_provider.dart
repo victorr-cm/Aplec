@@ -3,8 +3,8 @@ import '../models/user_model.dart';
 import '../services/auth_service.dart';
 
 class AuthProvider extends ChangeNotifier {
-  final AuthService _authService = AuthService();
-  
+  final AuthService _authService;
+
   UserModel? _currentUser;
   bool _isLoading = false;
   String? _error;
@@ -14,7 +14,8 @@ class AuthProvider extends ChangeNotifier {
   String? get error => _error;
   bool get isAuthenticated => _currentUser != null;
 
-  AuthProvider() {
+  AuthProvider({AuthService? authService})
+    : _authService = authService ?? AuthService() {
     checkAuthStatus();
   }
 
@@ -27,7 +28,7 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> login(String email, String password) async {
     _setLoading(true);
     _setError(null);
-    
+
     try {
       final result = await _authService.login(email, password);
       if (result['success']) {
@@ -46,16 +47,24 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String username, String email, String password) async {
+  Future<bool> register(
+    String email,
+    String password,
+    String passwordConfirm,
+  ) async {
     _setLoading(true);
     _setError(null);
-    
+
     try {
-      final result = await _authService.register(username, email, password);
+      final result = await _authService.register(
+        email,
+        password,
+        passwordConfirm,
+      );
       if (result['success']) {
-         _currentUser = await _authService.getCurrentUser();
-         notifyListeners();
-         return true;
+        _currentUser = await _authService.getCurrentUser();
+        notifyListeners();
+        return true;
       } else {
         _setError(result['message']);
         return false;

@@ -49,7 +49,9 @@ class AplecApp extends StatelessWidget {
           iconTheme: const IconThemeData(color: Colors.black),
         ),
       ),
-      initialRoute: context.watch<AuthProvider>().isAuthenticated ? '/home' : '/',
+      initialRoute: context.watch<AuthProvider>().isAuthenticated
+          ? '/home'
+          : '/',
       routes: {
         '/': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
