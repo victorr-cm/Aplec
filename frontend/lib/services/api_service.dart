@@ -58,27 +58,24 @@ class ApiService {
     final url = Uri.parse('$baseUrl$endpoint');
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
-    print('DEBUG [API POST]: $url');
-    print('DEBUG [Headers]: $headers');
-    print('DEBUG [Body]: ${jsonEncode(body)}');
+
 
     try {
       final response = await http
           .post(url, headers: headers, body: jsonEncode(body))
           .timeout(const Duration(seconds: 10));
 
-      print('DEBUG [Response Status]: ${response.statusCode}');
-      print('DEBUG [Response Body]: ${response.body}');
+
 
       return response;
-    } on SocketException catch (e) {
-      print('DEBUG [CONNECTION ERROR]: SocketException - ${e.message}');
+    } on SocketException catch (_) {
+
       rethrow;
-    } on TimeoutException catch (e) {
-      print('DEBUG [CONNECTION ERROR]: TimeoutException - ${e.message}');
+    } on TimeoutException catch (_) {
+
       rethrow;
-    } catch (e) {
-      print('DEBUG [ERROR]: $e');
+    } catch (_) {
+
       rethrow;
     }
   }
@@ -88,25 +85,24 @@ class ApiService {
     final url = Uri.parse('$baseUrl$endpoint');
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
-    print('DEBUG [API GET]: $url');
+
 
     try {
       final response = await http
           .get(url, headers: headers)
           .timeout(const Duration(seconds: 10));
 
-      print('DEBUG [Response Status]: ${response.statusCode}');
-      print('DEBUG [Response Body]: ${response.body}');
+
 
       return response;
-    } on SocketException catch (e) {
-      print('DEBUG [CONNECTION ERROR]: SocketException - ${e.message}');
+    } on SocketException catch (_) {
+
       rethrow;
-    } on TimeoutException catch (e) {
-      print('DEBUG [CONNECTION ERROR]: TimeoutException - ${e.message}');
+    } on TimeoutException catch (_) {
+
       rethrow;
-    } catch (e) {
-      print('DEBUG [ERROR]: $e');
+    } catch (_) {
+
       rethrow;
     }
   }
