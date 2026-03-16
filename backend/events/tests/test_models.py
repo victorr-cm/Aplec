@@ -1,0 +1,191 @@
+from django.contrib.auth import get_user_model
+from django.db import IntegrityError
+from django.test import TestCase
+
+from events.models import (
+    Categoria,
+    Evento,
+    EventoDataset,
+    EventoUsuario,
+    SolicitudAcceso,
+    Ubicacion,
+)
+
+User = get_user_model()
+
+
+class CategoriaModelTest(TestCase):
+
+    def test_str_returns_nombre(self):
+        cat = Categoria.objects.create(nombre="Música")
+        self.assertEqual(str(cat), "Música")
+
+    def test_activa_default_true(self):
+        cat = Categoria.objects.create(nombre="Teatro")
+        self.assertTrue(cat.activa)
+
+    def test_nombre_unique(self):
+        Categoria.objects.create(nombre="Dansa")
+        with self.assertRaises(IntegrityError):
+            Categoria.objects.create(nombre="Dansa")
+
+
+class UbicacionModelTest(TestCase):
+
+    def test_str_with_venue(self):
+        ubi = Ubicacion.objects.create(
+            latitud="41.39",
+            longitud="2.15",
+            ciudad="Barcelona",
+            venue="Palau",
+        )
+        self.assertEqual(str(ubi), "Palau - Barcelona")
+
+    def test_str_without_venue(self):
+        ubi = Ubicacion.objects.create(
+            latitud="41.39",
+            longitud="2.15",
+            ciudad="Barcelona",
+        )
+        self.assertEqual(str(ubi), "Barcelona")
+
+    def test_optional_fields_default_null(self):
+        ubi = Ubicacion.objects.create(
+            latitud="41.39",
+            longitud="2.15",
+            ciudad="BCN",
+        )
+        self.assertIsNone(ubi.direccion)
+        self.assertIsNone(ubi.codigo_postal)
+        self.assertIsNone(ubi.comarca)
+        self.assertIsNone(ubi.municipio)
+        self.assertIsNone(ubi.region)
+        self.assertIsNone(ubi.venue)
+
+
+class EventoModelTest(TestCase):
+
+    def test_str_returns_titulo(self):
+        evento = Evento.objects.create(titulo="Festa Major")
+        self.assertEqual(str(evento), "Festa Major")
+
+    def test_boolean_defaults(self):
+        evento = Evento.objects.create(titulo="Test")
+        self.assertFalse(evento.es_gratuito)
+        self.assertFalse(evento.es_permanente)
+        self.assertFalse(evento.ocultar_fechas)
+        self.assertFalse(evento.fecha_fin_aproximada)
+        self.assertFalse(evento.es_destacada)
+        self.assertTrue(evento.activo)
+
+    def test_timestamps_auto_set(self):
+        evento = Evento.objects.create(titulo="Test")
+        self.assertIsNotNone(evento.created_at)
+        self.assertIsNotNone(evento.updated_at)
+
+    def test_ubicacion_set_null_on_delete(self):
+        ubi = Ubicacion.objects.create(
+            latitud="41.39",
+            longitud="2.15",
+            ciudad="BCN",
+        )
+        evento = Evento.objects.create(titulo="Test", ubicacion=ubi)
+        ubi.delete()
+        evento.refresh_from_db()
+        self.assertIsNone(evento.ubicacion)
+
+
+class EventoDatasetModelTest(TestCase):
+
+    def test_str_returns_external_id(self):
+        evento = Evento.objects.create(titulo="Test")
+        ds = EventoDataset.objects.create(evento=evento, external_id="abc-123")
+        self.assertEqual(str(ds), "abc-123")
+
+    def test_external_id_unique(self):
+        e1 = Evento.objects.create(titulo="Test1")
+        e2 = Evento.objects.create(titulo="Test2")
+        EventoDataset.objects.create(evento=e1, external_id="dup-id")
+        with self.assertRaises(IntegrityError):
+            EventoDataset.objects.create(evento=e2, external_id="dup-id")
+
+    def test_one_to_one_with_evento(self):
+        evento = Evento.objects.create(titulo="Test")
+        EventoDataset.objects.create(evento=evento, external_id="first")
+        with self.assertRaises(IntegrityError):
+            EventoDataset.objects.create(evento=evento, external_id="second")
+
+
+class EventoUsuarioModelTest(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="test@example.com",
+            password="pass1234",
+        )
+        self.evento = Evento.objects.create(titulo="Mi evento")
+
+    def test_str_representation(self):
+        eu = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.user,
+        )
+        self.assertEqual(str(eu), f"{self.evento} - {self.user}")
+
+    def test_max_participantes_default(self):
+        eu = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.user,
+        )
+        self.assertEqual(eu.max_participantes, 1)
+
+
+class SolicitudAccesoModelTest(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="owner@example.com",
+            password="pass1234",
+        )
+        self.solicitante = User.objects.create_user(
+            email="guest@example.com",
+            password="pass1234",
+        )
+        self.evento = Evento.objects.create(titulo="Test")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.user,
+        )
+
+    def test_str_representation(self):
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        expected = f"{self.solicitante} -> {self.evento.titulo} (pendiente)"
+        self.assertEqual(str(sol), expected)
+
+    def test_estado_default_pendiente(self):
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        self.assertEqual(sol.estado, "pendiente")
+
+    def test_unique_together_constraint(self):
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        with self.assertRaises(IntegrityError):
+            SolicitudAcceso.objects.create(
+                evento_usuario=self.ev_usuario,
+                solicitante=self.solicitante,
+            )
+
+    def test_responded_at_null_by_default(self):
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        self.assertIsNone(sol.responded_at)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
+import 'profile_screen.dart';
 import 'map_screen.dart';
 
 class MainScreen extends StatefulWidget {
@@ -18,7 +19,7 @@ class _MainScreenState extends State<MainScreen> {
     const Center(child: Text(AppStrings.tabDescubrir)),
     const MapScreen(),
     const Center(child: Text(AppStrings.tabGamificacion)),
-    const Center(child: Text(AppStrings.tabPerfil)),
+    const ProfileScreen(),
   ];
 
   @override
@@ -29,7 +30,7 @@ class _MainScreenState extends State<MainScreen> {
         decoration: BoxDecoration(
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, -5),
             ),

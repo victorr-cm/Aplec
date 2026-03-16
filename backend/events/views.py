@@ -8,6 +8,7 @@ from rest_framework.response import Response
 
 from .filters import EventoFilter
 from .models import Categoria, Evento, EventoUsuario, SolicitudAcceso
+from .permissions import IsEventOwner
 from .serializers import (
     CategoriaSerializer,
     EventoDetailSerializer,
@@ -135,25 +136,23 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
 class SolicitudAccesoUpdateView(generics.UpdateAPIView):
     """
     PATCH /api/eventos/solicitudes/{id}/responder/
-    Permite al dueño del evento aceptar o rechazar una solicitud.
+    Permite al dueño del evento aceptar o rechazar una solicitud pendiente.
     """
 
-    queryset = SolicitudAcceso.objects.all()
+    queryset = SolicitudAcceso.objects.select_related("evento_usuario")
     serializer_class = SolicitudAccesoSerializer
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated, IsEventOwner]
     lookup_field = "id"
 
     def update(self, request, *args, **kwargs):
         solicitud = self.get_object()
 
-        # Seguridad: Solo el dueño del evento puede responder
-        if solicitud.evento_usuario.creador != request.user:
+        if solicitud.estado != "pendiente":
             return Response(
-                {"error": "No tienes permiso para responder a esta solicitud."},
-                status=status.HTTP_403_FORBIDDEN,
+                {"error": "Solo se pueden responder solicitudes pendientes."},
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Obtenemos el nuevo estado
         nuevo_estado = request.data.get("estado")
         if nuevo_estado not in ["aceptada", "rechazada"]:
             return Response(
@@ -161,7 +160,6 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        # Actualizamos la solicitud
         solicitud.estado = nuevo_estado
         solicitud.responded_at = timezone.now()
         solicitud.save()

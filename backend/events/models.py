@@ -82,13 +82,21 @@ class EventoDataset(models.Model):
 
 
 class EventoUsuario(models.Model):
-    evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name="usuarios")
+    evento = models.OneToOneField(
+        Evento,
+        on_delete=models.CASCADE,
+        related_name="evento_usuario",
+    )
     creador = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="eventos"
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="eventos",
     )
     visibilidad = models.CharField(max_length=100, blank=True, null=True)
     estado_moderacion = models.CharField(max_length=100, blank=True, null=True)
     max_participantes = models.IntegerField(default=1)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
         return f"{self.evento} - {self.creador}"
