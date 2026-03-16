@@ -42,6 +42,13 @@ class EventoUsuarioSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["creador", "estado_moderacion"]
 
+    def validate_evento(self, value):
+        if EventoUsuario.objects.filter(evento=value).exists():
+            raise serializers.ValidationError(
+                "Este evento ya tiene un organizador asignado.",
+            )
+        return value
+
 
 class EventoListSerializer(serializers.ModelSerializer):
     """
@@ -150,13 +157,30 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
         read_only_fields = ["solicitante", "estado", "created_at", "responded_at"]
 
     def validate(self, data):
-        # El solicitante no viene en 'data' por ser read_only, lo sacamos del contexto
         solicitante = self.context["request"].user
         evento_usuario = data["evento_usuario"]
 
+        if evento_usuario.creador == solicitante:
+            raise serializers.ValidationError(
+                "No puedes solicitar acceso a tu propio evento.",
+            )
+
         if SolicitudAcceso.objects.filter(
-            evento_usuario=evento_usuario, solicitante=solicitante
+            evento_usuario=evento_usuario,
+            solicitante=solicitante,
         ).exists():
-            raise serializers.ValidationError("Ya has solicitado unirte a este evento.")
+            raise serializers.ValidationError(
+                "Ya has solicitado unirte a este evento.",
+            )
+
+        if evento_usuario.max_participantes:
+            aceptadas = SolicitudAcceso.objects.filter(
+                evento_usuario=evento_usuario,
+                estado="aceptada",
+            ).count()
+            if aceptadas >= evento_usuario.max_participantes:
+                raise serializers.ValidationError(
+                    "El evento ha alcanzado el máximo de participantes.",
+                )
 
         return data

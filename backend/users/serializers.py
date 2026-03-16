@@ -1,3 +1,5 @@
+from django.contrib.auth import password_validation
+
 from rest_framework import serializers
 
 from .models import User
@@ -18,6 +20,7 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"password_confirm": "Las contraseñas no coinciden."},
             )
+        password_validation.validate_password(attrs["password"])
         return attrs
 
     def create(self, validated_data):
@@ -87,4 +90,8 @@ class ChangePasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"new_password_confirm": "Las contraseñas no coinciden."},
             )
+        password_validation.validate_password(
+            attrs["new_password"],
+            user=self.context["request"].user,
+        )
         return attrs
