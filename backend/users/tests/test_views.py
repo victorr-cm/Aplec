@@ -2,12 +2,14 @@ import shutil
 import tempfile
 from io import BytesIO
 
+from PIL import Image
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
-from PIL import Image
+
 from rest_framework import status
 from rest_framework.test import APITestCase
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from users.models import User
 
@@ -95,7 +97,8 @@ class LoginViewTest(_AuthMixin, APITestCase):
 
     def test_login_success(self):
         resp = self.client.post(
-            self.URL, {"email": "user@example.com", "password": "testpass1234"},
+            self.URL,
+            {"email": "user@example.com", "password": "testpass1234"},
         )
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertIn("access", resp.data)
@@ -104,20 +107,31 @@ class LoginViewTest(_AuthMixin, APITestCase):
 
     def test_login_wrong_password(self):
         resp = self.client.post(
-            self.URL, {"email": "user@example.com", "password": "wrongpass"},
+            self.URL,
+            {"email": "user@example.com", "password": "wrongpass"},
         )
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
         self.assertEqual(resp.data["detail"], "Credenciales incorrectas.")
 
     def test_login_nonexistent_email(self):
         resp = self.client.post(
-            self.URL, {"email": "ghost@example.com", "password": "testpass1234"},
+            self.URL,
+            {"email": "ghost@example.com", "password": "testpass1234"},
         )
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_login_missing_fields(self):
         resp = self.client.post(self.URL, {})
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_login_inactive_user_fails(self):
+        self.user.is_active = False
+        self.user.save(update_fields=["is_active"])
+        resp = self.client.post(
+            self.URL,
+            {"email": "user@example.com", "password": "testpass1234"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class LogoutViewTest(_AuthMixin, APITestCase):
@@ -185,7 +199,8 @@ class ProfileViewTest(_AuthMixin, APITestCase):
 
     def test_patch_profile(self):
         resp = self.client.patch(
-            self.URL, {"username": "Nuevo", "bio": "Hola"},
+            self.URL,
+            {"username": "Nuevo", "bio": "Hola"},
         )
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
         self.assertEqual(resp.data["username"], "Nuevo")
@@ -237,7 +252,9 @@ class AvatarUploadViewTest(_AuthMixin, APITestCase):
 
     def test_upload_too_large(self):
         big = SimpleUploadedFile(
-            "big.jpg", b"\x00" * (6 * 1024 * 1024), content_type="image/jpeg",
+            "big.jpg",
+            b"\x00" * (6 * 1024 * 1024),
+            content_type="image/jpeg",
         )
         resp = self.client.post(self.URL, {"avatar": big}, format="multipart")
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)

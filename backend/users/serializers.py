@@ -1,3 +1,5 @@
+from django.contrib.auth import password_validation
+
 from rest_framework import serializers
 
 from .models import User
@@ -18,6 +20,7 @@ class RegisterSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"password_confirm": "Las contraseñas no coinciden."},
             )
+        password_validation.validate_password(attrs["password"])
         return attrs
 
     def create(self, validated_data):
@@ -54,14 +57,20 @@ class ProfileSerializer(serializers.ModelSerializer):
 class AvatarSerializer(serializers.Serializer):
     avatar = serializers.ImageField()
 
+    class Meta:
+        model = User
+        fields = ["avatar"]
+
     MAX_SIZE = 5 * 1024 * 1024  # 5 MB
     ALLOWED_TYPES = ("image/jpeg", "image/png", "image/webp")
 
     def validate_avatar(self, value):
+        # Validar tamaño maximo
         if value.size > self.MAX_SIZE:
             raise serializers.ValidationError(
                 "El archivo no puede superar 5 MB.",
             )
+        # Validar tipo MIME
         if value.content_type not in self.ALLOWED_TYPES:
             raise serializers.ValidationError(
                 "Formato no permitido. Usa JPEG, PNG o WebP.",
@@ -87,4 +96,8 @@ class ChangePasswordSerializer(serializers.Serializer):
             raise serializers.ValidationError(
                 {"new_password_confirm": "Las contraseñas no coinciden."},
             )
+        password_validation.validate_password(
+            attrs["new_password"],
+            user=self.context["request"].user,
+        )
         return attrs

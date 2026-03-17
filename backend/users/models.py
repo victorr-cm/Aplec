@@ -33,19 +33,26 @@ class User(AbstractBaseUser, PermissionsMixin):
     username = models.CharField(max_length=60, blank=True, default="")
     bio = models.TextField(blank=True, default="")
     birth_date = models.DateField(null=True, blank=True)
-    avatar = models.URLField(blank=True, default="")
+    avatar = models.ImageField(upload_to="profile_pictures/", null=True, blank=True, default="")
     location_text = models.CharField(max_length=120, blank=True, default="")
     location_lat = models.DecimalField(
-        max_digits=9, decimal_places=6, null=True, blank=True,
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
     )
     location_lon = models.DecimalField(
-        max_digits=9, decimal_places=6, null=True, blank=True,
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
     )
 
-    # Se activará cuando el modelo events.Category esté migrado.
-    # preferred_categories = models.ManyToManyField(
-    #     "events.Category", blank=True, related_name="users",
-    # )
+    preferred_categories = models.ManyToManyField(
+        "events.Categoria",
+        blank=True,
+        related_name="users",
+    )
 
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)

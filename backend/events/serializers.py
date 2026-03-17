@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import Categoria, Evento, EventoDataset, Ubicacion
+from .models import Categoria, Evento, EventoDataset, EventoUsuario, SolicitudAcceso, Ubicacion
 
 
 class CategoriaSerializer(serializers.ModelSerializer):
@@ -27,6 +27,34 @@ class EventoDatasetSerializer(serializers.ModelSerializer):
     class Meta:
         model = EventoDataset
         fields = ["external_id", "url_original", "raw_data", "importado_at"]
+
+
+class EventoUsuarioSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventoUsuario
+        fields = [
+            "id",
+            "evento",
+            "creador",
+            "visibilidad",
+            "estado_moderacion",
+            "max_participantes",
+        ]
+        read_only_fields = ["creador", "estado_moderacion"]
+
+    def validate_evento(self, value):
+        if EventoUsuario.objects.filter(evento=value).exists():
+            raise serializers.ValidationError(
+                "Este evento ya tiene un organizador asignado.",
+            )
+        return value
+
+    def validate_max_participantes(self, value):
+        if value <= 0:
+            raise serializers.ValidationError(
+                "El número máximo de participantes debe ser mayor que cero.",
+            )
+        return value
 
 
 class EventoListSerializer(serializers.ModelSerializer):
@@ -136,3 +164,39 @@ class EventoMapaSerializer(serializers.ModelSerializer):
     class Meta:
         model = Evento
         fields = ["id", "titulo", "lat", "lon", "imagen_url"]
+
+
+class SolicitudAccesoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SolicitudAcceso
+        fields = ["id", "evento_usuario", "solicitante", "estado", "created_at", "responded_at"]
+        read_only_fields = ["solicitante", "estado", "created_at", "responded_at"]
+
+    def validate(self, data):
+        solicitante = self.context["request"].user
+        evento_usuario = data["evento_usuario"]
+
+        if evento_usuario.creador == solicitante:
+            raise serializers.ValidationError(
+                "No puedes solicitar acceso a tu propio evento.",
+            )
+
+        if SolicitudAcceso.objects.filter(
+            evento_usuario=evento_usuario,
+            solicitante=solicitante,
+        ).exists():
+            raise serializers.ValidationError(
+                "Ya has solicitado unirte a este evento.",
+            )
+
+        if evento_usuario.max_participantes:
+            aceptadas = SolicitudAcceso.objects.filter(
+                evento_usuario=evento_usuario,
+                estado="aceptada",
+            ).count()
+            if aceptadas >= evento_usuario.max_participantes:
+                raise serializers.ValidationError(
+                    "El evento ha alcanzado el máximo de participantes.",
+                )
+
+        return data
