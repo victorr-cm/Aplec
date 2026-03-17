@@ -344,7 +344,7 @@ class DeleteAccountViewTest(_AuthMixin, APITestCase):
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-class UserGustosViewTests(APITestCase):
+class UserGustosViewTests(_AuthMixin, APITestCase):
     def setUp(self):
         self.user = self._create_user()
         self._auth(self.user)
