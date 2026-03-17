@@ -171,6 +171,11 @@ SPECTACULAR_SETTINGS = {
 }
 
 
+# ---------- Google OAuth ----------
+
+GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "")
+
+
 # ---------- Misc ----------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
