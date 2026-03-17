@@ -4,6 +4,10 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Aplec necesita tu ubicación para mostrar eventos cercanos.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>Aplec necesita tu ubicación para mostrar eventos cercanos en todo momento.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>

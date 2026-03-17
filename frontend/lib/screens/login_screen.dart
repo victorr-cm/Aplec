@@ -43,7 +43,7 @@ class _LoginScreenState extends State<LoginScreen> {
           _isLoading = false;
         });
         if (success) {
-          Navigator.pushReplacementNamed(context, '/home');
+          Navigator.pushReplacementNamed(context, '/location_permission');
         } else {
           setState(() {
             _errorMessage = authProvider.error ?? 'Falló el inicio de sesión';
