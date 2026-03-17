@@ -134,6 +134,20 @@ class ImportCommandTest(TestCase):
         self.assertIn("data_fi >= '", where)
         self.assertIn("OR (data_fi IS NULL AND data_inici >= '", where)
 
+    @patch("requests.get")
+    @patch.dict("os.environ", {"SOCRATA_APP_TOKEN": "token-del-env"})
+    def test_token_from_env_header(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.json.return_value = []
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes")
+
+        # Verificar que se envió el header X-App-Token desde el entorno
+        args, kwargs = mock_get.call_args
+        headers = kwargs.get("headers", {})
+        self.assertEqual(headers.get("X-App-Token"), "token-del-env")
+
     def test_boolean_parsing(self):
         # El comando tiene el método _parse_bool (accedido vía la clase o instancia)
         from events.management.commands.importar_dades_obertes import Command

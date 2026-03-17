@@ -1,3 +1,4 @@
+import os
 import re
 
 import requests
@@ -117,8 +118,13 @@ class Command(BaseCommand):
             if where_clauses:
                 params["$where"] = " AND ".join(where_clauses)
 
+            headers = {}
+            token = os.environ.get("SOCRATA_APP_TOKEN")
+            if token:
+                headers["X-App-Token"] = token
+
             try:
-                response = requests.get(self.BASE_URL, params=params, timeout=30)
+                response = requests.get(self.BASE_URL, params=params, headers=headers, timeout=30)
                 response.raise_for_status()
                 data = response.json()
             except Exception as e:
