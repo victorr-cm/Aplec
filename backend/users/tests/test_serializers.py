@@ -37,19 +37,22 @@ class RegisterSerializerTest(TestCase):
     def test_valid_registration(self):
         data = {
             "email": "new@example.com",
+            "username": "new_user",
             "password": "securepass123",
             "password_confirm": "securepass123",
         }
         serializer = RegisterSerializer(data=data)
-        self.assertTrue(serializer.is_valid())
+        self.assertTrue(serializer.is_valid(), serializer.errors)
         user = serializer.save()
         self.assertEqual(user.email, "new@example.com")
+        self.assertEqual(user.username, "new_user")
         self.assertTrue(user.check_password("securepass123"))
 
     def test_duplicate_email(self):
         User.objects.create_user(email="dup@example.com", password="pass1234")
         data = {
             "email": "dup@example.com",
+            "username": "unique_user",
             "password": "securepass123",
             "password_confirm": "securepass123",
         }
@@ -60,6 +63,7 @@ class RegisterSerializerTest(TestCase):
     def test_passwords_do_not_match(self):
         data = {
             "email": "new@example.com",
+            "username": "test_user",
             "password": "securepass123",
             "password_confirm": "differentpass",
         }
@@ -70,6 +74,7 @@ class RegisterSerializerTest(TestCase):
     def test_password_too_short(self):
         data = {
             "email": "new@example.com",
+            "username": "test_user",
             "password": "short",
             "password_confirm": "short",
         }
@@ -79,12 +84,72 @@ class RegisterSerializerTest(TestCase):
 
     def test_missing_email(self):
         data = {
+            "username": "test_user",
             "password": "securepass123",
             "password_confirm": "securepass123",
         }
         serializer = RegisterSerializer(data=data)
         self.assertFalse(serializer.is_valid())
         self.assertIn("email", serializer.errors)
+
+    def test_missing_username(self):
+        data = {
+            "email": "new@example.com",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        serializer = RegisterSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("username", serializer.errors)
+
+    def test_username_too_short(self):
+        data = {
+            "email": "new@example.com",
+            "username": "ab",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        serializer = RegisterSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("username", serializer.errors)
+
+    def test_username_too_long(self):
+        data = {
+            "email": "new@example.com",
+            "username": "a" * 21,
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        serializer = RegisterSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("username", serializer.errors)
+
+    def test_username_invalid_chars(self):
+        data = {
+            "email": "new@example.com",
+            "username": "bad user!",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        serializer = RegisterSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("username", serializer.errors)
+
+    def test_username_duplicate(self):
+        User.objects.create_user(
+            email="first@example.com",
+            password="pass1234",
+            username="taken",
+        )
+        data = {
+            "email": "new@example.com",
+            "username": "taken",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        serializer = RegisterSerializer(data=data)
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("username", serializer.errors)
 
 
 class ProfileSerializerTest(TestCase):
@@ -127,10 +192,14 @@ class ProfileSerializerTest(TestCase):
         self.assertEqual(self.user.avatar, "")
 
     def test_update_username_and_bio(self):
+        factory = APIRequestFactory()
+        request = factory.patch("/fake/")
+        request.user = self.user
         serializer = ProfileSerializer(
             self.user,
             data={"username": "Nuevo", "bio": "Mi bio"},
             partial=True,
+            context={"request": request},
         )
         self.assertTrue(serializer.is_valid())
         serializer.save()

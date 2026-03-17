@@ -1,3 +1,5 @@
+import re
+
 from django.contrib.auth import password_validation
 
 from rest_framework import serializers
@@ -9,12 +11,24 @@ from .models import User
 
 class RegisterSerializer(serializers.Serializer):
     email = serializers.EmailField()
+    username = serializers.CharField(min_length=3, max_length=20)
     password = serializers.CharField(write_only=True, min_length=8)
     password_confirm = serializers.CharField(write_only=True)
 
     def validate_email(self, value):
         if User.objects.filter(email=value).exists():
             raise serializers.ValidationError("Este email ya está registrado.")
+        return value
+
+    def validate_username(self, value):
+        if not re.match(r"^[a-zA-Z0-9_]+$", value):
+            raise serializers.ValidationError(
+                "Solo se permiten letras, números y guiones bajos.",
+            )
+        if User.objects.filter(username=value).exists():
+            raise serializers.ValidationError(
+                "Este nombre de usuario ya está en uso.",
+            )
         return value
 
     def validate(self, attrs):
@@ -30,7 +44,12 @@ class RegisterSerializer(serializers.Serializer):
         return User.objects.create_user(
             email=validated_data["email"],
             password=validated_data["password"],
+            username=validated_data["username"],
         )
+
+
+class GoogleAuthSerializer(serializers.Serializer):
+    id_token = serializers.CharField()
 
 
 class LoginSerializer(serializers.Serializer):
@@ -54,6 +73,14 @@ class ProfileSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "email", "avatar", "created_at"]
+
+    def validate_username(self, value):
+        user = self.context["request"].user
+        if User.objects.filter(username=value).exclude(pk=user.pk).exists():
+            raise serializers.ValidationError(
+                "Este nombre de usuario ya está en uso.",
+            )
+        return value
 
 
 class AvatarSerializer(serializers.Serializer):

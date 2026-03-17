@@ -1,6 +1,7 @@
 import shutil
 import tempfile
 from io import BytesIO
+from unittest.mock import patch
 
 from PIL import Image
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -49,12 +50,14 @@ class RegisterViewTest(APITestCase):
     def test_register_success(self):
         data = {
             "email": "new@example.com",
+            "username": "new_user",
             "password": "securepass123",
             "password_confirm": "securepass123",
         }
         resp = self.client.post(self.URL, data)
         self.assertEqual(resp.status_code, status.HTTP_201_CREATED)
         self.assertEqual(resp.data["email"], "new@example.com")
+        self.assertEqual(resp.data["username"], "new_user")
         self.assertIn("id", resp.data)
         self.assertTrue(User.objects.filter(email="new@example.com").exists())
 
@@ -62,6 +65,22 @@ class RegisterViewTest(APITestCase):
         User.objects.create_user(email="dup@example.com", password="pass1234")
         data = {
             "email": "dup@example.com",
+            "username": "unique_user",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        resp = self.client.post(self.URL, data)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_register_duplicate_username(self):
+        User.objects.create_user(
+            email="first@example.com",
+            password="pass1234",
+            username="taken",
+        )
+        data = {
+            "email": "new@example.com",
+            "username": "taken",
             "password": "securepass123",
             "password_confirm": "securepass123",
         }
@@ -71,6 +90,7 @@ class RegisterViewTest(APITestCase):
     def test_register_passwords_mismatch(self):
         data = {
             "email": "new@example.com",
+            "username": "test_user",
             "password": "securepass123",
             "password_confirm": "otherpass123",
         }
@@ -80,6 +100,7 @@ class RegisterViewTest(APITestCase):
     def test_register_password_too_short(self):
         data = {
             "email": "new@example.com",
+            "username": "test_user",
             "password": "short",
             "password_confirm": "short",
         }
@@ -88,6 +109,16 @@ class RegisterViewTest(APITestCase):
 
     def test_register_missing_fields(self):
         resp = self.client.post(self.URL, {})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_register_invalid_username_chars(self):
+        data = {
+            "email": "new@example.com",
+            "username": "bad user!",
+            "password": "securepass123",
+            "password_confirm": "securepass123",
+        }
+        resp = self.client.post(self.URL, data)
         self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
 
@@ -397,3 +428,95 @@ class UserGustosViewTests(_AuthMixin, APITestCase):
 
         resp_put = self.client.put(self.url, data={"categoria": [self.cat1.id]}, format="json")
         self.assertEqual(resp_put.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ───────────────────────── Google Auth ─────────────────────────
+
+
+class GoogleAuthViewTest(APITestCase):
+    URL = "/api/auth/google/"
+
+    @patch("users.views.google_id_token.verify_oauth2_token")
+    def test_google_auth_new_user(self, mock_verify):
+        mock_verify.return_value = {"email": "google@example.com"}
+        resp = self.client.post(self.URL, {"id_token": "valid-token"})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertIn("access", resp.data)
+        self.assertIn("refresh", resp.data)
+        self.assertEqual(resp.data["user"]["email"], "google@example.com")
+        self.assertTrue(resp.data["is_new_user"])
+        self.assertTrue(User.objects.filter(email="google@example.com").exists())
+
+    @patch("users.views.google_id_token.verify_oauth2_token")
+    def test_google_auth_existing_user(self, mock_verify):
+        User.objects.create_user(email="google@example.com", password="pass1234")
+        mock_verify.return_value = {"email": "google@example.com"}
+        resp = self.client.post(self.URL, {"id_token": "valid-token"})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertFalse(resp.data["is_new_user"])
+
+    @patch("users.views.google_id_token.verify_oauth2_token")
+    def test_google_auth_inactive_user(self, mock_verify):
+        user = User.objects.create_user(email="inactive@example.com", password="p")
+        user.is_active = False
+        user.save(update_fields=["is_active"])
+        mock_verify.return_value = {"email": "inactive@example.com"}
+        resp = self.client.post(self.URL, {"id_token": "valid-token"})
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    @patch("users.views.google_id_token.verify_oauth2_token")
+    def test_google_auth_invalid_token(self, mock_verify):
+        mock_verify.side_effect = ValueError("Invalid token")
+        resp = self.client.post(self.URL, {"id_token": "bad-token"})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @patch("users.views.google_id_token.verify_oauth2_token")
+    def test_google_auth_no_email_in_token(self, mock_verify):
+        mock_verify.return_value = {"sub": "12345"}
+        resp = self.client.post(self.URL, {"id_token": "valid-token"})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_google_auth_missing_id_token(self):
+        resp = self.client.post(self.URL, {})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# ───────────────────────── Check Username ─────────────────────────
+
+
+class CheckUsernameViewTest(APITestCase):
+    URL = "/api/auth/check-username/"
+
+    def test_available_username(self):
+        resp = self.client.get(self.URL, {"username": "free_name"})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertTrue(resp.data["available"])
+
+    def test_taken_username(self):
+        User.objects.create_user(
+            email="u@example.com",
+            password="pass1234",
+            username="taken",
+        )
+        resp = self.client.get(self.URL, {"username": "taken"})
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertFalse(resp.data["available"])
+
+    def test_missing_param(self):
+        resp = self.client.get(self.URL)
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_too_short(self):
+        resp = self.client.get(self.URL, {"username": "ab"})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)
+
+    def test_too_long(self):
+        resp = self.client.get(self.URL, {"username": "a" * 61})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)
+
+    def test_invalid_chars(self):
+        resp = self.client.get(self.URL, {"username": "bad user!"})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)

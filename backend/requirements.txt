@@ -14,3 +14,4 @@ flake8==7.2.0
 gunicorn==23.0.0
 tzdata==2025.3
 requests==2.32.3
+google-auth==2.38.0
