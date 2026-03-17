@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../utils/constants.dart';
 import '../providers/event_provider.dart';
+import '../models/event_model.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -25,6 +26,7 @@ class _MapScreenState extends State<MapScreen> {
   String _dateQuickFilter = '';
   RangeValues _priceRange = const RangeValues(0, 100);
   String _priceType = '';
+  String _searchQuery = '';
 
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
@@ -76,24 +78,53 @@ class _MapScreenState extends State<MapScreen> {
       backgroundColor: Colors.transparent,
       builder: (context) => _FilterDrawer(
         selectedLocation: _selectedLocation,
-        selectedCategories: Set.from(_selectedCategories),
+        selectedCategories: _selectedCategories,
         dateQuickFilter: _dateQuickFilter,
         selectedDate: _selectedDate,
         selectedDateRange: _selectedDateRange,
         priceRange: _priceRange,
         priceType: _priceType,
-        onApply: (location, categories, dateQuick, singleDate, dateRange, priceRange, priceType) {
+        onApply: (loc, cats, dateQuick, singleDate, dateRange, pRange, pType) {
           setState(() {
-            _selectedLocation = location;
+            _selectedLocation = loc;
             _selectedCategories
               ..clear()
-              ..addAll(categories);
+              ..addAll(cats);
             _dateQuickFilter = dateQuick;
             _selectedDate = singleDate;
             _selectedDateRange = dateRange;
-            _priceRange = priceRange;
-            _priceType = priceType;
+            _priceRange = pRange;
+            _priceType = pType;
           });
+
+          // Enviar los filtros al backend usando EventProvider
+          final eventProvider = Provider.of<EventProvider>(context, listen: false);
+
+          List<int> catIds = [];
+          for (String cat in cats) {
+            if (cat == 'Música') {
+              catIds.add(1);
+            } else if (cat == 'Teatro') {
+              catIds.add(2);
+            } else if (cat == 'Museos/Arte') {
+              catIds.add(3);
+            } else if (cat == 'Literatura') {
+              catIds.add(4);
+            } else if (cat == 'Territori i tradicions') {
+              catIds.add(5);
+            } else {
+              catIds.add(6); // default o crear mas mapeos
+            }
+          }
+
+          eventProvider.loadEvents(
+            ciudad: loc,
+            categorias: catIds.isNotEmpty ? catIds : null,
+            fechaDesde: singleDate ?? dateRange?.start,
+            fechaHasta: singleDate ?? dateRange?.end,
+            precioMax: pRange.end == 100.0 ? null : pRange.end,
+            esGratuito: pType == 'gratis' ? true : (pType == 'pago' ? false : null),
+          );
         },
       ),
     );
@@ -207,9 +238,11 @@ class _MapScreenState extends State<MapScreen> {
                                   border: InputBorder.none,
                                   contentPadding: EdgeInsets.symmetric(vertical: 15),
                                 ),
-                                onChanged: (value) {
-                                  // TODO: implement search logic
-                                },
+                                  onChanged: (value) {
+                                    setState(() {
+                                      _searchQuery = value;
+                                    });
+                                  },
                               ),
                             ),
                           ),
@@ -277,6 +310,10 @@ class _MapScreenState extends State<MapScreen> {
 
                     // Active filter chips
                     if (_hasActiveFilters()) _buildActiveFiltersBar(),
+
+                    // Live search suggestions dropdown
+                    if (_searchQuery.isNotEmpty)
+                      _buildSearchSuggestions(eventProvider),
                   ],
                 ),
               ),
@@ -291,6 +328,96 @@ class _MapScreenState extends State<MapScreen> {
           ),
         );
       },
+    );
+  }
+
+  Widget _buildSearchSuggestions(EventProvider eventProvider) {
+    // Combine both lists and local filter by search query (case insensitive)
+    final allEvents = [
+      ...eventProvider.eventsToday,
+      ...eventProvider.eventsWeekly,
+    ];
+    
+    // De-duplicate by ID
+    final uniqueEvents = <String, EventModel>{};
+    for (var e in allEvents) {
+      uniqueEvents[e.id] = e;
+    }
+
+    final query = _searchQuery.toLowerCase();
+    final suggestions = uniqueEvents.values.where((e) => 
+      e.title.toLowerCase().contains(query) ||
+      e.location.toLowerCase().contains(query) ||
+      e.category.toLowerCase().contains(query)
+    ).take(5).toList();
+
+    if (suggestions.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Container(
+        constraints: const BoxConstraints(maxHeight: 250),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: ListView.separated(
+          shrinkWrap: true,
+          padding: EdgeInsets.zero,
+          itemCount: suggestions.length,
+          separatorBuilder: (context, index) => const Divider(height: 1),
+          itemBuilder: (context, index) {
+            final event = suggestions[index];
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              leading: ClipRRect(
+                borderRadius: BorderRadius.circular(8),
+                child: Image.network(
+                  event.imageUrl,
+                  width: 40,
+                  height: 40,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) =>
+                      Container(width: 40, height: 40, color: Colors.grey[200]),
+                ),
+              ),
+              title: Text(
+                event.title,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(
+                '${event.location} • ${event.date}',
+                style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onTap: () {
+                // When selecting a suggestion, center map on it and close suggestions
+                if (event.latitude != null && event.longitude != null) {
+                  _mapController.move(
+                    LatLng(event.latitude!, event.longitude!),
+                    15.0,
+                  );
+                }
+                FocusScope.of(context).unfocus(); // close keyboard
+                setState(() {
+                  _searchController.text = event.title;
+                  _searchQuery = ''; // hide suggestions
+                });
+              },
+            );
+          },
+        ),
+      ),
     );
   }
 
@@ -429,10 +556,8 @@ class _FilterDrawerState extends State<_FilterDrawer> {
     _location = widget.selectedLocation;
     _categories = Set.from(widget.selectedCategories);
     _dateQuick = widget.dateQuickFilter;
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    _startDate = widget.selectedDate ?? (widget.selectedDateRange?.start ?? today);
-    _endDate = widget.selectedDateRange?.end ?? _startDate;
+    _startDate = widget.selectedDate ?? widget.selectedDateRange?.start;
+    _endDate = widget.selectedDateRange?.end ?? widget.selectedDate;
     _priceRange = widget.priceRange;
     _priceType = widget.priceType;
   }
@@ -483,9 +608,8 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                           _location = null;
                           _categories.clear();
                           _dateQuick = '';
-                          final now = DateTime.now();
-                          _startDate = DateTime(now.year, now.month, now.day);
-                          _endDate = _startDate;
+                          _startDate = null;
+                          _endDate = null;
                           _priceRange = const RangeValues(0, 100);
                           _priceType = '';
                         });
