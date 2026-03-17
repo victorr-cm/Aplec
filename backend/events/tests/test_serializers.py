@@ -1,0 +1,252 @@
+from datetime import date
+
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+
+from rest_framework.test import APIRequestFactory
+
+from events.models import (
+    Categoria,
+    Evento,
+    EventoDataset,
+    EventoUsuario,
+    SolicitudAcceso,
+    Ubicacion,
+)
+from events.serializers import (
+    CategoriaSerializer,
+    EventoDetailSerializer,
+    EventoListSerializer,
+    EventoUsuarioSerializer,
+    SolicitudAccesoSerializer,
+    UbicacionSerializer,
+)
+
+User = get_user_model()
+factory = APIRequestFactory()
+
+
+class CategoriaSerializerTest(TestCase):
+
+    def test_serializes_fields(self):
+        cat = Categoria.objects.create(nombre="Música")
+        data = CategoriaSerializer(cat).data
+        self.assertEqual(set(data.keys()), {"id", "nombre"})
+        self.assertEqual(data["nombre"], "Música")
+
+
+class UbicacionSerializerTest(TestCase):
+
+    def test_serializes_fields(self):
+        ubi = Ubicacion.objects.create(
+            latitud="41.390000",
+            longitud="2.150000",
+            ciudad="Barcelona",
+            comarca="Barcelones",
+            direccion="Rambla 1",
+            codigo_postal="08001",
+        )
+        data = UbicacionSerializer(ubi).data
+        expected_keys = {
+            "id",
+            "direccion",
+            "ciudad",
+            "comarca",
+            "codigo_postal",
+            "latitud",
+            "longitud",
+        }
+        self.assertEqual(set(data.keys()), expected_keys)
+        self.assertEqual(data["ciudad"], "Barcelona")
+
+
+class EventoListSerializerTest(TestCase):
+
+    def setUp(self):
+        self.cat = Categoria.objects.create(nombre="Test")
+        self.ubi = Ubicacion.objects.create(
+            latitud="41.39",
+            longitud="2.15",
+            ciudad="BCN",
+        )
+        self.evento = Evento.objects.create(
+            titulo="Festa",
+            modalidad="popular",
+            ubicacion=self.ubi,
+            precio_entrada="5.00",
+            es_gratuito=False,
+            fecha_inicio=date(2026, 6, 1),
+            fecha_fin=date(2026, 6, 2),
+            imagen_url="https://example.com/img.jpg",
+        )
+        self.evento.categorias.add(self.cat)
+
+    def test_contains_expected_fields(self):
+        data = EventoListSerializer(self.evento).data
+        expected_keys = {
+            "id",
+            "tipo",
+            "titulo",
+            "ubicacion",
+            "categorias",
+            "precio",
+            "es_gratuito",
+            "fecha_inicio",
+            "fecha_fin",
+            "imagen_url",
+        }
+        self.assertEqual(set(data.keys()), expected_keys)
+
+    def test_tipo_alias_modalidad(self):
+        data = EventoListSerializer(self.evento).data
+        self.assertEqual(data["tipo"], "popular")
+
+    def test_precio_alias_precio_entrada(self):
+        data = EventoListSerializer(self.evento).data
+        self.assertEqual(str(data["precio"]), "5.00")
+
+    def test_ubicacion_nested(self):
+        data = EventoListSerializer(self.evento).data
+        self.assertEqual(data["ubicacion"]["ciudad"], "BCN")
+
+    def test_categorias_nested(self):
+        data = EventoListSerializer(self.evento).data
+        self.assertEqual(len(data["categorias"]), 1)
+        self.assertEqual(data["categorias"][0]["nombre"], "Test")
+
+
+class EventoDetailSerializerTest(TestCase):
+
+    def setUp(self):
+        self.evento = Evento.objects.create(
+            titulo="Detalle",
+            modalidad="teatro",
+            precio_entrada="12.00",
+        )
+        EventoDataset.objects.create(
+            evento=self.evento,
+            external_id="ext-1",
+            url_original="https://example.com",
+            raw_data={"key": "val"},
+        )
+
+    def test_includes_dataset(self):
+        data = EventoDetailSerializer(self.evento).data
+        self.assertIsNotNone(data["dataset"])
+        self.assertEqual(data["dataset"]["external_id"], "ext-1")
+
+    def test_includes_timestamps(self):
+        data = EventoDetailSerializer(self.evento).data
+        self.assertIn("created_at", data)
+        self.assertIn("updated_at", data)
+
+    def test_dataset_null_when_missing(self):
+        evento = Evento.objects.create(titulo="Sin dataset")
+        data = EventoDetailSerializer(evento).data
+        self.assertIsNone(data["dataset"])
+
+
+class EventoUsuarioSerializerTest(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="owner@example.com",
+            password="pass1234",
+        )
+        self.evento = Evento.objects.create(titulo="Evento test")
+
+    def test_creador_is_read_only(self):
+        self.assertIn(
+            "creador",
+            EventoUsuarioSerializer.Meta.read_only_fields,
+        )
+
+    def test_estado_moderacion_is_read_only(self):
+        self.assertIn(
+            "estado_moderacion",
+            EventoUsuarioSerializer.Meta.read_only_fields,
+        )
+
+    def test_validate_evento_duplicado(self):
+        EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.user,
+        )
+        serializer = EventoUsuarioSerializer(
+            data={"evento": self.evento.id, "max_participantes": 5},
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("evento", serializer.errors)
+
+
+class SolicitudAccesoSerializerTest(TestCase):
+
+    def setUp(self):
+        self.owner = User.objects.create_user(
+            email="owner@example.com",
+            password="pass1234",
+        )
+        self.guest = User.objects.create_user(
+            email="guest@example.com",
+            password="pass1234",
+        )
+        self.evento = Evento.objects.create(titulo="Evento privado")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.owner,
+            max_participantes=2,
+        )
+
+    def _make_request(self, user):
+        request = factory.post("/fake/")
+        request.user = user
+        return request
+
+    def test_solicitante_is_read_only(self):
+        self.assertIn(
+            "solicitante",
+            SolicitudAccesoSerializer.Meta.read_only_fields,
+        )
+
+    def test_valid_solicitud(self):
+        serializer = SolicitudAccesoSerializer(
+            data={"evento_usuario": self.ev_usuario.id},
+            context={"request": self._make_request(self.guest)},
+        )
+        self.assertTrue(serializer.is_valid())
+
+    def test_owner_cannot_request_own_event(self):
+        serializer = SolicitudAccesoSerializer(
+            data={"evento_usuario": self.ev_usuario.id},
+            context={"request": self._make_request(self.owner)},
+        )
+        self.assertFalse(serializer.is_valid())
+
+    def test_duplicate_request_rejected(self):
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.guest,
+        )
+        serializer = SolicitudAccesoSerializer(
+            data={"evento_usuario": self.ev_usuario.id},
+            context={"request": self._make_request(self.guest)},
+        )
+        self.assertFalse(serializer.is_valid())
+
+    def test_full_event_rejected(self):
+        self.ev_usuario.max_participantes = 1
+        self.ev_usuario.save()
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.guest,
+            estado="aceptada",
+        )
+        third = User.objects.create_user(
+            email="third@example.com",
+            password="pass1234",
+        )
+        serializer = SolicitudAccesoSerializer(
+            data={"evento_usuario": self.ev_usuario.id},
+            context={"request": self._make_request(third)},
+        )
+        self.assertFalse(serializer.is_valid())

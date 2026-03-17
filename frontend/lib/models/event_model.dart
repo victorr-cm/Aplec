@@ -8,6 +8,8 @@ class EventModel extends Equatable {
   final String location;
   final String category;
   final double price;
+  final double? latitude;
+  final double? longitude;
 
   const EventModel({
     required this.id,
@@ -17,6 +19,8 @@ class EventModel extends Equatable {
     required this.location,
     required this.category,
     this.price = 0.0,
+    this.latitude,
+    this.longitude,
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
@@ -28,6 +32,8 @@ class EventModel extends Equatable {
       location: json['location'],
       category: json['category'],
       price: (json['price'] ?? 0.0).toDouble(),
+      latitude: (json['latitude'] as num?)?.toDouble(),
+      longitude: (json['longitude'] as num?)?.toDouble(),
     );
   }
 
@@ -39,6 +45,8 @@ class EventModel extends Equatable {
     'location': location,
     'category': category,
     'price': price,
+    'latitude': latitude,
+    'longitude': longitude,
   };
 
   @override
@@ -50,6 +58,8 @@ class EventModel extends Equatable {
     location,
     category,
     price,
+    latitude,
+    longitude,
   ];
 
   @override

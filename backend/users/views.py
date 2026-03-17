@@ -1,14 +1,17 @@
 import logging
+import uuid
 
-from django.conf import settings
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+
 from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
+
 from rest_framework import status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework_simplejwt.tokens import RefreshToken
 
 from .serializers import (
     AvatarSerializer,
@@ -108,7 +111,9 @@ class ProfileView(APIView):
 
     def patch(self, request):
         serializer = ProfileSerializer(
-            request.user, data=request.data, partial=True,
+            request.user,
+            data=request.data,
+            partial=True,
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -123,17 +128,21 @@ class AvatarUploadView(APIView):
 
     def post(self, request):
         serializer = AvatarSerializer(data=request.data)
-        serializer.is_valid(raise_exception=True)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         file = serializer.validated_data["avatar"]
-        # TODO: en producción subir a S3 en vez de almacenar localmente.
-        path = default_storage.save(
-            f"avatars/{request.user.id}/{file.name}", file,
-        )
-        url = request.build_absolute_uri(settings.MEDIA_URL + path)
 
-        request.user.avatar = url
-        request.user.save(update_fields=["avatar", "updated_at"])
+        # Generar nombre único
+        extension = file.name.split(".")[-1]
+        filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
+        # TODO: en producción subir a S3 en vez de almacenar localmente.
+        path = default_storage.save(filename, file)
+        url = default_storage.url(path)
+
+        user = request.user
+        user.avatar = url
+        user.save(update_fields=["avatar", "updated_at"])
 
         return Response(
             {"avatar": url},
@@ -165,13 +174,21 @@ class ChangePasswordView(APIView):
 
 
 class DeleteAccountView(APIView):
-    """Desactiva la cuenta del usuario (soft delete)."""
+    """Desactiva la cuenta del usuario (soft delete) e invalida sus tokens."""
 
     permission_classes = [IsAuthenticated]
 
     def delete(self, request):
-        request.user.is_active = False
-        request.user.save(update_fields=["is_active", "updated_at"])
+        user = request.user
+
+        for token in OutstandingToken.objects.filter(user=user):
+            try:
+                RefreshToken(token.token).blacklist()
+            except Exception:
+                pass
+
+        user.is_active = False
+        user.save(update_fields=["is_active", "updated_at"])
         return Response(
             {"detail": "Cuenta desactivada."},
             status=status.HTTP_200_OK,
