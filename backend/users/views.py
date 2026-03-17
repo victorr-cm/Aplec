@@ -15,10 +15,12 @@ from rest_framework.views import APIView
 
 from .serializers import (
     AvatarSerializer,
+    CategoriaBaseSerializer,
     ChangePasswordSerializer,
     LoginSerializer,
     ProfileSerializer,
     RegisterSerializer,
+    UserGustosSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -192,4 +194,22 @@ class DeleteAccountView(APIView):
         return Response(
             {"detail": "Cuenta desactivada."},
             status=status.HTTP_200_OK,
+        )
+
+
+class UserGustosView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        categorias = request.user.preferred_categories.all()
+        serializer = CategoriaBaseSerializer(categorias, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request):
+        serializer = UserGustosSerializer(instance=request.user, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {"detail": "Gustos actualizados correctamente."}, status=status.HTTP_200_OK
         )
