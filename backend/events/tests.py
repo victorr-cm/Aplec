@@ -169,6 +169,24 @@ class EventsApiTests(APITestCase):
         ids = self._ids_from_results(response)
         self.assertEqual(ids, [self.evento_c.id])
 
+    def test_eventos_filtros_combinados_con_fecha_desde(self):
+        url = (
+            f"/api/eventos/?categoria={self.categoria_musica.id}&"
+            "ciudad=barcelona&fecha_desde=2026-05-21"
+        )
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = self._ids_from_results(response)
+        self.assertEqual(ids, [self.evento_c.id])
+
+    def test_eventos_filtro_radio_km(self):
+        # Centro aproximado de Barcelona; Girona debe quedar fuera con 20 km.
+        response = self.client.get("/api/eventos/?lat=41.390205&lon=2.154007&radio_km=20")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = self._ids_from_results(response)
+        self.assertEqual(set(ids), {self.evento_a.id, self.evento_c.id})
+        self.assertNotIn(self.evento_b.id, ids)
+
     def test_eventos_ordering_fecha_inicio(self):
         response = self.client.get("/api/eventos/?ordering=fecha_inicio")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -194,3 +212,20 @@ class EventsApiTests(APITestCase):
     def test_evento_detail_404(self):
         response = self.client.get("/api/eventos/999999/")
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_eventos_mapa_campos_correctos(self):
+        response = self.client.get("/api/eventos/mapa/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(response.data), 3)
+        sample = response.data[0]
+        self.assertEqual(set(sample.keys()), {"id", "titulo", "lat", "lon", "imagen_url"})
+
+    def test_eventos_mapa_bounding_box(self):
+        # BBox que cubre Barcelona pero no Girona.
+        response = self.client.get(
+            "/api/eventos/mapa/?lat_min=41.30&lat_max=41.45&lon_min=2.00&lon_max=2.25"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.data]
+        self.assertEqual(set(ids), {self.evento_a.id, self.evento_c.id})
+        self.assertNotIn(self.evento_b.id, ids)
