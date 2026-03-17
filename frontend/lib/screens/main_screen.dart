@@ -65,8 +65,8 @@ class _MainScreenState extends State<MainScreen> {
               label: AppStrings.tabMapa,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.emoji_events_outlined),
-              activeIcon: Icon(Icons.emoji_events),
+              icon: Icon(Icons.photo_album_outlined),
+              activeIcon: Icon(Icons.photo_album),
               label: AppStrings.tabGamificacion,
             ),
             BottomNavigationBarItem(
