@@ -15,13 +15,13 @@ class Ubicacion(models.Model):
     longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     ciudad = models.CharField(max_length=100, null=True, blank=True)
     direccion = models.CharField(max_length=255, blank=True, null=True)
-    codigo_postal = models.CharField(max_length=20, blank=True, null=True)
+    codigo_postal = models.CharField(max_length=100, blank=True, null=True)
     comarca = models.CharField(max_length=100, blank=True, null=True)
     municipio = models.CharField(max_length=100, blank=True, null=True)
     region = models.CharField(max_length=100, blank=True, null=True)
     venue = models.CharField(max_length=255, blank=True, null=True)
     email = models.EmailField(blank=True, null=True)
-    telefono = models.CharField(max_length=20, blank=True, null=True)
+    telefono = models.CharField(max_length=100, blank=True, null=True)
 
     def __str__(self):
         return f"{self.venue} - {self.ciudad}" if self.venue else self.ciudad
