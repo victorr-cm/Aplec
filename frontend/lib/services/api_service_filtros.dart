@@ -5,6 +5,27 @@ import '../models/event_model.dart';
 class ApiServiceFiltros {
   final ApiService _apiService = ApiService();
 
+  /// Fetches the dynamically available categories from the backend.
+  Future<List<Map<String, dynamic>>> getCategorias() async {
+    try {
+      final response = await _apiService.get('/categorias/');
+      
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        if (decoded is Map<String, dynamic> && decoded.containsKey('results')) {
+          return List<Map<String, dynamic>>.from(decoded['results']);
+        } else if (decoded is List) {
+          return List<Map<String, dynamic>>.from(decoded);
+        }
+        return [];
+      } else {
+        throw Exception('Failed to load categories: ${response.statusCode}');
+      }
+    } catch (e) {
+      return [];
+    }
+  }
+
   /// Fetches events from the backend with optional filters.
   /// Uses query parameters to filter by category, city, date, price, etc.
   Future<List<EventModel>> getFilteredEvents({
@@ -15,6 +36,7 @@ class ApiServiceFiltros {
     DateTime? fechaHasta,
     double? precioMax,
     bool? esGratuito,
+    String? search,
   }) async {
     // Determine base URL depending on platform or environment
     // ApiService handles the host, we just append endpoint + parameters
@@ -45,10 +67,13 @@ class ApiServiceFiltros {
       uriBuilder.write('precio_max=$precioMax&');
     }
     if (esGratuito != null) {
-      uriBuilder.write('es_gratuito=$esGratuito&');
+      uriBuilder.write('&es_gratuito=$esGratuito');
     }
-    
-    // Remove trailing & or ?
+
+    if (search != null && search.isNotEmpty) {
+      uriBuilder.write('&search=${Uri.encodeComponent(search)}');
+    }
+
     String endpoint = uriBuilder.toString();
     if (endpoint.endsWith('&') || endpoint.endsWith('?')) {
       endpoint = endpoint.substring(0, endpoint.length - 1);

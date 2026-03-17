@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -17,6 +18,7 @@ class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
   String _currentStyle = 'Minimal (Light)';
+  Timer? _debounce;
 
   // Filter state
   String? _selectedLocation;
@@ -53,6 +55,14 @@ class _MapScreenState extends State<MapScreen> {
     return Icons.location_on;
   }
 
+  static const List<String> _allCategories = [
+    'Música',
+    'Teatro',
+    'Museos/Arte',
+    'Literatura',
+    'Tradicional',
+  ];
+
   final Map<String, String> _mapStyles = {
     'Minimal (Light)':
         'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
@@ -67,6 +77,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -116,7 +127,7 @@ class _MapScreenState extends State<MapScreen> {
         catIds.add(3);
       } else if (cat == 'Literatura') {
         catIds.add(4);
-      } else if (cat == 'Territori i tradicions') {
+      } else if (cat == 'Tradicional') {
         catIds.add(5);
       } else {
         catIds.add(6); // default o crear mas mapeos
@@ -130,6 +141,7 @@ class _MapScreenState extends State<MapScreen> {
       fechaHasta: _selectedDate ?? _selectedDateRange?.end,
       precioMax: _priceRange.end == 100.0 ? null : _priceRange.end,
       esGratuito: _priceType == 'gratis' ? true : (_priceType == 'pago' ? false : null),
+      search: _searchQuery.isNotEmpty ? _searchQuery : null,
     );
   }
 
@@ -244,6 +256,12 @@ class _MapScreenState extends State<MapScreen> {
                                   onChanged: (value) {
                                     setState(() {
                                       _searchQuery = value;
+                                    });
+                                    if (_debounce?.isActive ?? false) {
+                                      _debounce!.cancel();
+                                    }
+                                    _debounce = Timer(const Duration(milliseconds: 500), () {
+                                      _applyFiltersToProvider();
                                     });
                                   },
                               ),
@@ -545,7 +563,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
     'Teatro',
     'Museos/Arte',
     'Literatura',
-    'Territori i tradicions',
+    'Tradicional',
   ];
 
   static const List<String> _allLocations = [
@@ -659,22 +677,14 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                   height: 54,
                   child: ElevatedButton(
                     onPressed: () {
-                      // If both dates are the same, treat as single date
-                      DateTime? singleDate;
-                      DateTimeRange? dateRange;
-                      if (_startDate == _endDate) {
-                        singleDate = _startDate;
-                        dateRange = null;
-                      } else {
-                        singleDate = null;
-                        dateRange = DateTimeRange(start: _startDate!, end: _endDate!);
-                      }
                       widget.onApply(
                         _location,
                         _categories,
                         _dateQuick,
-                        singleDate,
-                        dateRange,
+                        _startDate,
+                        _endDate != null && _startDate != null && _endDate != _startDate
+                            ? DateTimeRange(start: _startDate!, end: _endDate!)
+                            : null,
                         _priceRange,
                         _priceType,
                       );

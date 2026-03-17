@@ -23,6 +23,7 @@ class EventProvider extends ChangeNotifier {
     DateTime? fechaHasta,
     double? precioMax,
     bool? esGratuito,
+    String? search,
   }) async {
     _isLoading = true;
     _error = null;
@@ -118,6 +119,14 @@ class EventProvider extends ChangeNotifier {
            return false;
         }
 
+        // 4. Search check (title and location)
+        if (search != null && search.isNotEmpty) {
+           final query = search.toLowerCase();
+           final titleMatches = e.title.toLowerCase().contains(query);
+           final locationMatches = e.location.toLowerCase().contains(query);
+           if (!titleMatches && !locationMatches) return false;
+        }
+
         return true;
       }).toList();
 
@@ -135,6 +144,7 @@ class EventProvider extends ChangeNotifier {
           fechaHasta: fechaHasta,
           precioMax: precioMax,
           esGratuito: esGratuito,
+          search: search,
         );
         
         // Append real events to our dummy data
