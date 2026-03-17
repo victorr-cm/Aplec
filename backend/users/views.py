@@ -1,9 +1,13 @@
 import logging
+import re
 import uuid
 
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
 
@@ -13,9 +17,11 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .models import User
 from .serializers import (
     AvatarSerializer,
     ChangePasswordSerializer,
+    GoogleAuthSerializer,
     LoginSerializer,
     ProfileSerializer,
     RegisterSerializer,
@@ -25,7 +31,7 @@ logger = logging.getLogger(__name__)
 
 
 class RegisterView(APIView):
-    """Registra un nuevo usuario con email y contraseña."""
+    """Registra un nuevo usuario con email, username y contraseña."""
 
     permission_classes = [AllowAny]
 
@@ -34,7 +40,7 @@ class RegisterView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
         return Response(
-            {"id": user.id, "email": user.email},
+            {"id": user.id, "email": user.email, "username": user.username},
             status=status.HTTP_201_CREATED,
         )
 
@@ -114,6 +120,7 @@ class ProfileView(APIView):
             request.user,
             data=request.data,
             partial=True,
+            context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -191,5 +198,88 @@ class DeleteAccountView(APIView):
         user.save(update_fields=["is_active", "updated_at"])
         return Response(
             {"detail": "Cuenta desactivada."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class GoogleAuthView(APIView):
+    """Autentica con Google ID token: crea o recupera usuario y devuelve JWT."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = GoogleAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        token = serializer.validated_data["id_token"]
+
+        try:
+            idinfo = google_id_token.verify_oauth2_token(
+                token,
+                google_requests.Request(),
+                settings.GOOGLE_CLIENT_ID,
+            )
+        except ValueError:
+            return Response(
+                {"detail": "Token de Google inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        email = idinfo.get("email")
+        if not email:
+            return Response(
+                {"detail": "El token no contiene email."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user, created = User.objects.get_or_create(
+            email=email,
+            defaults={"is_active": True},
+        )
+
+        if not user.is_active:
+            return Response(
+                {"detail": "Esta cuenta está desactivada."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "username": user.username,
+                },
+                "is_new_user": created,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CheckUsernameView(APIView):
+    """Comprueba si un username está disponible."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        username = request.query_params.get("username", "").strip()
+
+        if (
+            not username
+            or len(username) < 3
+            or len(username) > 60
+            or not re.match(r"^[a-zA-Z0-9_]+$", username)
+        ):
+            return Response(
+                {"error": "Username inválido"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        available = not User.objects.filter(username=username).exists()
+        return Response(
+            {"available": available},
             status=status.HTTP_200_OK,
         )

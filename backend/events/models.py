@@ -23,6 +23,12 @@ class Ubicacion(models.Model):
     email = models.EmailField(blank=True, null=True)
     telefono = models.CharField(max_length=100, blank=True, null=True)
 
+    class Meta:
+        indexes = [
+            models.Index(fields=["ciudad"], name="events_ubicacion_ciudad_idx"),
+            models.Index(fields=["comarca"], name="events_ubicacion_comarca_idx"),
+        ]
+
     def __str__(self):
         return f"{self.venue} - {self.ciudad}" if self.venue else self.ciudad
 
@@ -69,6 +75,11 @@ class Evento(models.Model):
     activo = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        indexes = [
+            models.Index(fields=["fecha_inicio"], name="events_evento_fecha_inicio_idx"),
+        ]
 
     def __str__(self):
         return self.titulo

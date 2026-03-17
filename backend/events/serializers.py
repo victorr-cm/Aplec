@@ -157,6 +157,15 @@ class EventoDetailSerializer(serializers.ModelSerializer):
         ]
 
 
+class EventoMapaSerializer(serializers.ModelSerializer):
+    lat = serializers.DecimalField(source="ubicacion.latitud", max_digits=9, decimal_places=6)
+    lon = serializers.DecimalField(source="ubicacion.longitud", max_digits=9, decimal_places=6)
+
+    class Meta:
+        model = Evento
+        fields = ["id", "titulo", "lat", "lon", "imagen_url"]
+
+
 class SolicitudAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = SolicitudAcceso
