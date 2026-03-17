@@ -7,10 +7,12 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
+from django.urls import reverse
 
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from events.models import Categoria
 from users.models import User
 
 MEDIA_ROOT_TESTS = tempfile.mkdtemp()
@@ -340,3 +342,58 @@ class DeleteAccountViewTest(_AuthMixin, APITestCase):
         self.client.credentials()
         resp = self.client.delete(self.URL)
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class UserGustosViewTests(APITestCase):
+    def setUp(self):
+        self.user = self._create_user()
+        self._auth(self.user)
+        self.url = reverse("user-gustos")
+
+        self.cat1 = Categoria.objects.create(nombre="Música", activa=True)
+        self.cat2 = Categoria.objects.create(nombre="Teatro", activa=True)
+        self.cat_inactiva = Categoria.objects.create(nombre="Cine", activa=False)
+
+    def test_get_gustos_vacios(self):
+        resp = self.client.get(self.url)
+
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data, [])
+
+    def test_put_gustos_correctos(self):
+        payload = {"categoria": [self.cat1.id, self.cat2.id]}
+        resp = self.client.put(self.url, data=payload, format="json")
+
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_categories.count(), 2)
+
+    def test_put_gustos_con_id_inexistente(self):
+        payload = {"categoria": [9999]}
+
+        resp = self.client.put(self.url, data=payload, format="json")
+
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_categories.count(), 0)
+
+    def test_put_gustos_con_categoria_inactiva(self):
+        payload = {"categoria": [self.cat_inactiva.id]}
+
+        resp = self.client.put(self.url, data=payload, format="json")
+
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.preferred_categories.count(), 0)
+
+    def test_url_protegida_sin_autenticacion(self):
+        self.client.credentials()  # quitar autenticación
+
+        resp_get = self.client.get(self.url)
+        self.assertEqual(resp_get.status_code, status.HTTP_401_UNAUTHORIZED)
+
+        resp_put = self.client.put(self.url, data={"categoria": [self.cat1.id]}, format="json")
+        self.assertEqual(resp_put.status_code, status.HTTP_401_UNAUTHORIZED)
