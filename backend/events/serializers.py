@@ -49,6 +49,13 @@ class EventoUsuarioSerializer(serializers.ModelSerializer):
             )
         return value
 
+    def validate_max_participantes(self, value):
+        if value <= 0:
+            raise serializers.ValidationError(
+                "El número máximo de participantes debe ser mayor que cero.",
+            )
+        return value
+
 
 class EventoListSerializer(serializers.ModelSerializer):
     """

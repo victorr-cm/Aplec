@@ -280,6 +280,15 @@ class EventoUsuarioCreateViewTest(_EventsSetupMixin, APITestCase):
         response = self.client.post("/api/eventos/usuario/", data)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    def test_create_max_participantes_invalido_falla(self):
+        self.client.force_authenticate(user=self.user)
+        data = {
+            "evento": self.evento_b.id,
+            "max_participantes": -5,
+        }
+        response = self.client.post("/api/eventos/usuario/", data)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
 
 class MisEventosListViewTest(_EventsSetupMixin, APITestCase):
 
@@ -293,11 +302,20 @@ class MisEventosListViewTest(_EventsSetupMixin, APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data["results"]), 1)
 
+    def test_anonimo_falla(self):
+        response = self.client.get("/api/eventos/mis-eventos/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
 
 # ───────────────────── Solicitudes de acceso ─────────────────────
 
 
 class SolicitudAccesoCreateViewTest(_EventsSetupMixin, APITestCase):
+
+    def test_solicitar_anonimo_falla(self):
+        data = {"evento_usuario": self.ev_usuario.id}
+        response = self.client.post("/api/eventos/solicitar/", data)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_solicitar_acceso_ok(self):
         self.client.force_authenticate(user=self.other_user)
@@ -342,6 +360,10 @@ class SolicitudAccesoCreateViewTest(_EventsSetupMixin, APITestCase):
 
 
 class SolicitudesRecibidasListViewTest(_EventsSetupMixin, APITestCase):
+
+    def test_anonimo_falla(self):
+        response = self.client.get("/api/eventos/solicitudes/recibidas/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_solo_mostradas_al_dueno(self):
         SolicitudAcceso.objects.create(
@@ -404,4 +426,14 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
         self.client.force_authenticate(user=self.user)
         url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {"estado": "inventado"})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_responder_body_vacio_falla(self):
+        solicitud = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.other_user,
+        )
+        self.client.force_authenticate(user=self.user)
+        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        response = self.client.patch(url, {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
