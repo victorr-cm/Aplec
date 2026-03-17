@@ -4,6 +4,7 @@ import requests
 
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from events.models import Categoria, Evento, EventoDataset, Ubicacion
@@ -42,6 +43,11 @@ class Command(BaseCommand):
             type=str,
             default=None,
             help="Importar eventos con fecha_inicio >= esta fecha (YYYY-MM-DD)",
+        )
+        parser.add_argument(
+            "--solo-activos",
+            action="store_true",
+            help="Importar solo eventos que no hayan finalizado (fecha_fin >= hoy)",
         )
 
     def _parse_bool(self, value, true_values=("Sí", "Si", "true", "True")):
@@ -94,8 +100,22 @@ class Command(BaseCommand):
                 "$offset": offset,
                 "$order": "data_inici DESC",
             }
+
+            where_clauses = []
             if desde_fecha:
-                params["$where"] = f"data_inici >= '{desde_fecha}T00:00:00'"
+                where_clauses.append(f"data_inici >= '{desde_fecha}T00:00:00'")
+
+            if options.get("solo_activos"):
+                today_str = timezone.now().date().isoformat()
+                # Un evento no está cerrado si su fecha de fin es >= hoy
+                # O si no tiene fecha de fin (es puntual), si su fecha de inicio es >= hoy
+                where_clauses.append(
+                    f"(data_fi >= '{today_str}T00:00:00' OR "
+                    f"(data_fi IS NULL AND data_inici >= '{today_str}T00:00:00'))"
+                )
+
+            if where_clauses:
+                params["$where"] = " AND ".join(where_clauses)
 
             try:
                 response = requests.get(self.BASE_URL, params=params, timeout=30)

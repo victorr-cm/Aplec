@@ -1,0 +1,185 @@
+from io import StringIO
+from unittest.mock import MagicMock, patch
+
+from django.core.management import call_command
+from django.test import TestCase
+
+from events.models import Categoria, Evento, EventoDataset
+
+
+class ImportCommandTest(TestCase):
+
+    def setUp(self):
+        # Aseguramos que existan las categorías para el mapeo
+        Categoria.objects.get_or_create(nombre="Música")
+        Categoria.objects.get_or_create(nombre="Teatre")
+        Categoria.objects.get_or_create(nombre="Altres")
+
+        self.mock_data = [
+            {
+                "codi": "2026001",
+                "denominaci": "Concierto Test",
+                "descripci": "Descripción del concierto",
+                "data_inici": "2026-06-01T20:00:00.000",
+                "data_fi": "2026-06-01T22:00:00.000",
+                "gratuita": "Si",
+                "permanent": "No",
+                "destacada": "Si",
+                "imatges": "/img/test.jpg",
+                "tags_categor_es": "agenda:categories/concerts",
+                "nom_organitzador": "Sala Apolo",
+                "email_organitzador": "info@apolo.com",
+            },
+            {
+                "codi": "2026002",
+                "denominaci": "Obra de Teatro",
+                "data_inici": "2026-07-01T19:00:00.000",
+                "tags_categor_es": "agenda:categories/teatre",
+                "nom_organitzador": "Teatre Nacional",
+            },
+        ]
+
+    @patch("requests.get")
+    def test_import_success(self, mock_get):
+        # Mock de la respuesta de la API
+        mock_response = MagicMock()
+        mock_response.json.return_value = self.mock_data
+        mock_response.status_code = 200
+        mock_get.return_value = mock_response
+
+        out = StringIO()
+        call_command("importar_dades_obertes", limit=10, stdout=out)
+
+        # Verificar que se crearon los eventos
+        self.assertEqual(Evento.objects.count(), 2)
+        self.assertEqual(EventoDataset.objects.count(), 2)
+
+        # Verificar detalles del primer evento
+        evento = Evento.objects.get(titulo="Concierto Test")
+        self.assertTrue(evento.es_gratuito)
+        self.assertTrue(evento.es_destacada)
+        self.assertEqual(evento.imagen_url, "https://agenda.cultura.gencat.cat/img/test.jpg")
+        self.assertEqual(evento.categorias.first().nombre, "Música")
+        self.assertEqual(evento.ubicacion.venue, "Sala Apolo")
+
+        # Verificar EventoDataset
+        dataset = EventoDataset.objects.get(external_id="2026001")
+        self.assertEqual(dataset.evento, evento)
+
+    @patch("requests.get")
+    def test_idempotency_skip_duplicates(self, mock_get):
+        # Importar primero
+        mock_response = MagicMock()
+        mock_response.json.return_value = [self.mock_data[0]]
+        mock_response.status_code = 200
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes")
+        self.assertEqual(Evento.objects.count(), 1)
+
+        # Intentar importar lo mismo otra vez
+        out = StringIO()
+        call_command("importar_dades_obertes", stdout=out)
+
+        self.assertEqual(Evento.objects.count(), 1)
+        self.assertIn("Saltados (ya existían): 1", out.getvalue())
+
+    @patch("requests.get")
+    def test_incomplete_data_handling(self, mock_get):
+        # Registro sin denominaci y sin tags
+        incomplete_data = [{"codi": "MISSING_FIELDS", "data_inici": "2026-01-01T00:00:00"}]
+        mock_response = MagicMock()
+        mock_response.json.return_value = incomplete_data
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes")
+
+        evento = Evento.objects.get(dataset__external_id="MISSING_FIELDS")
+        self.assertEqual(evento.titulo, "Sin título")
+        self.assertEqual(evento.categorias.first().nombre, "Altres")
+
+    @patch("requests.get")
+    def test_limit_flag(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.json.return_value = self.mock_data
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes", limit=1)
+        self.assertEqual(Evento.objects.count(), 1)
+
+    @patch("requests.get")
+    def test_desde_flag_params(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.json.return_value = []
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes", desde="2026-10-10")
+
+        # Verificar que el $where en el request incluye la fecha
+        args, kwargs = mock_get.call_args
+        params = kwargs.get("params", {})
+        self.assertIn("data_inici >= '2026-10-10T00:00:00'", params.get("$where", ""))
+
+    @patch("requests.get")
+    def test_solo_activos_flag_params(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.json.return_value = []
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes", solo_activos=True)
+
+        args, kwargs = mock_get.call_args
+        params = kwargs.get("params", {})
+        where = params.get("$where", "")
+        self.assertIn("data_fi >= '", where)
+        self.assertIn("OR (data_fi IS NULL AND data_inici >= '", where)
+
+    def test_boolean_parsing(self):
+        # El comando tiene el método _parse_bool (accedido vía la clase o instancia)
+        from events.management.commands.importar_dades_obertes import Command
+
+        cmd = Command()
+        self.assertTrue(cmd._parse_bool("Si"))
+        self.assertTrue(cmd._parse_bool("Sí"))
+        self.assertTrue(cmd._parse_bool("true"))
+        self.assertFalse(cmd._parse_bool("No"))
+        self.assertFalse(cmd._parse_bool(None))
+
+    def test_price_parsing(self):
+        from events.management.commands.importar_dades_obertes import Command
+
+        cmd = Command()
+        self.assertEqual(cmd._parse_price("Entrada: 15,50 €"), 15.5)
+        self.assertEqual(cmd._parse_price("Precio 20 euros"), 20.0)
+        self.assertEqual(cmd._parse_price("Gratis"), None)
+
+    def test_image_url_construction(self):
+        from events.management.commands.importar_dades_obertes import Command
+
+        cmd = Command()
+        # Relative path
+        self.assertEqual(
+            cmd._parse_image("/content/img.png"),
+            "https://agenda.cultura.gencat.cat/content/img.png",
+        )
+        # Absolute path (external)
+        self.assertEqual(cmd._parse_image("http://other.com/a.jpg"), "http://other.com/a.jpg")
+
+    @patch("requests.get")
+    def test_category_mapping(self, mock_get):
+        # Test con un tag no mapeado explícitamente -> Altres
+        mock_data = [
+            {
+                "codi": "CAT_TEST",
+                "denominaci": "Catego Test",
+                "tags_categor_es": "agenda:categories/inventada",
+                "data_inici": "2026-01-01T00:00:00",
+            }
+        ]
+        mock_response = MagicMock()
+        mock_response.json.return_value = mock_data
+        mock_get.return_value = mock_response
+
+        call_command("importar_dades_obertes")
+        evento = Evento.objects.get(dataset__external_id="CAT_TEST")
+        self.assertEqual(evento.categorias.first().nombre, "Altres")
