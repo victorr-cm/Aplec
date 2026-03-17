@@ -97,36 +97,39 @@ class _MapScreenState extends State<MapScreen> {
             _priceType = pType;
           });
 
-          // Enviar los filtros al backend usando EventProvider
-          final eventProvider = Provider.of<EventProvider>(context, listen: false);
-
-          List<int> catIds = [];
-          for (String cat in cats) {
-            if (cat == 'Música') {
-              catIds.add(1);
-            } else if (cat == 'Teatro') {
-              catIds.add(2);
-            } else if (cat == 'Museos/Arte') {
-              catIds.add(3);
-            } else if (cat == 'Literatura') {
-              catIds.add(4);
-            } else if (cat == 'Territori i tradicions') {
-              catIds.add(5);
-            } else {
-              catIds.add(6); // default o crear mas mapeos
-            }
-          }
-
-          eventProvider.loadEvents(
-            ciudad: loc,
-            categorias: catIds.isNotEmpty ? catIds : null,
-            fechaDesde: singleDate ?? dateRange?.start,
-            fechaHasta: singleDate ?? dateRange?.end,
-            precioMax: pRange.end == 100.0 ? null : pRange.end,
-            esGratuito: pType == 'gratis' ? true : (pType == 'pago' ? false : null),
-          );
+          _applyFiltersToProvider();
         },
       ),
+    );
+  }
+
+  void _applyFiltersToProvider() {
+    final eventProvider = Provider.of<EventProvider>(context, listen: false);
+
+    List<int> catIds = [];
+    for (String cat in _selectedCategories) {
+      if (cat == 'Música') {
+        catIds.add(1);
+      } else if (cat == 'Teatro') {
+        catIds.add(2);
+      } else if (cat == 'Museos/Arte') {
+        catIds.add(3);
+      } else if (cat == 'Literatura') {
+        catIds.add(4);
+      } else if (cat == 'Territori i tradicions') {
+        catIds.add(5);
+      } else {
+        catIds.add(6); // default o crear mas mapeos
+      }
+    }
+
+    eventProvider.loadEvents(
+      ciudad: _selectedLocation,
+      categorias: catIds.isNotEmpty ? catIds : null,
+      fechaDesde: _selectedDate ?? _selectedDateRange?.start,
+      fechaHasta: _selectedDate ?? _selectedDateRange?.end,
+      precioMax: _priceRange.end == 100.0 ? null : _priceRange.end,
+      esGratuito: _priceType == 'gratis' ? true : (_priceType == 'pago' ? false : null),
     );
   }
 
@@ -427,17 +430,20 @@ class _MapScreenState extends State<MapScreen> {
     if (_selectedLocation != null) {
       chips.add(_filterChip(_selectedLocation!, () {
         setState(() => _selectedLocation = null);
+        _applyFiltersToProvider();
       }));
     }
     for (final cat in _selectedCategories) {
       chips.add(_filterChip(cat, () {
         setState(() => _selectedCategories.remove(cat));
+        _applyFiltersToProvider();
       }));
     }
     if (_selectedDate != null) {
       final label = '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}';
       chips.add(_filterChip(label, () {
         setState(() => _selectedDate = null);
+        _applyFiltersToProvider();
       }));
     }
     if (_selectedDateRange != null) {
@@ -445,12 +451,14 @@ class _MapScreenState extends State<MapScreen> {
           '${_selectedDateRange!.start.day}/${_selectedDateRange!.start.month} – ${_selectedDateRange!.end.day}/${_selectedDateRange!.end.month}';
       chips.add(_filterChip(label, () {
         setState(() => _selectedDateRange = null);
+        _applyFiltersToProvider();
       }));
     }
     if (_priceType.isNotEmpty) {
       final label = _priceType == 'gratis' ? 'Gratis' : 'De pago';
       chips.add(_filterChip(label, () {
         setState(() => _priceType = '');
+        _applyFiltersToProvider();
       }));
     }
 
