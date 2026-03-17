@@ -20,6 +20,7 @@ class _MapScreenState extends State<MapScreen> {
   // Filter state
   String? _selectedLocation;
   final Set<String> _selectedCategories = {};
+  DateTime? _selectedDate;
   DateTimeRange? _selectedDateRange;
   String _dateQuickFilter = '';
   RangeValues _priceRange = const RangeValues(0, 100);
@@ -77,16 +78,18 @@ class _MapScreenState extends State<MapScreen> {
         selectedLocation: _selectedLocation,
         selectedCategories: Set.from(_selectedCategories),
         dateQuickFilter: _dateQuickFilter,
+        selectedDate: _selectedDate,
         selectedDateRange: _selectedDateRange,
         priceRange: _priceRange,
         priceType: _priceType,
-        onApply: (location, categories, dateQuick, dateRange, priceRange, priceType) {
+        onApply: (location, categories, dateQuick, singleDate, dateRange, priceRange, priceType) {
           setState(() {
             _selectedLocation = location;
             _selectedCategories
               ..clear()
               ..addAll(categories);
             _dateQuickFilter = dateQuick;
+            _selectedDate = singleDate;
             _selectedDateRange = dateRange;
             _priceRange = priceRange;
             _priceType = priceType;
@@ -99,6 +102,7 @@ class _MapScreenState extends State<MapScreen> {
   bool _hasActiveFilters() {
     return _selectedLocation != null ||
         _selectedCategories.isNotEmpty ||
+        _selectedDate != null ||
         _selectedDateRange != null ||
         _priceType.isNotEmpty;
   }
@@ -303,6 +307,12 @@ class _MapScreenState extends State<MapScreen> {
         setState(() => _selectedCategories.remove(cat));
       }));
     }
+    if (_selectedDate != null) {
+      final label = '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}';
+      chips.add(_filterChip(label, () {
+        setState(() => _selectedDate = null);
+      }));
+    }
     if (_selectedDateRange != null) {
       final label =
           '${_selectedDateRange!.start.day}/${_selectedDateRange!.start.month} – ${_selectedDateRange!.end.day}/${_selectedDateRange!.end.month}';
@@ -357,6 +367,7 @@ class _FilterDrawer extends StatefulWidget {
   final String? selectedLocation;
   final Set<String> selectedCategories;
   final String dateQuickFilter;
+  final DateTime? selectedDate;
   final DateTimeRange? selectedDateRange;
   final RangeValues priceRange;
   final String priceType;
@@ -364,6 +375,7 @@ class _FilterDrawer extends StatefulWidget {
     String? location,
     Set<String> categories,
     String dateQuick,
+    DateTime? singleDate,
     DateTimeRange? dateRange,
     RangeValues priceRange,
     String priceType,
@@ -373,6 +385,7 @@ class _FilterDrawer extends StatefulWidget {
     required this.selectedLocation,
     required this.selectedCategories,
     required this.dateQuickFilter,
+    required this.selectedDate,
     required this.selectedDateRange,
     required this.priceRange,
     required this.priceType,
@@ -387,7 +400,8 @@ class _FilterDrawerState extends State<_FilterDrawer> {
   late String? _location;
   late Set<String> _categories;
   late String _dateQuick;
-  late DateTimeRange? _dateRange;
+  late DateTime? _startDate;
+  late DateTime? _endDate;
   late RangeValues _priceRange;
   late String _priceType;
 
@@ -415,7 +429,10 @@ class _FilterDrawerState extends State<_FilterDrawer> {
     _location = widget.selectedLocation;
     _categories = Set.from(widget.selectedCategories);
     _dateQuick = widget.dateQuickFilter;
-    _dateRange = widget.selectedDateRange;
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    _startDate = widget.selectedDate ?? (widget.selectedDateRange?.start ?? today);
+    _endDate = widget.selectedDateRange?.end ?? _startDate;
     _priceRange = widget.priceRange;
     _priceType = widget.priceType;
   }
@@ -466,7 +483,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                           _location = null;
                           _categories.clear();
                           _dateQuick = '';
-                          _dateRange = null;
+                          final now = DateTime.now();
+                          _startDate = DateTime(now.year, now.month, now.day);
+                          _endDate = _startDate;
                           _priceRange = const RangeValues(0, 100);
                           _priceType = '';
                         });
@@ -508,11 +527,22 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                   height: 54,
                   child: ElevatedButton(
                     onPressed: () {
+                      // If both dates are the same, treat as single date
+                      DateTime? singleDate;
+                      DateTimeRange? dateRange;
+                      if (_startDate == _endDate) {
+                        singleDate = _startDate;
+                        dateRange = null;
+                      } else {
+                        singleDate = null;
+                        dateRange = DateTimeRange(start: _startDate!, end: _endDate!);
+                      }
                       widget.onApply(
                         _location,
                         _categories,
                         _dateQuick,
-                        _dateRange,
+                        singleDate,
+                        dateRange,
                         _priceRange,
                         _priceType,
                       );
@@ -624,55 +654,135 @@ class _FilterDrawerState extends State<_FilterDrawer> {
       children: [
         _sectionTitle(Icons.calendar_today_outlined, 'Fecha'),
         const SizedBox(height: 10),
-        InkWell(
-          onTap: () async {
-            final now = DateTime.now();
-            final picked = await showDateRangePicker(
-              context: context,
-              firstDate: now,
-              lastDate: now.add(const Duration(days: 365)),
-              builder: (context, child) {
-                return Theme(
-                  data: Theme.of(context).copyWith(
-                    colorScheme: const ColorScheme.light(
-                      primary: AppColors.primary,
-                      onPrimary: Colors.white,
-                      surface: Colors.white,
-                      onSurface: Colors.black,
-                    ),
+        Row(
+          children: [
+            // Start date box
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _startDate ?? now,
+                    firstDate: now,
+                    lastDate: now.add(const Duration(days: 365)),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: AppColors.primary,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _startDate = picked;
+                      // If end date is before start date, update it
+                      if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+                        _endDate = _startDate;
+                      }
+                    });
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
                   ),
-                  child: child!,
-                );
-              },
-            );
-            if (picked != null) {
-              setState(() {
-                _dateRange = picked;
-              });
-            }
-          },
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            decoration: BoxDecoration(
-              color: Colors.grey[100],
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.date_range, color: Colors.grey[600], size: 20),
-                const SizedBox(width: 10),
-                Text(
-                  _dateRange != null
-                      ? '${_formatDate(_dateRange!.start)} – ${_formatDate(_dateRange!.end)}'
-                      : 'Seleccionar rango de fechas',
-                  style: TextStyle(
-                    color: _dateRange != null ? Colors.black87 : Colors.grey[600],
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_today, color: AppColors.primary, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _startDate != null ? _formatDate(_startDate!) : 'Inicio',
+                          style: TextStyle(
+                            color: _startDate != null ? Colors.black87 : Colors.grey[600],
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+            // Dash separator
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                '—',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.grey[500],
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            // End date box
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _endDate ?? _startDate ?? now,
+                    firstDate: _startDate ?? now,
+                    lastDate: now.add(const Duration(days: 365)),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: AppColors.primary,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _endDate = picked;
+                    });
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.calendar_today, color: AppColors.primary, size: 18),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _endDate != null ? _formatDate(_endDate!) : 'Final',
+                          style: TextStyle(
+                            color: _endDate != null ? Colors.black87 : Colors.grey[600],
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
@@ -698,11 +808,11 @@ class _FilterDrawerState extends State<_FilterDrawer> {
           children: [
             Text(
               '${_priceRange.start.round()} €',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
             Text(
               '${_priceRange.end.round()} €',
-              style: const TextStyle(fontWeight: FontWeight.bold),
+              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
             ),
           ],
         ),
