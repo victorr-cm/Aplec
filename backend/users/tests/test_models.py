@@ -81,7 +81,7 @@ class UserModelTest(TestCase):
         self.assertEqual(User.REQUIRED_FIELDS, [])
 
     def test_default_values(self):
-        self.assertIsNone(self.user.username)
+        self.assertEqual(self.user.username, "")
         self.assertEqual(self.user.bio, "")
         self.assertEqual(self.user.avatar, "")
         self.assertEqual(self.user.location_text, "")

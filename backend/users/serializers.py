@@ -72,6 +72,14 @@ class ProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "email", "avatar", "created_at"]
 
+    def validate_username(self, value):
+        user = self.context["request"].user
+        if User.objects.filter(username=value).exclude(pk=user.pk).exists():
+            raise serializers.ValidationError(
+                "Este nombre de usuario ya está en uso.",
+            )
+        return value
+
 
 class AvatarSerializer(serializers.Serializer):
     avatar = serializers.ImageField()

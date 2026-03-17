@@ -120,6 +120,7 @@ class ProfileView(APIView):
             request.user,
             data=request.data,
             partial=True,
+            context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
@@ -266,22 +267,15 @@ class CheckUsernameView(APIView):
     def get(self, request):
         username = request.query_params.get("username", "").strip()
 
-        if not username:
+        if (
+            not username
+            or len(username) < 3
+            or len(username) > 60
+            or not re.match(r"^[a-zA-Z0-9_]+$", username)
+        ):
             return Response(
-                {"detail": "El parámetro 'username' es obligatorio."},
+                {"error": "Username inválido"},
                 status=status.HTTP_400_BAD_REQUEST,
-            )
-
-        if len(username) < 3 or len(username) > 20:
-            return Response(
-                {"available": False, "detail": "Debe tener entre 3 y 20 caracteres."},
-                status=status.HTTP_200_OK,
-            )
-
-        if not re.match(r"^[a-zA-Z0-9_]+$", username):
-            return Response(
-                {"available": False, "detail": "Solo letras, números y guiones bajos."},
-                status=status.HTTP_200_OK,
             )
 
         available = not User.objects.filter(username=username).exists()

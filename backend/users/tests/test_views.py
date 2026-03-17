@@ -451,15 +451,15 @@ class CheckUsernameViewTest(APITestCase):
 
     def test_too_short(self):
         resp = self.client.get(self.URL, {"username": "ab"})
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(resp.data["available"])
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)
 
     def test_too_long(self):
-        resp = self.client.get(self.URL, {"username": "a" * 21})
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(resp.data["available"])
+        resp = self.client.get(self.URL, {"username": "a" * 61})
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)
 
     def test_invalid_chars(self):
         resp = self.client.get(self.URL, {"username": "bad user!"})
-        self.assertEqual(resp.status_code, status.HTTP_200_OK)
-        self.assertFalse(resp.data["available"])
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("error", resp.data)

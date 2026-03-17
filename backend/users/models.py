@@ -30,7 +30,7 @@ class UserManager(BaseUserManager):
 
 class User(AbstractBaseUser, PermissionsMixin):
     email = models.EmailField(unique=True)
-    username = models.CharField(max_length=20, unique=True, blank=True, null=True)
+    username = models.CharField(max_length=60, blank=True, default="", unique=True)
     bio = models.TextField(blank=True, default="")
     birth_date = models.DateField(null=True, blank=True)
     avatar = models.ImageField(upload_to="profile_pictures/", null=True, blank=True, default="")

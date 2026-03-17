@@ -190,10 +190,14 @@ class ProfileSerializerTest(TestCase):
         self.assertEqual(self.user.avatar, "")
 
     def test_update_username_and_bio(self):
+        factory = APIRequestFactory()
+        request = factory.patch("/fake/")
+        request.user = self.user
         serializer = ProfileSerializer(
             self.user,
             data={"username": "Nuevo", "bio": "Mi bio"},
             partial=True,
+            context={"request": request},
         )
         self.assertTrue(serializer.is_valid())
         serializer.save()
