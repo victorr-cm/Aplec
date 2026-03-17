@@ -55,8 +55,6 @@ class _HomeScreenState extends State<HomeScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(),
-          _buildSearchBar(),
-          _buildFilterRow(),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
             child: Text(
@@ -136,55 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchBar() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.grey[100],
-          borderRadius: BorderRadius.circular(15),
-        ),
-        child: const TextField(
-          decoration: InputDecoration(
-            hintText: 'Buscar eventos, artistas...',
-            prefixIcon: Icon(Icons.search, color: Colors.grey),
-            border: InputBorder.none,
-            contentPadding: EdgeInsets.symmetric(vertical: 15),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFilterRow() {
-    final filters = ['Cerca de mí', 'Teatro', 'Fontonia', 'Música', 'Arte'];
-    return SizedBox(
-      height: 60,
-      child: ListView.builder(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        itemCount: filters.length,
-        itemBuilder: (context, index) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 10),
-            child: ActionChip(
-              label: Text(filters[index]),
-              backgroundColor: index == 0 ? AppColors.primary : Colors.white,
-              labelStyle: TextStyle(
-                color: index == 0 ? Colors.white : Colors.black87,
-                fontWeight: FontWeight.bold,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: Colors.grey[200]!),
-              ),
-              onPressed: () {},
-            ),
-          );
-        },
-      ),
-    );
-  }
 
   Widget _buildHorizontalList(List<EventModel> events) {
     return SizedBox(
