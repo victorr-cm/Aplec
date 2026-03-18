@@ -1,20 +1,30 @@
-from django.urls import path
 from rest_framework_simplejwt.views import TokenRefreshView
+
+from django.urls import path
 
 from .views import (
     AvatarUploadView,
     ChangePasswordView,
+    CheckUsernameView,
     DeleteAccountView,
+    GoogleAuthView,
     LoginView,
     LogoutView,
     ProfileView,
     RegisterView,
+    UserGustosView,
 )
 
 auth_urlpatterns = [
     path("auth/register/", RegisterView.as_view(), name="register"),
     path("auth/login/", LoginView.as_view(), name="login"),
     path("auth/logout/", LogoutView.as_view(), name="logout"),
+    path("auth/google/", GoogleAuthView.as_view(), name="google-auth"),
+    path(
+        "auth/check-username/",
+        CheckUsernameView.as_view(),
+        name="check-username",
+    ),
     path(
         "auth/token/refresh/",
         TokenRefreshView.as_view(),
@@ -39,6 +49,7 @@ perfil_urlpatterns = [
         DeleteAccountView.as_view(),
         name="delete-account",
     ),
+    path("perfil/me/gustos/", UserGustosView.as_view(), name="user-gustos"),
 ]
 
 urlpatterns = auth_urlpatterns + perfil_urlpatterns

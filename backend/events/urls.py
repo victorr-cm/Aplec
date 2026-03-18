@@ -4,6 +4,7 @@ from .views import (
     CategoriaListView,
     EventoDetailView,
     EventoListView,
+    EventoMapaView,
     EventoUsuarioCreateView,
     MisEventosListView,
     SolicitudAccesoCreateView,
@@ -14,6 +15,7 @@ from .views import (
 urlpatterns = [
     path("categorias/", CategoriaListView.as_view(), name="categorias-list"),
     path("eventos/", EventoListView.as_view(), name="eventos-list"),
+    path("eventos/mapa/", EventoMapaView.as_view(), name="eventos-mapa"),
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
     path("eventos/usuario/", EventoUsuarioCreateView.as_view(), name="evento-usuario-create"),
     path("eventos/mis-eventos/", MisEventosListView.as_view(), name="mis-eventos-list"),
