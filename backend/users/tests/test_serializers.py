@@ -6,12 +6,14 @@ from django.test import TestCase
 
 from rest_framework.test import APIRequestFactory
 
+from events.models import Categoria
 from users.models import User
 from users.serializers import (
     AvatarSerializer,
     ChangePasswordSerializer,
     ProfileSerializer,
     RegisterSerializer,
+    UserGustosSerializer,
 )
 
 
@@ -305,3 +307,38 @@ class ChangePasswordSerializerTest(TestCase):
         )
         self.assertFalse(serializer.is_valid())
         self.assertIn("new_password", serializer.errors)
+
+
+class UserGustosSerializerTests(TestCase):
+
+    def setUp(self):
+        self.cat1 = Categoria.objects.create(nombre="Deportes", activa=True)
+        self.cat_inactiva = Categoria.objects.create(nombre="Clásica", activa=False)
+
+    def test_valida_categorias_correctas(self):
+        data = {"categoria": [self.cat1.id]}
+        serializer = UserGustosSerializer(data=data)
+
+        self.assertTrue(serializer.is_valid())
+        self.assertEqual(len(serializer.validated_data["categoria"]), 1)
+
+    def test_invalida_categoria_inexistente(self):
+        data = {"categoria": [9999]}
+        serializer = UserGustosSerializer(data=data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("categoria", serializer.errors)
+
+    def test_invalida_categoria_inactiva(self):
+        data = {"categoria": [self.cat_inactiva.id]}
+        serializer = UserGustosSerializer(data=data)
+
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("categoria", serializer.errors)
+
+    def test_valida_lista_vacia(self):
+        data = {"categoria": []}
+        serializer = UserGustosSerializer(data=data)
+
+        self.assertTrue(serializer.is_valid())
+        self.assertEqual(serializer.validated_data["categoria"], [])

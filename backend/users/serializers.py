@@ -4,6 +4,8 @@ from django.contrib.auth import password_validation
 
 from rest_framework import serializers
 
+from events.models import Categoria
+
 from .models import User
 
 
@@ -128,3 +130,31 @@ class ChangePasswordSerializer(serializers.Serializer):
             user=self.context["request"].user,
         )
         return attrs
+
+
+class CategoriaBaseSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Categoria
+        fields = ["id", "nombre"]
+
+
+class UserGustosSerializer(serializers.Serializer):
+    # Serializer para el PUT, recibe lista de IDs y valida
+    categoria = serializers.ListField(child=serializers.IntegerField(), write_only=True)
+
+    def validate_categoria(self, value):
+        if not value:
+            return []
+
+        categorias_validas = Categoria.objects.filter(id__in=value, activa=True)
+        if len(categorias_validas) != len(set(value)):
+            raise serializers.ValidationError(
+                "Uno o más IDs proporcionados no existen o las categorías no están activas."
+            )
+        return categorias_validas
+
+    def update(self, instance, validated_data):
+
+        instance.preferred_categories.set(validated_data["categoria"])
+        return instance
