@@ -7,7 +7,8 @@ class LocationPermissionScreen extends StatefulWidget {
   const LocationPermissionScreen({super.key});
 
   @override
-  State<LocationPermissionScreen> createState() => _LocationPermissionScreenState();
+  State<LocationPermissionScreen> createState() =>
+      _LocationPermissionScreenState();
 }
 
 class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
@@ -49,10 +50,10 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
     // We'll let them continue to /home if they really want, or force them.
     // The prompt says "que solicite permisos... si no los ha aceptado ya".
     if (status.isDenied) {
-       // Si lo deniega, podemos enviarlo a la pantalla principal de todas formas o obligarlo
-       if (mounted) {
-         Navigator.pushReplacementNamed(context, '/home');
-       }
+      // Si lo deniega, podemos enviarlo a la pantalla principal de todas formas o obligarlo
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, '/home');
+      }
     }
   }
 
