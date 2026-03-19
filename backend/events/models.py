@@ -42,6 +42,7 @@ class Evento(models.Model):
         related_name="eventos",
     )
     categorias = models.ManyToManyField(Categoria, blank=True, related_name="eventos")
+    tipo = models.CharField(max_length=50, default="api")
     titulo = models.CharField(max_length=500)
     subtitulo = models.CharField(max_length=500, blank=True, null=True)
     descripcion = models.TextField(blank=True, null=True)

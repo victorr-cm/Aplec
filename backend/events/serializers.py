@@ -1,3 +1,5 @@
+from django.utils import timezone
+
 from rest_framework import serializers
 
 from .models import Categoria, Evento, EventoDataset, EventoUsuario, SolicitudAcceso, Ubicacion
@@ -200,3 +202,81 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
                 )
 
         return data
+
+
+class EventoPrivadoCreateSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    titulo = serializers.CharField(max_length=500, required=True, allow_blank=False)
+    descripcion = serializers.CharField(required=False, allow_blank=True, default="")
+    fecha_inicio = serializers.DateField(required=True)
+    fecha_fin = serializers.DateField(required=False, allow_null=True)
+    ubicacion_lat = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
+    ubicacion_lon = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
+    max_participantes = serializers.IntegerField(required=False, default=1)
+    categorias = serializers.PrimaryKeyRelatedField(
+        many=True, required=False, queryset=Categoria.objects.all()
+    )
+
+    def validate_fecha_inicio(self, value):
+        if value < timezone.now().date():
+            raise serializers.ValidationError("La fecha de inicio debe ser futura o igual a hoy.")
+        return value
+
+    def validate_max_participantes(self, value):
+        if value is not None and value <= 0:
+            raise serializers.ValidationError("max_participantes debe ser > 0")
+        return value
+
+    def validate(self, data):
+        fecha_inicio = data.get("fecha_inicio")
+        fecha_fin = data.get("fecha_fin")
+
+        if fecha_inicio and fecha_fin and fecha_fin < fecha_inicio:
+            raise serializers.ValidationError(
+                {"fecha_fin": "fecha_fin > fecha_inicio si se proporciona"}
+            )
+
+        # Para el POST (crear), lat y lon son obligatorios
+        if self.instance is None:
+            if "ubicacion_lat" not in data or "ubicacion_lon" not in data:
+                raise serializers.ValidationError("ubicacion_lat y ubicacion_lon obligatorios.")
+
+        return data
+
+    def create(self, validated_data):
+        user = self.context["request"].user
+
+        ubicacion_lat = validated_data.pop("ubicacion_lat")
+        ubicacion_lon = validated_data.pop("ubicacion_lon")
+        max_participantes = validated_data.pop("max_participantes", 1)
+        categorias = validated_data.pop("categorias", [])
+
+        ubicacion = Ubicacion.objects.create(latitud=ubicacion_lat, longitud=ubicacion_lon)
+
+        evento = Evento.objects.create(ubicacion=ubicacion, tipo="usuario", **validated_data)
+
+        if categorias:
+            evento.categorias.set(categorias)
+
+        EventoUsuario.objects.create(
+            evento=evento, creador=user, visibilidad="privado", max_participantes=max_participantes
+        )
+
+        return evento
+
+    def update(self, instance, validated_data):
+        instance.titulo = validated_data.get("titulo", instance.titulo)
+        instance.descripcion = validated_data.get("descripcion", instance.descripcion)
+        instance.fecha_inicio = validated_data.get("fecha_inicio", instance.fecha_inicio)
+        instance.fecha_fin = validated_data.get("fecha_fin", instance.fecha_fin)
+
+        if "categorias" in validated_data:
+            instance.categorias.set(validated_data["categorias"])
+
+        instance.save()
+
+        if "max_participantes" in validated_data:
+            instance.evento_usuario.max_participantes = validated_data["max_participantes"]
+            instance.evento_usuario.save()
+
+        return instance
