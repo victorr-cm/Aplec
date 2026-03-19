@@ -17,6 +17,7 @@ from events.serializers import (
     CategoriaSerializer,
     EventoDetailSerializer,
     EventoListSerializer,
+    EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
     SolicitudAccesoSerializer,
     UbicacionSerializer,
@@ -250,3 +251,68 @@ class SolicitudAccesoSerializerTest(TestCase):
             context={"request": self._make_request(third)},
         )
         self.assertFalse(serializer.is_valid())
+
+
+class EventoPrivadoCreateSerializerTest(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            email="owner@example.com",
+            password="pass1234",
+        )
+        self.request = factory.post("/fake/")
+        self.request.user = self.user
+
+    def test_titulo_is_required(self):
+        data = {
+            "fecha_inicio": str(date.today()),
+            "ubicacion_lat": "41.39",
+            "ubicacion_lon": "2.15",
+        }
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("titulo", serializer.errors)
+
+    def test_fecha_inicio_futura(self):
+        data = {
+            "titulo": "Mi Evento",
+            "fecha_inicio": "2000-01-01",
+            "ubicacion_lat": "41.39",
+            "ubicacion_lon": "2.15",
+        }
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("fecha_inicio", serializer.errors)
+
+    def test_fecha_fin_mayor_inicio(self):
+        data = {
+            "titulo": "Mi Evento",
+            "fecha_inicio": "2030-01-05",
+            "fecha_fin": "2030-01-01",
+            "ubicacion_lat": "41.39",
+            "ubicacion_lon": "2.15",
+        }
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("fecha_fin", serializer.errors)
+
+    def test_max_participantes_mayor_cero(self):
+        data = {
+            "titulo": "Mi Evento",
+            "fecha_inicio": "2030-01-01",
+            "ubicacion_lat": "41.39",
+            "ubicacion_lon": "2.15",
+            "max_participantes": 0,
+        }
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("max_participantes", serializer.errors)
+
+    def test_ubicacion_required_on_create(self):
+        data = {
+            "titulo": "Mi Evento",
+            "fecha_inicio": "2030-01-01",
+        }
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertTrue("non_field_errors" in serializer.errors)
