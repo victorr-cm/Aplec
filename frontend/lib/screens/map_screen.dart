@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -15,18 +16,39 @@ class MapScreen extends StatefulWidget {
 class _MapScreenState extends State<MapScreen> {
   final MapController _mapController = MapController();
   String _currentStyle = 'Minimal (Light)';
+  Timer? _debounceTimer;
 
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
 
   @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) {
-        context.read<EventProvider>().loadMapEvents();
-      }
-    });
+  }
+
+  void _updateEventsInView() {
+    if (!mounted) return;
+
+    final bounds = _mapController.camera.visibleBounds;
+    print("LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}");
+    
+    context.read<EventProvider>().loadMapEvents(
+          latMin: bounds.south,
+          latMax: bounds.north,
+          lonMin: bounds.west,
+          lonMax: bounds.east,
+        );
+  }
+
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 500), _updateEventsInView);
   }
 
   static const Map<String, IconData> _categoryKeywords = {
@@ -135,11 +157,13 @@ class _MapScreenState extends State<MapScreen> {
           ),
           body: FlutterMap(
             mapController: _mapController,
-            options: const MapOptions(
+            options: MapOptions(
               initialCenter: _center,
               initialZoom: 13.0,
               minZoom: 3.0,
               maxZoom: 18.0,
+              onMapReady: _updateEventsInView,
+              onPositionChanged: _onPositionChanged,
             ),
             children: [
               TileLayer(

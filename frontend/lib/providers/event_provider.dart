@@ -102,7 +102,11 @@ class EventProvider extends ChangeNotifier {
             "?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax";
       }
 
+      print("API REQUEST: GET /eventos/mapa/$queryParams");
       final response = await _apiService.get('/eventos/mapa/$queryParams');
+      print("API RESPONSE STATUS: ${response.statusCode}");
+      print("API RESPONSE BODY: ${response.body}");
+
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
         _mapEvents.clear();
@@ -111,6 +115,7 @@ class EventProvider extends ChangeNotifier {
         _error = "Error al cargar los eventos del mapa";
       }
     } catch (e) {
+      print("API ERROR: $e");
       _error = "Error al cargar los eventos: $e";
     } finally {
       _isLoading = false;
