@@ -7,6 +7,15 @@ import '../utils/constants.dart';
 import '../providers/event_provider.dart';
 import '../models/event_model.dart';
 
+const Map<String, List<String>> kLocationOptions = {
+  'Barcelona y alrededores': ['comarca', 'Barcelonès'],
+  'Girona y alrededores': ['comarca', 'Gironès'],
+  'Lleida': ['ciudad', 'Lleida'],
+  'Tarragona y alrededores': ['comarca', 'Tarragonès'],
+  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Vallès'],
+  'Bages (Manresa...)': ['comarca', 'Bages'],
+};
+
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
 
@@ -134,8 +143,22 @@ class _MapScreenState extends State<MapScreen> {
       }
     }
 
+    String? ciudadParam;
+    String? comarcaParam;
+    if (_selectedLocation != null && kLocationOptions.containsKey(_selectedLocation)) {
+      final option = kLocationOptions[_selectedLocation]!;
+      final type = option[0];
+      final value = option[1];
+      if (type == 'comarca') {
+        comarcaParam = value;
+      } else {
+        ciudadParam = value;
+      }
+    }
+
     eventProvider.loadEvents(
-      ciudad: _selectedLocation,
+      ciudad: ciudadParam,
+      comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
       fechaDesde: _selectedDate ?? _selectedDateRange?.start,
       fechaHasta: _selectedDate ?? _selectedDateRange?.end,
@@ -566,15 +589,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
     'Tradicional',
   ];
 
-  static const List<String> _allLocations = [
-    'Barcelona',
-    'Girona',
-    'Lleida',
-    'Tarragona',
-    'Manresa',
-    'Sabadell',
-    'Terrassa',
-  ];
+  static final List<String> _allLocations = kLocationOptions.keys.toList();
 
   @override
   void initState() {
