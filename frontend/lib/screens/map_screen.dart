@@ -145,7 +145,8 @@ class _MapScreenState extends State<MapScreen> {
 
     String? ciudadParam;
     String? comarcaParam;
-    if (_selectedLocation != null && kLocationOptions.containsKey(_selectedLocation)) {
+    if (_selectedLocation != null &&
+        kLocationOptions.containsKey(_selectedLocation)) {
       final option = kLocationOptions[_selectedLocation]!;
       final type = option[0];
       final value = option[1];
@@ -163,7 +164,9 @@ class _MapScreenState extends State<MapScreen> {
       fechaDesde: _selectedDate ?? _selectedDateRange?.start,
       fechaHasta: _selectedDate ?? _selectedDateRange?.end,
       precioMax: _priceRange.end == 100.0 ? null : _priceRange.end,
-      esGratuito: _priceType == 'gratis' ? true : (_priceType == 'pago' ? false : null),
+      esGratuito: _priceType == 'gratis'
+          ? true
+          : (_priceType == 'pago' ? false : null),
       search: _searchQuery.isNotEmpty ? _searchQuery : null,
     );
   }
@@ -195,8 +198,9 @@ class _MapScreenState extends State<MapScreen> {
                 height: 45,
                 child: GestureDetector(
                   onTap: () {
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(e.title)));
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text(e.title)));
                   },
                   child: Container(
                     decoration: BoxDecoration(
@@ -272,21 +276,29 @@ class _MapScreenState extends State<MapScreen> {
                                     color: Colors.grey,
                                     fontSize: 15,
                                   ),
-                                  prefixIcon: Icon(Icons.search, color: Colors.grey),
+                                  prefixIcon: Icon(
+                                    Icons.search,
+                                    color: Colors.grey,
+                                  ),
                                   border: InputBorder.none,
-                                  contentPadding: EdgeInsets.symmetric(vertical: 15),
+                                  contentPadding: EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
                                 ),
-                                  onChanged: (value) {
-                                    setState(() {
-                                      _searchQuery = value;
-                                    });
-                                    if (_debounce?.isActive ?? false) {
-                                      _debounce!.cancel();
-                                    }
-                                    _debounce = Timer(const Duration(milliseconds: 500), () {
+                                onChanged: (value) {
+                                  setState(() {
+                                    _searchQuery = value;
+                                  });
+                                  if (_debounce?.isActive ?? false) {
+                                    _debounce!.cancel();
+                                  }
+                                  _debounce = Timer(
+                                    const Duration(milliseconds: 500),
+                                    () {
                                       _applyFiltersToProvider();
-                                    });
-                                  },
+                                    },
+                                  );
+                                },
                               ),
                             ),
                           ),
@@ -300,7 +312,9 @@ class _MapScreenState extends State<MapScreen> {
                               shape: BoxShape.circle,
                               boxShadow: [
                                 BoxShadow(
-                                  color: AppColors.primary.withValues(alpha: 0.3),
+                                  color: AppColors.primary.withValues(
+                                    alpha: 0.3,
+                                  ),
                                   blurRadius: 8,
                                   offset: const Offset(0, 3),
                                 ),
@@ -332,7 +346,11 @@ class _MapScreenState extends State<MapScreen> {
                               ],
                             ),
                             child: PopupMenuButton<String>(
-                              icon: const Icon(Icons.layers, color: AppColors.primary, size: 22),
+                              icon: const Icon(
+                                Icons.layers,
+                                color: AppColors.primary,
+                                size: 22,
+                              ),
                               onSelected: (String style) {
                                 setState(() {
                                   _currentStyle = style;
@@ -381,7 +399,7 @@ class _MapScreenState extends State<MapScreen> {
       ...eventProvider.eventsToday,
       ...eventProvider.eventsWeekly,
     ];
-    
+
     // De-duplicate by ID
     final uniqueEvents = <String, EventModel>{};
     for (var e in allEvents) {
@@ -389,11 +407,15 @@ class _MapScreenState extends State<MapScreen> {
     }
 
     final query = _searchQuery.toLowerCase();
-    final suggestions = uniqueEvents.values.where((e) => 
-      e.title.toLowerCase().contains(query) ||
-      e.location.toLowerCase().contains(query) ||
-      e.category.toLowerCase().contains(query)
-    ).take(5).toList();
+    final suggestions = uniqueEvents.values
+        .where(
+          (e) =>
+              e.title.toLowerCase().contains(query) ||
+              e.location.toLowerCase().contains(query) ||
+              e.category.toLowerCase().contains(query),
+        )
+        .take(5)
+        .toList();
 
     if (suggestions.isEmpty) return const SizedBox.shrink();
 
@@ -420,7 +442,10 @@ class _MapScreenState extends State<MapScreen> {
           itemBuilder: (context, index) {
             final event = suggestions[index];
             return ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
@@ -434,7 +459,10 @@ class _MapScreenState extends State<MapScreen> {
               ),
               title: Text(
                 event.title,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -469,38 +497,49 @@ class _MapScreenState extends State<MapScreen> {
     final chips = <Widget>[];
 
     if (_selectedLocation != null) {
-      chips.add(_filterChip(_selectedLocation!, () {
-        setState(() => _selectedLocation = null);
-        _applyFiltersToProvider();
-      }));
+      chips.add(
+        _filterChip(_selectedLocation!, () {
+          setState(() => _selectedLocation = null);
+          _applyFiltersToProvider();
+        }),
+      );
     }
     for (final cat in _selectedCategories) {
-      chips.add(_filterChip(cat, () {
-        setState(() => _selectedCategories.remove(cat));
-        _applyFiltersToProvider();
-      }));
+      chips.add(
+        _filterChip(cat, () {
+          setState(() => _selectedCategories.remove(cat));
+          _applyFiltersToProvider();
+        }),
+      );
     }
     if (_selectedDate != null) {
-      final label = '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}';
-      chips.add(_filterChip(label, () {
-        setState(() => _selectedDate = null);
-        _applyFiltersToProvider();
-      }));
+      final label =
+          '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}';
+      chips.add(
+        _filterChip(label, () {
+          setState(() => _selectedDate = null);
+          _applyFiltersToProvider();
+        }),
+      );
     }
     if (_selectedDateRange != null) {
       final label =
           '${_selectedDateRange!.start.day}/${_selectedDateRange!.start.month} – ${_selectedDateRange!.end.day}/${_selectedDateRange!.end.month}';
-      chips.add(_filterChip(label, () {
-        setState(() => _selectedDateRange = null);
-        _applyFiltersToProvider();
-      }));
+      chips.add(
+        _filterChip(label, () {
+          setState(() => _selectedDateRange = null);
+          _applyFiltersToProvider();
+        }),
+      );
     }
     if (_priceType.isNotEmpty) {
       final label = _priceType == 'gratis' ? 'Gratis' : 'De pago';
-      chips.add(_filterChip(label, () {
-        setState(() => _priceType = '');
-        _applyFiltersToProvider();
-      }));
+      chips.add(
+        _filterChip(label, () {
+          setState(() => _priceType = '');
+          _applyFiltersToProvider();
+        }),
+      );
     }
 
     return Padding(
@@ -527,9 +566,7 @@ class _MapScreenState extends State<MapScreen> {
         backgroundColor: AppColors.primary,
         deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
         onDeleted: onRemove,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(20),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         side: BorderSide.none,
       ),
     );
@@ -555,7 +592,8 @@ class _FilterDrawer extends StatefulWidget {
     DateTimeRange? dateRange,
     RangeValues priceRange,
     String priceType,
-  ) onApply;
+  )
+  onApply;
 
   const _FilterDrawer({
     required this.selectedLocation,
@@ -631,7 +669,10 @@ class _FilterDrawerState extends State<_FilterDrawer> {
               ),
               // Header
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -671,7 +712,10 @@ class _FilterDrawerState extends State<_FilterDrawer> {
               Expanded(
                 child: ListView(
                   controller: scrollController,
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
                   children: [
                     _buildLocationSection(),
                     const SizedBox(height: 24),
@@ -697,7 +741,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                         _categories,
                         _dateQuick,
                         _startDate,
-                        _endDate != null && _startDate != null && _endDate != _startDate
+                        _endDate != null &&
+                                _startDate != null &&
+                                _endDate != _startDate
                             ? DateTimeRange(start: _startDate!, end: _endDate!)
                             : null,
                         _priceRange,
@@ -849,20 +895,31 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                 },
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.grey[100],
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today, color: AppColors.primary, size: 18),
+                      Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _startDate != null ? _formatDate(_startDate!) : 'Inicio',
+                          _startDate != null
+                              ? _formatDate(_startDate!)
+                              : 'Inicio',
                           style: TextStyle(
-                            color: _startDate != null ? Colors.black87 : Colors.grey[600],
+                            color: _startDate != null
+                                ? Colors.black87
+                                : Colors.grey[600],
                             fontSize: 13,
                           ),
                         ),
@@ -916,20 +973,29 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                 },
                 borderRadius: BorderRadius.circular(12),
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.grey[100],
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
                     children: [
-                      Icon(Icons.calendar_today, color: AppColors.primary, size: 18),
+                      Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
                           _endDate != null ? _formatDate(_endDate!) : 'Final',
                           style: TextStyle(
-                            color: _endDate != null ? Colors.black87 : Colors.grey[600],
+                            color: _endDate != null
+                                ? Colors.black87
+                                : Colors.grey[600],
                             fontSize: 13,
                           ),
                         ),
@@ -965,11 +1031,17 @@ class _FilterDrawerState extends State<_FilterDrawer> {
           children: [
             Text(
               '${_priceRange.start.round()} €',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
             ),
             Text(
               '${_priceRange.end.round()} €',
-              style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
             ),
           ],
         ),

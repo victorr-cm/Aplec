@@ -134,7 +134,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-
   Widget _buildHorizontalList(List<EventModel> events) {
     return SizedBox(
       height: 200,

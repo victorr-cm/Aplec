@@ -12,7 +12,7 @@ class EventProvider extends ChangeNotifier {
   List<EventModel> get eventsWeekly => _eventsWeekly;
   bool get isLoading => _isLoading;
   String? get error => _error;
-  
+
   final ApiServiceFiltros _filtrosService = ApiServiceFiltros();
 
   Future<void> loadEvents({
@@ -40,7 +40,8 @@ class EventProvider extends ChangeNotifier {
           date: '17 de mayo',
           imageUrl:
               'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3',
-          location: 'Vila de Gràcia', // not exact city, but we can match Barcelona or ignore for now
+          location:
+              'Vila de Gràcia', // not exact city, but we can match Barcelona or ignore for now
           category: 'Tradicional',
           latitude: 41.4026,
           longitude: 2.1568,
@@ -93,7 +94,8 @@ class EventProvider extends ChangeNotifier {
             catId = 3;
           } else if (e.category == 'Literatura') {
             catId = 4;
-          } else if (e.category == 'Tradicional' || e.category == 'Territori i tradicions') {
+          } else if (e.category == 'Tradicional' ||
+              e.category == 'Territori i tradicions') {
             catId = 5;
           } else {
             catId = 6; // Default or other category
@@ -104,10 +106,11 @@ class EventProvider extends ChangeNotifier {
 
         // 2. City check (simple substring)
         if (ciudad != null && ciudad.isNotEmpty) {
-          // Note: our dummy locations are neighborhoods, real API uses city. 
+          // Note: our dummy locations are neighborhoods, real API uses city.
           // We'll just do a loose substring check for demonstration.
-          if (!e.location.toLowerCase().contains(ciudad.toLowerCase()) && 
-              ciudad.toLowerCase() != 'barcelona') { // Assuming dummy are all bcn
+          if (!e.location.toLowerCase().contains(ciudad.toLowerCase()) &&
+              ciudad.toLowerCase() != 'barcelona') {
+            // Assuming dummy are all bcn
             return false;
           }
         }
@@ -115,16 +118,16 @@ class EventProvider extends ChangeNotifier {
         // 3. Price check
         // Dummy data doesn't have price field yet, so we'll pretend they are all free.
         if (esGratuito != null && esGratuito == false) {
-           // Si el usuario quiere eventos "De pago", ocultamos los dummies ya que son "Gratis"
-           return false;
+          // Si el usuario quiere eventos "De pago", ocultamos los dummies ya que son "Gratis"
+          return false;
         }
 
         // 4. Search check (title and location)
         if (search != null && search.isNotEmpty) {
-           final query = search.toLowerCase();
-           final titleMatches = e.title.toLowerCase().contains(query);
-           final locationMatches = e.location.toLowerCase().contains(query);
-           if (!titleMatches && !locationMatches) return false;
+          final query = search.toLowerCase();
+          final titleMatches = e.title.toLowerCase().contains(query);
+          final locationMatches = e.location.toLowerCase().contains(query);
+          if (!titleMatches && !locationMatches) return false;
         }
 
         return true;
@@ -146,13 +149,13 @@ class EventProvider extends ChangeNotifier {
           esGratuito: esGratuito,
           search: search,
         );
-        
+
         // Append real events to our dummy data
         if (realEvents.isNotEmpty) {
           _eventsWeekly.addAll(realEvents);
         }
       } catch (e) {
-        // We don't fail the whole load if only real events fail 
+        // We don't fail the whole load if only real events fail
         // because the user explicitly wants to see the dummy data.
       }
     } catch (e) {
