@@ -64,14 +64,6 @@ class _MapScreenState extends State<MapScreen> {
     return Icons.location_on;
   }
 
-  static const List<String> _allCategories = [
-    'Música',
-    'Teatro',
-    'Museos/Arte',
-    'Literatura',
-    'Tradicional',
-  ];
-
   final Map<String, String> _mapStyles = {
     'Minimal (Light)':
         'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
