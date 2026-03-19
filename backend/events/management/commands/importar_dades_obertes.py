@@ -154,14 +154,33 @@ class Command(BaseCommand):
                         email = item.get("email_organitzador")
                         telefono = item.get("tel_fon_organitzador")
 
+                        comarca_municipi = item.get("comarca_i_municipi", "")
+                        comarca = None
+                        ciudad = None
+                        if comarca_municipi:
+                            parts = comarca_municipi.split("/")
+                            comarca = parts[0].strip()
+                            if len(parts) > 1:
+                                ciudad = parts[1].strip()
+                            else:
+                                ciudad = parts[0].strip()
+
+                        latitud = item.get("latitud")
+                        longitud = item.get("longitud")
+                        direccion = item.get("adre_a")
+                        codigo_postal = item.get("codi_postal")
+
                         ubicacion, _ = Ubicacion.objects.get_or_create(
                             venue=venue,
                             defaults={
                                 "email": email,
                                 "telefono": telefono,
-                                "ciudad": None,
-                                "latitud": None,
-                                "longitud": None,
+                                "ciudad": ciudad,
+                                "direccion": direccion,
+                                "codigo_postal": codigo_postal,
+                                "comarca": comarca,
+                                "latitud": latitud if latitud else None,
+                                "longitud": longitud if longitud else None,
                             },
                         )
 
