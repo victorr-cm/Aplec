@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/event_model.dart';
+import '../services/api_service_filtros.dart';
 
 class EventProvider extends ChangeNotifier {
   final List<EventModel> _eventsToday = [];
@@ -12,7 +13,18 @@ class EventProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
-  Future<void> loadEvents() async {
+  final ApiServiceFiltros _filtrosService = ApiServiceFiltros();
+
+  Future<void> loadEvents({
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
+  }) async {
     _isLoading = true;
     _error = null;
     notifyListeners();
@@ -21,15 +33,15 @@ class EventProvider extends ChangeNotifier {
       // Simulando latencia de red para mostrar el estado LOADING
       await Future.delayed(const Duration(seconds: 1));
 
-      _eventsToday.clear();
-      _eventsToday.addAll([
+      final dummyEvents = [
         const EventModel(
           id: '1',
           title: 'Festa Major de Gràcia',
           date: '17 de mayo',
           imageUrl:
               'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3',
-          location: 'Vila de Gràcia',
+          location:
+              'Vila de Gràcia', // not exact city, but we can match Barcelona or ignore for now
           category: 'Tradicional',
           latitude: 41.4026,
           longitude: 2.1568,
@@ -45,10 +57,6 @@ class EventProvider extends ChangeNotifier {
           latitude: 41.3888,
           longitude: 2.1753,
         ),
-      ]);
-
-      _eventsWeekly.clear();
-      _eventsWeekly.addAll([
         const EventModel(
           id: '3',
           title: 'Teatre de Barri',
@@ -71,7 +79,85 @@ class EventProvider extends ChangeNotifier {
           latitude: 41.3854,
           longitude: 2.1818,
         ),
-      ]);
+      ];
+
+      // Local filter logic for dummy data
+      final filteredDummyEvents = dummyEvents.where((e) {
+        // 1. Category check
+        if (categorias != null && categorias.isNotEmpty) {
+          int catId;
+          if (e.category == 'Música') {
+            catId = 1;
+          } else if (e.category == 'Teatro') {
+            catId = 2;
+          } else if (e.category == 'Museos/Arte') {
+            catId = 3;
+          } else if (e.category == 'Literatura') {
+            catId = 4;
+          } else if (e.category == 'Tradicional' ||
+              e.category == 'Territori i tradicions') {
+            catId = 5;
+          } else {
+            catId = 6; // Default or other category
+          }
+
+          if (!categorias.contains(catId)) return false;
+        }
+
+        // 2. City check (simple substring)
+        if (ciudad != null && ciudad.isNotEmpty) {
+          // Note: our dummy locations are neighborhoods, real API uses city.
+          // We'll just do a loose substring check for demonstration.
+          if (!e.location.toLowerCase().contains(ciudad.toLowerCase()) &&
+              ciudad.toLowerCase() != 'barcelona') {
+            // Assuming dummy are all bcn
+            return false;
+          }
+        }
+
+        // 3. Price check
+        // Dummy data doesn't have price field yet, so we'll pretend they are all free.
+        if (esGratuito != null && esGratuito == false) {
+          // Si el usuario quiere eventos "De pago", ocultamos los dummies ya que son "Gratis"
+          return false;
+        }
+
+        // 4. Search check (title and location)
+        if (search != null && search.isNotEmpty) {
+          final query = search.toLowerCase();
+          final titleMatches = e.title.toLowerCase().contains(query);
+          final locationMatches = e.location.toLowerCase().contains(query);
+          if (!titleMatches && !locationMatches) return false;
+        }
+
+        return true;
+      }).toList();
+
+      _eventsToday.clear(); // Clear any previous dummy data for today
+      _eventsWeekly.clear(); // Clear any previous dummy data for weekly
+      _eventsWeekly.addAll(filteredDummyEvents);
+
+      // Fetch real events from Backend API
+      try {
+        final realEvents = await _filtrosService.getFilteredEvents(
+          categorias: categorias,
+          ciudad: ciudad,
+          comarca: comarca,
+          fechaDesde: fechaDesde,
+          fechaHasta: fechaHasta,
+          precioMax: precioMax,
+          esGratuito: esGratuito,
+          search: search,
+        );
+
+        // Append real events to our dummy data
+        if (realEvents.isNotEmpty) {
+          _eventsWeekly.addAll(realEvents);
+        }
+      } catch (e) {
+        // We don't fail the whole load if only real events fail
+        // because the user explicitly wants to see the dummy data.
+      }
     } catch (e) {
       _error = "Error al cargar los eventos";
     } finally {

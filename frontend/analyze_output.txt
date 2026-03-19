@@ -1,0 +1,14 @@
+﻿Analyzing frontend...                                           
+
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:87:39 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:88:44 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:89:49 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:90:48 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:91:91 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\providers\event_provider.dart:92:16 - curly_braces_in_flow_control_structures
+warning - The operand can't be 'null', so the condition is always 'false' - lib\providers\event_provider.dart:94:21 - unnecessary_null_comparison
+  error - The name 'EventModel' isn't a type, so it can't be used as a type argument - lib\screens\map_screen.dart:341:35 - non_type_as_type_argument
+  error - The property 'title' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\map_screen.dart:348:9 - unchecked_use_of_nullable_value
+  error - The property 'location' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\map_screen.dart:349:9 - unchecked_use_of_nullable_value
+  error - The property 'category' can't be unconditionally accessed because the receiver can be 'null' - lib\screens\map_screen.dart:350:9 - unchecked_use_of_nullable_value
+
