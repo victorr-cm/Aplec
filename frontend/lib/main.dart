@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/screens/login_screen.dart';
 import 'package:aplec/screens/register_screen.dart';
 import 'package:aplec/screens/main_screen.dart';
+import 'package:aplec/screens/location_permission_screen.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/utils/constants.dart';
@@ -50,11 +51,12 @@ class AplecApp extends StatelessWidget {
         ),
       ),
       initialRoute: context.watch<AuthProvider>().isAuthenticated
-          ? '/home'
+          ? '/location_permission'
           : '/',
       routes: {
         '/': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
+        '/location_permission': (context) => const LocationPermissionScreen(),
         '/home': (context) => const MainScreen(),
       },
     );

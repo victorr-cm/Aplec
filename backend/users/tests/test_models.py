@@ -7,7 +7,8 @@ class UserManagerTest(TestCase):
 
     def test_create_user_with_email(self):
         user = User.objects.create_user(
-            email="test@example.com", password="securepass123",
+            email="test@example.com",
+            password="securepass123",
         )
         self.assertEqual(user.email, "test@example.com")
         self.assertTrue(user.check_password("securepass123"))
@@ -17,7 +18,8 @@ class UserManagerTest(TestCase):
 
     def test_create_user_normalizes_email(self):
         user = User.objects.create_user(
-            email="Test@EXAMPLE.com", password="securepass123",
+            email="Test@EXAMPLE.com",
+            password="securepass123",
         )
         self.assertEqual(user.email, "Test@example.com")
 
@@ -37,7 +39,8 @@ class UserManagerTest(TestCase):
 
     def test_create_superuser(self):
         admin = User.objects.create_superuser(
-            email="admin@example.com", password="adminpass123",
+            email="admin@example.com",
+            password="adminpass123",
         )
         self.assertTrue(admin.is_staff)
         self.assertTrue(admin.is_superuser)
@@ -64,7 +67,8 @@ class UserModelTest(TestCase):
 
     def setUp(self):
         self.user = User.objects.create_user(
-            email="model@example.com", password="securepass123",
+            email="model@example.com",
+            password="securepass123",
         )
 
     def test_str_returns_email(self):
@@ -77,7 +81,7 @@ class UserModelTest(TestCase):
         self.assertEqual(User.REQUIRED_FIELDS, [])
 
     def test_default_values(self):
-        self.assertEqual(self.user.username, "")
+        self.assertIsNone(self.user.username)
         self.assertEqual(self.user.bio, "")
         self.assertEqual(self.user.avatar, "")
         self.assertEqual(self.user.location_text, "")
@@ -100,5 +104,6 @@ class UserModelTest(TestCase):
     def test_email_unique(self):
         with self.assertRaises(Exception):
             User.objects.create_user(
-                email="model@example.com", password="otherpass123",
+                email="model@example.com",
+                password="otherpass123",
             )

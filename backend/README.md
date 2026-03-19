@@ -61,6 +61,28 @@ backend/
    - `SECRET_KEY` — Clave secreta de Django (cambiar en producción)
    - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — Credenciales de PostgreSQL
    - `POSTGRES_HOST` — En Docker usar `db`; en local `localhost`
+   - `SOCRATA_APP_TOKEN` — Token de la API de Dades Obertes (opcional, pero recomendado para evitar límites).
+
+## Importación de Datos (Dades Obertes)
+
+El sistema permite importar eventos culturales directamente desde el portal de Dades Obertes de la Generalitat de Catalunya.
+
+### Pasos para el volcado inicial:
+
+1. **Configurar el Token**: Asegúrate de añadir el `SOCRATA_APP_TOKEN` proporcionado al archivo `.env`.
+
+2. **Ejecutar el volcado**:
+  Desde la carpeta `backend/`, ejecuta:
+  ```bash
+  make import-dataset
+  ```
+  Este comando importará por defecto todos los eventos que **no hayan finalizado** (activos).
+
+3. **Parámetros avanzados**:
+  Puedes personalizar la importación pasando variables al comando `make`:
+  - `LIMIT`: Limitar el número de registros (ej: `make import-dataset LIMIT=50`).
+  - `DESDE`: Importar eventos desde una fecha YYYY-MM-DD (ej: `make import-dataset DESDE=2026-06-01`).
+  - `SOLO_ACTIVOS`: Vacío para importar todo el histórico con eventos ya finalizados(ej: `make import-dataset SOLO_ACTIVOS=""`).
 
 ## Ejecución con Docker
 
@@ -136,6 +158,7 @@ Ejecuta `make help` para ver la lista en la terminal.
 | `make flush`      | Vaciar la base de datos        |
 | `make showmigrations` | Ver estado de migraciones |
 | `make check`      | Verificar configuración Django |
+| `make import-dataset` | Importar eventos desde el dataset oficial |
 
 ### Utilidades
 
