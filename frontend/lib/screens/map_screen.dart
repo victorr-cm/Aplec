@@ -19,6 +19,16 @@ class _MapScreenState extends State<MapScreen> {
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
 
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        context.read<EventProvider>().loadMapEvents();
+      }
+    });
+  }
+
   static const Map<String, IconData> _categoryKeywords = {
     'música': Icons.music_note,
     'musica': Icons.music_note,
@@ -60,10 +70,7 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Consumer<EventProvider>(
       builder: (context, eventProvider, child) {
-        final events = [
-          ...eventProvider.eventsToday,
-          ...eventProvider.eventsWeekly,
-        ];
+        final events = eventProvider.mapEvents;
 
         // Crear marcadores (Pins)
         final markers = events
@@ -140,6 +147,10 @@ class _MapScreenState extends State<MapScreen> {
                 userAgentPackageName: 'com.aplec.app',
               ),
               MarkerLayer(markers: markers),
+              if (eventProvider.isLoading)
+                const Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
             ],
           ),
           floatingActionButton: FloatingActionButton(

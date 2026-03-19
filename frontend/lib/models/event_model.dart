@@ -25,12 +25,12 @@ class EventModel extends Equatable {
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
     return EventModel(
-      id: json['id'],
-      title: json['title'],
-      date: json['date'],
-      imageUrl: json['imageUrl'],
-      location: json['location'],
-      category: json['category'],
+      id: (json['id'] ?? '').toString(),
+      title: json['title'] ?? '',
+      date: json['date'] ?? '',
+      imageUrl: json['imageUrl'] ?? '',
+      location: json['location'] ?? '',
+      category: json['category'] ?? '',
       price: (json['price'] ?? 0.0).toDouble(),
       latitude: (json['latitude'] as num?)?.toDouble(),
       longitude: (json['longitude'] as num?)?.toDouble(),

@@ -1,14 +1,19 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/event_model.dart';
+import '../services/api_service.dart';
 
 class EventProvider extends ChangeNotifier {
+  final ApiService _apiService = ApiService();
   final List<EventModel> _eventsToday = [];
   final List<EventModel> _eventsWeekly = [];
+  final List<EventModel> _mapEvents = [];
   bool _isLoading = false;
   String? _error;
 
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;
+  List<EventModel> get mapEvents => _mapEvents;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
@@ -74,6 +79,39 @@ class EventProvider extends ChangeNotifier {
       ]);
     } catch (e) {
       _error = "Error al cargar los eventos";
+    } finally {
+      _isLoading = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMapEvents({
+    double? latMin,
+    double? latMax,
+    double? lonMin,
+    double? lonMax,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    notifyListeners();
+
+    try {
+      String queryParams = "";
+      if (latMin != null && latMax != null && lonMin != null && lonMax != null) {
+        queryParams =
+            "?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax";
+      }
+
+      final response = await _apiService.get('/eventos/mapa/$queryParams');
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
+        _mapEvents.clear();
+        _mapEvents.addAll(data.map((e) => EventModel.fromJson(e)).toList());
+      } else {
+        _error = "Error al cargar los eventos del mapa";
+      }
+    } catch (e) {
+      _error = "Error al cargar los eventos: $e";
     } finally {
       _isLoading = false;
       notifyListeners();
