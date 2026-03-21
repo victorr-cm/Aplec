@@ -200,3 +200,14 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
                 )
 
         return data
+
+
+class ResponderSolicitudPrivadaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SolicitudAcceso
+        fields = ["estado"]
+
+    def validate_estado(self, value):
+        if value not in ["aceptada", "rechazada"]:
+            raise serializers.ValidationError("El estado debe ser 'aceptada' o 'rechazada'.")
+        return value
