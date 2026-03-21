@@ -174,7 +174,10 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
 
     def validate(self, data):
         solicitante = self.context["request"].user
-        evento_usuario = data["evento_usuario"]
+        evento_usuario = self.context["evento_usuario"]
+
+        if evento_usuario.visibilidad != "privado":
+            raise serializers.ValidationError("El evento no es privado.")
 
         if evento_usuario.creador == solicitante:
             raise serializers.ValidationError(
