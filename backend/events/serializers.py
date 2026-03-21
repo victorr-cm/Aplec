@@ -170,7 +170,13 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = SolicitudAcceso
         fields = ["id", "evento_usuario", "solicitante", "estado", "created_at", "responded_at"]
-        read_only_fields = ["solicitante", "estado", "created_at", "responded_at"]
+        read_only_fields = [
+            "evento_usuario",
+            "solicitante",
+            "estado",
+            "created_at",
+            "responded_at",
+        ]
 
     def validate(self, data):
         solicitante = self.context["request"].user

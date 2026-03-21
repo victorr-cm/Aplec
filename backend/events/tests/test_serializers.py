@@ -253,9 +253,11 @@ class SolicitudAccesoSerializerTest(TestCase):
         self.assertFalse(serializer.is_valid())
 
     def test_evento_no_privado_rejected(self):
+        # Necesitamos un nuevo Evento porque EventoUsuario es OneToOne
+        otro_evento = Evento.objects.create(titulo="Evento Publico")
         # Creamos un evento público
         ev_publico = EventoUsuario.objects.create(
-            evento=self.evento, creador=self.owner, visibilidad="publico"
+            evento=otro_evento, creador=self.owner, visibilidad="publico"
         )
         serializer = SolicitudAccesoSerializer(
             data={},
