@@ -5,6 +5,8 @@ from .views import (
     EventoDetailView,
     EventoListView,
     EventoMapaView,
+    EventoPrivadoCreateView,
+    EventoPrivadoUpdateView,
     EventoUsuarioCreateView,
     MisEventosListView,
     SolicitudAccesoCreateView,
@@ -31,5 +33,11 @@ urlpatterns = [
         "eventos/<int:id>/solicitudes/<int:solicitud_id>/responder/",
         SolicitudAccesoUpdateView.as_view(),
         name="responder-solicitud",
+    ),
+    path("eventos-privados/", EventoPrivadoCreateView.as_view(), name="evento-privado-create"),
+    path(
+        "eventos-privados/<int:id>/",
+        EventoPrivadoUpdateView.as_view(),
+        name="evento-privado-update",
     ),
 ]

@@ -10,12 +10,13 @@ from rest_framework.response import Response
 
 from .filters import EventoFilter
 from .models import Categoria, Evento, EventoUsuario, SolicitudAcceso
-from .permissions import IsEventOwner
+from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
     CategoriaSerializer,
     EventoDetailSerializer,
     EventoListSerializer,
     EventoMapaSerializer,
+    EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
@@ -228,3 +229,37 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
                 solicitud, context={"request": request, "evento_usuario": solicitud.evento_usuario}
             ).data
         )
+        return Response(self.get_serializer(solicitud).data)
+
+
+class EventoPrivadoCreateView(generics.CreateAPIView):
+    """
+    POST /api/eventos-privados/
+    """
+
+    serializer_class = EventoPrivadoCreateSerializer
+    permission_classes = [IsAuthenticated]
+
+
+class EventoPrivadoUpdateView(generics.UpdateAPIView):
+    """
+    PUT /api/eventos-privados/{id}/
+    """
+
+    serializer_class = EventoPrivadoCreateSerializer
+    permission_classes = [IsAuthenticated, IsOwnerPermission]
+    lookup_field = "id"
+
+    def get_queryset(self):
+        return Evento.objects.filter(tipo="usuario")
+
+    def update(self, request, *args, **kwargs):
+        # We enforce partial update if needed, but PUT means full update typically.
+        # The serializer controls what's updated. Use partial=True if desired
+        partial = kwargs.pop("partial", False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
+        self.perform_update(serializer)
+
+        return Response({"status": "Evento actualizado correctamente"}, status=status.HTTP_200_OK)

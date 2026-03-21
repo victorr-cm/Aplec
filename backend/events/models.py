@@ -30,7 +30,29 @@ class Ubicacion(models.Model):
         ]
 
     def __str__(self):
-        return f"{self.venue} - {self.ciudad}" if self.venue else self.ciudad
+        # Django Admin llama a `str(obj)`; nunca debe devolver None.
+        # Algunos registros vienen con `ciudad=NULL` (por el import), por eso aquí normalizamos.
+        parts = []
+        if self.venue:
+            parts.append(str(self.venue))
+        if self.ciudad:
+            parts.append(str(self.ciudad))
+
+        if parts:
+            return " - ".join(parts)
+
+        # Fallbacks: intenta devolver algún identificador legible.
+        for field_value in (
+            self.direccion,
+            self.codigo_postal,
+            self.comarca,
+            self.municipio,
+            self.region,
+        ):
+            if field_value:
+                return str(field_value)
+
+        return "Ubicacion"
 
 
 class Evento(models.Model):
@@ -42,6 +64,7 @@ class Evento(models.Model):
         related_name="eventos",
     )
     categorias = models.ManyToManyField(Categoria, blank=True, related_name="eventos")
+    tipo = models.CharField(max_length=50, default="api")
     titulo = models.CharField(max_length=500)
     subtitulo = models.CharField(max_length=500, blank=True, null=True)
     descripcion = models.TextField(blank=True, null=True)

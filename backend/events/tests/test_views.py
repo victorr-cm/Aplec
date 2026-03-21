@@ -440,3 +440,72 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
         url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
+# ───────────────────── Eventos Privados V2 (Nuevos Endpoints) ─────────────────────
+
+
+class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
+
+    def test_crear_evento_ok(self):
+        """Tests: crear ok -> 201"""
+        self.client.force_authenticate(user=self.user)
+        data = {
+            "titulo": "Mi Evento Privado",
+            "descripcion": "Una descripción genial",
+            "fecha_inicio": "2030-10-10",
+            "ubicacion_lat": "41.3851",
+            "ubicacion_lon": "2.1734",
+            "max_participantes": 10,
+        }
+        response = self.client.post("/api/eventos-privados/", data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        # Verify it was created
+        evento_id = response.data.get("id")
+        evento = Evento.objects.get(id=evento_id)
+        self.assertEqual(evento.tipo, "usuario")
+        self.assertEqual(evento.evento_usuario.creador, self.user)
+        self.assertEqual(evento.evento_usuario.visibilidad, "privado")
+
+    def test_crear_evento_sin_titulo(self):
+        """Tests: crear sin titulo -> 400"""
+        self.client.force_authenticate(user=self.user)
+        data = {
+            "fecha_inicio": "2030-10-10",
+            "ubicacion_lat": "41.3851",
+            "ubicacion_lon": "2.1734",
+        }
+        response = self.client.post("/api/eventos-privados/", data, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_editar_siendo_creador_ok(self):
+        """Tests: editar siendo creador -> 200"""
+        self.client.force_authenticate(user=self.user)
+        ubi = Ubicacion.objects.create(latitud="41.3851", longitud="2.1734")
+        evento = Evento.objects.create(
+            titulo="Original", fecha_inicio=date(2030, 1, 1), ubicacion=ubi, tipo="usuario"
+        )
+        EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
+
+        url_update = f"/api/eventos-privados/{evento.id}/"
+        data_update = {"titulo": "Evento Editado", "fecha_inicio": "2030-10-10"}
+
+        response_update = self.client.put(url_update, data_update, format="json")
+        self.assertEqual(response_update.status_code, status.HTTP_200_OK)
+        evento.refresh_from_db()
+        self.assertEqual(evento.titulo, "Evento Editado")
+
+    def test_editar_sin_ser_creador(self):
+        """Tests: editar sin ser creador -> 403"""
+        ubi = Ubicacion.objects.create(latitud="41.3851", longitud="2.1734")
+        evento = Evento.objects.create(
+            titulo="Original", fecha_inicio=date(2030, 1, 1), ubicacion=ubi, tipo="usuario"
+        )
+        EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
+
+        self.client.force_authenticate(user=self.other_user)
+        url_update = f"/api/eventos-privados/{evento.id}/"
+        data_update = {"titulo": "Hack", "fecha_inicio": "2030-10-10"}
+        response_update = self.client.put(url_update, data_update, format="json")
+        self.assertEqual(response_update.status_code, status.HTTP_403_FORBIDDEN)

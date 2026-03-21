@@ -6,3 +6,12 @@ class IsEventOwner(permissions.BasePermission):
 
     def has_object_permission(self, request, view, obj):
         return obj.evento_usuario.creador == request.user
+
+
+class IsOwnerPermission(permissions.BasePermission):
+    """Permite el paso solo al creador del Evento."""
+
+    def has_object_permission(self, request, view, obj):
+        if not hasattr(obj, "evento_usuario"):
+            return False
+        return obj.evento_usuario.creador == request.user
