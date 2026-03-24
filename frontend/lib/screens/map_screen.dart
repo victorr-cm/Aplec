@@ -63,7 +63,7 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
 
     final bounds = _mapController.camera.visibleBounds;
-    print(
+    debugPrint(
       "LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}",
     );
 

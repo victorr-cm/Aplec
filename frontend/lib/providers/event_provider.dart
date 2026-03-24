@@ -39,7 +39,7 @@ class EventProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      print("API REQUEST (Home): GET /eventos/");
+      debugPrint("API REQUEST (Home): GET /eventos/");
       final realEvents = await _filtrosService.getFilteredEvents(
         categorias: categorias,
         ciudad: ciudad,
@@ -50,7 +50,7 @@ class EventProvider extends ChangeNotifier {
         esGratuito: esGratuito,
         search: search,
       );
-      print("API RESPONSE (Home): ${realEvents.length} events found.");
+      debugPrint("API RESPONSE (Home): ${realEvents.length} events found.");
 
       _eventsToday.clear();
       _eventsWeekly.clear();
@@ -116,10 +116,10 @@ class EventProvider extends ChangeNotifier {
             "?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax";
       }
 
-      print("API REQUEST: GET /eventos/mapa/$queryParams");
+      debugPrint("API REQUEST: GET /eventos/mapa/$queryParams");
       final response = await _apiService.get('/eventos/mapa/$queryParams');
-      print("API RESPONSE STATUS: ${response.statusCode}");
-      print("API RESPONSE BODY: ${response.body}");
+      debugPrint("API RESPONSE STATUS: ${response.statusCode}");
+      debugPrint("API RESPONSE BODY: ${response.body}");
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
@@ -129,7 +129,7 @@ class EventProvider extends ChangeNotifier {
         _error = "Error al cargar los eventos del mapa";
       }
     } catch (e) {
-      print("API ERROR: $e");
+      debugPrint("API ERROR: $e");
       _error = "Error al cargar los eventos: $e";
     } finally {
       _isLoading = false;

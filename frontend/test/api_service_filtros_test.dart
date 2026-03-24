@@ -3,7 +3,7 @@ import 'package:mocktail/mocktail.dart';
 import 'package:http/http.dart' as http;
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
-import 'package:aplec/models/event_model.dart';
+
 
 class MockApiService extends Mock implements ApiService {}
 
@@ -38,11 +38,7 @@ void main() {
     });
 
     test('getFilteredEvents should handle paginated response', () async {
-      final responseBody = {
-        'results': [
-          {'id': '1', 'titulo': 'Test'},
-        ],
-      };
+
 
       when(
         () =>
