@@ -18,8 +18,10 @@ void main() {
 
   group('ApiServiceFiltros Tests', () {
     test('getFilteredEvents should construct URL with query params', () async {
-      when(() => mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async => http.Response('[]', 200));
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('[]', 200));
 
       await filtrosService.getFilteredEvents(
         categorias: [1, 2],
@@ -27,22 +29,28 @@ void main() {
       );
 
       // Verify URL construction
-      verify(() => mockApiService.get(
-            any(that: contains('categoria=1&categoria=2&ciudad=Barcelona')),
-            requiresAuth: true,
-          )).called(1);
+      verify(
+        () => mockApiService.get(
+          any(that: contains('categoria=1&categoria=2&ciudad=Barcelona')),
+          requiresAuth: true,
+        ),
+      ).called(1);
     });
 
     test('getFilteredEvents should handle paginated response', () async {
       final responseBody = {
         'results': [
-          {'id': '1', 'titulo': 'Test'}
-        ]
+          {'id': '1', 'titulo': 'Test'},
+        ],
       };
 
-      when(() => mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async => http.Response(
-                '{"results": [{"id": "1", "titulo": "Test"}]}', 200));
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer(
+        (_) async =>
+            http.Response('{"results": [{"id": "1", "titulo": "Test"}]}', 200),
+      );
 
       final result = await filtrosService.getFilteredEvents();
 
@@ -51,8 +59,9 @@ void main() {
     });
 
     test('getCategorias should return list of categories', () async {
-      when(() => mockApiService.get(any()))
-          .thenAnswer((_) async => http.Response('[{"id": 1, "nombre": "C"}]', 200));
+      when(() => mockApiService.get(any())).thenAnswer(
+        (_) async => http.Response('[{"id": 1, "nombre": "C"}]', 200),
+      );
 
       final result = await filtrosService.getCategorias();
 

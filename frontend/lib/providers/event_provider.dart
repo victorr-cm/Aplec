@@ -14,11 +14,9 @@ class EventProvider extends ChangeNotifier {
   bool _isLoading = false;
   String? _error;
 
-  EventProvider({
-    ApiService? apiService,
-    ApiServiceFiltros? filtrosService,
-  })  : _apiService = apiService ?? ApiService(),
-        _filtrosService = filtrosService ?? ApiServiceFiltros();
+  EventProvider({ApiService? apiService, ApiServiceFiltros? filtrosService})
+    : _apiService = apiService ?? ApiService(),
+      _filtrosService = filtrosService ?? ApiServiceFiltros();
 
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;

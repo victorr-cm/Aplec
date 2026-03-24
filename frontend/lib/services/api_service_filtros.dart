@@ -6,7 +6,7 @@ class ApiServiceFiltros {
   final ApiService _apiService;
 
   ApiServiceFiltros({ApiService? apiService})
-      : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService();
 
   /// Fetches the dynamically available categories from the backend.
   Future<List<Map<String, dynamic>>> getCategorias() async {

@@ -33,10 +33,10 @@ void main() {
         'ubicacion': {
           'ciudad': 'Lleida',
           'latitud': '41.61',
-          'longitud': '0.62'
+          'longitud': '0.62',
         },
         'categorias': [
-          {'id': 1, 'nombre': 'Cultura'}
+          {'id': 1, 'nombre': 'Cultura'},
         ],
         'precio': '15.00',
       };
@@ -54,10 +54,7 @@ void main() {
     });
 
     test('Should handle null coordinates and missing fields gracefully', () {
-      final json = {
-        'id': 1,
-        'titulo': 'Minimal Event',
-      };
+      final json = {'id': 1, 'titulo': 'Minimal Event'};
 
       final event = EventModel.fromJson(json);
 
