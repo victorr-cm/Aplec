@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -29,6 +28,7 @@ class _MapScreenState extends State<MapScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _currentStyle = 'Minimal (Light)';
   Timer? _debounce;
+  Timer? _debounceTimer;
 
   // Filter state
   String? _selectedLocation;
@@ -46,6 +46,8 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _debounceTimer?.cancel();
+    _debounce?.cancel();
+    _searchController.dispose();
     super.dispose();
   }
 
@@ -106,13 +108,6 @@ class _MapScreenState extends State<MapScreen> {
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     'Standard (OSM)': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   };
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _searchController.dispose();
-    super.dispose();
-  }
 
   void _openFilterDrawer() {
     showModalBottomSheet(
@@ -248,11 +243,12 @@ class _MapScreenState extends State<MapScreen> {
               // Map layer
               FlutterMap(
                 mapController: _mapController,
-                options: const MapOptions(
+                options: MapOptions(
                   initialCenter: _center,
                   initialZoom: 13.0,
                   minZoom: 3.0,
                   maxZoom: 18.0,
+                  onPositionChanged: _onPositionChanged,
                 ),
                 children: [
                   TileLayer(

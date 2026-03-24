@@ -1,11 +1,8 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import '../models/event_model.dart';
-<<<<<<< HEAD
 import '../services/api_service.dart';
-=======
 import '../services/api_service_filtros.dart';
->>>>>>> a039a6c8a1deebf048ac28f337f5330e0df33b65
 
 class EventProvider extends ChangeNotifier {
   final ApiService _apiService = ApiService();
