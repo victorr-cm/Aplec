@@ -88,4 +88,348 @@ void main() {
       expect(result['message'], 'Invalid credentials');
     });
   });
+
+  group('AuthService Register', () {
+    const email = 'new@example.com';
+    const username = 'newuser';
+    const password = 'SecurePass1!';
+    const passwordConfirm = 'SecurePass1!';
+
+    void stubLoginSuccess() {
+      final loginBody = jsonEncode({
+        'access': 'access_token',
+        'refresh': 'refresh_token',
+        'user': {'id': 1, 'email': email, 'username': username},
+      });
+      when(
+        () => mockApiService.post('/auth/login/', {
+          'email': email,
+          'password': password,
+        }, requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(loginBody, 200));
+      when(
+        () => mockApiService.saveTokens(
+          access: any(named: 'access'),
+          refresh: any(named: 'refresh'),
+        ),
+      ).thenAnswer((_) async => {});
+    }
+
+    test('should register and login on 201', () async {
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response('', 201));
+      stubLoginSuccess();
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], true);
+      expect(result['user'], isA<UserModel>());
+    });
+
+    test('should send username in register body', () async {
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response('', 201));
+      stubLoginSuccess();
+
+      await authService.register(email, username, password, passwordConfirm);
+
+      verify(
+        () => mockApiService.post('/auth/register/', {
+          'email': email,
+          'username': username,
+          'password': password,
+          'password_confirm': passwordConfirm,
+        }, requiresAuth: false),
+      ).called(1);
+    });
+
+    test('should return translated error for duplicate email', () async {
+      final body = jsonEncode({
+        'email': ['Este email ya está registrado.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Este email ya está registrado.');
+    });
+
+    test('should return translated error for duplicate username', () async {
+      final body = jsonEncode({
+        'username': ['Este nombre de usuario ya está en uso.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Este nombre de usuario ya está en uso.');
+    });
+
+    test('should translate invalid email error to Spanish', () async {
+      final body = jsonEncode({
+        'email': ['Enter a valid email address.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Introduce un correo electrónico válido.');
+    });
+
+    test('should translate too short password error', () async {
+      final body = jsonEncode({
+        'password': [
+          'This password is too short. It must contain at least 8 characters.',
+        ],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(
+        result['message'],
+        'La contraseña debe tener al menos 8 caracteres.',
+      );
+    });
+
+    test('should translate too common password error', () async {
+      final body = jsonEncode({
+        'password': ['This password is too common.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'La contraseña es demasiado común.');
+    });
+
+    test('should translate entirely numeric password error', () async {
+      final body = jsonEncode({
+        'password': ['This password is entirely numeric.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(
+        result['message'],
+        'La contraseña no puede ser completamente numérica.',
+      );
+    });
+
+    test('should return password_confirm mismatch error', () async {
+      final body = jsonEncode({
+        'password_confirm': ['Las contraseñas no coinciden.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Las contraseñas no coinciden.');
+    });
+
+    test('should prioritize email error over username error', () async {
+      final body = jsonEncode({
+        'email': ['Este email ya está registrado.'],
+        'username': ['Este nombre de usuario ya está en uso.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Este email ya está registrado.');
+    });
+
+    test('should return server error message for 500', () async {
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response('Internal Server Error', 500));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(
+        result['message'],
+        'Error interno del servidor. Inténtalo de nuevo más tarde.',
+      );
+    });
+
+    test('should handle non_field_errors', () async {
+      final body = jsonEncode({
+        'non_field_errors': ['Algo salió mal.'],
+      });
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Algo salió mal.');
+    });
+
+    test('should handle malformed JSON gracefully', () async {
+      when(
+        () =>
+            mockApiService.post('/auth/register/', any(), requiresAuth: false),
+      ).thenAnswer((_) async => http.Response('not json', 400));
+
+      final result = await authService.register(
+        email,
+        username,
+        password,
+        passwordConfirm,
+      );
+
+      expect(result['success'], false);
+      expect(result['message'], 'Error inesperado. Inténtalo de nuevo.');
+    });
+  });
+
+  group('AuthService checkUsername', () {
+    test('should return true when username is available', () async {
+      final body = jsonEncode({'available': true});
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final result = await authService.checkUsername('freeuser');
+
+      expect(result, true);
+      verify(
+        () => mockApiService.get(
+          '/auth/check-username/?username=freeuser',
+          requiresAuth: false,
+        ),
+      ).called(1);
+    });
+
+    test('should return false when username is taken', () async {
+      final body = jsonEncode({'available': false});
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      final result = await authService.checkUsername('takenuser');
+
+      expect(result, false);
+    });
+
+    test('should return null on non-200 response', () async {
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('', 500));
+
+      final result = await authService.checkUsername('anyuser');
+
+      expect(result, null);
+    });
+
+    test('should return null on network error', () async {
+      when(
+        () =>
+            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenThrow(Exception('no connection'));
+
+      final result = await authService.checkUsername('anyuser');
+
+      expect(result, null);
+    });
+  });
 }
