@@ -68,7 +68,8 @@ class EventProvider extends ChangeNotifier {
             id: 'dummy1',
             title: 'Evento de Prueba (DB vacía)',
             date: 'Hoy',
-            imageUrl: 'https://images.unsplash.com/photo-1540575861501-7ad05823c23d',
+            imageUrl:
+                'https://images.unsplash.com/photo-1540575861501-7ad05823c23d',
             location: 'Barcelona',
             category: 'Cultura',
           ),
@@ -76,7 +77,8 @@ class EventProvider extends ChangeNotifier {
             id: 'dummy2',
             title: 'Otro Evento Mock',
             date: 'Próximamente',
-            imageUrl: 'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4',
+            imageUrl:
+                'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4',
             location: 'Lleida',
             category: 'Música',
           ),
@@ -102,7 +104,10 @@ class EventProvider extends ChangeNotifier {
 
     try {
       String queryParams = "";
-      if (latMin != null && latMax != null && lonMin != null && lonMax != null) {
+      if (latMin != null &&
+          latMax != null &&
+          lonMin != null &&
+          lonMax != null) {
         queryParams =
             "?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax";
       }

@@ -159,7 +159,11 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 image: DecorationImage(
-                  image: NetworkImage(event.imageUrl.isNotEmpty ? event.imageUrl : 'https://via.placeholder.com/200x200'),
+                  image: NetworkImage(
+                    event.imageUrl.isNotEmpty
+                        ? event.imageUrl
+                        : 'https://via.placeholder.com/200x200',
+                  ),
                   fit: BoxFit.cover,
                   colorFilter: ColorFilter.mode(
                     Colors.black.withOpacity(0.3),
@@ -233,7 +237,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(15),
                       image: DecorationImage(
-                        image: NetworkImage(event.imageUrl.isNotEmpty ? event.imageUrl : 'https://via.placeholder.com/200x200'),
+                        image: NetworkImage(
+                          event.imageUrl.isNotEmpty
+                              ? event.imageUrl
+                              : 'https://via.placeholder.com/200x200',
+                        ),
                         fit: BoxFit.cover,
                       ),
                     ),

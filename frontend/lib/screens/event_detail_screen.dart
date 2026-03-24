@@ -29,7 +29,9 @@ class EventDetailScreen extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   Image.network(
-                    event.imageUrl.isNotEmpty ? event.imageUrl : 'https://via.placeholder.com/400x300',
+                    event.imageUrl.isNotEmpty
+                        ? event.imageUrl
+                        : 'https://via.placeholder.com/400x300',
                     fit: BoxFit.cover,
                   ),
                   const DecoratedBox(
@@ -54,11 +56,19 @@ class EventDetailScreen extends StatelessWidget {
                   children: [
                     _buildInfoRow(Icons.calendar_today, 'Fecha', event.date),
                     const SizedBox(height: 15),
-                    _buildInfoRow(Icons.location_on, 'Ubicación', event.location),
+                    _buildInfoRow(
+                      Icons.location_on,
+                      'Ubicación',
+                      event.location,
+                    ),
                     const SizedBox(height: 15),
                     _buildInfoRow(Icons.category, 'Categoría', event.category),
                     const SizedBox(height: 15),
-                    _buildInfoRow(Icons.euro, 'Precio', event.price > 0 ? '${event.price}€' : 'Gratuito'),
+                    _buildInfoRow(
+                      Icons.euro,
+                      'Precio',
+                      event.price > 0 ? '${event.price}€' : 'Gratuito',
+                    ),
                     const SizedBox(height: 25),
                     const Text(
                       'Información del Evento',
@@ -83,9 +93,14 @@ class EventDetailScreen extends StatelessWidget {
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
                         ),
-                        child: const Text('Reservar / Entradas', style: TextStyle(color: Colors.white)),
+                        child: const Text(
+                          'Reservar / Entradas',
+                          style: TextStyle(color: Colors.white),
+                        ),
                       ),
                     ),
                   ],
@@ -106,8 +121,14 @@ class EventDetailScreen extends StatelessWidget {
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-            Text(value, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.grey, fontSize: 12),
+            ),
+            Text(
+              value,
+              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+            ),
           ],
         ),
       ],

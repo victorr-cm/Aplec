@@ -63,19 +63,24 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
 
     final bounds = _mapController.camera.visibleBounds;
-    print("LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}");
-    
+    print(
+      "LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}",
+    );
+
     context.read<EventProvider>().loadMapEvents(
-          latMin: bounds.south,
-          latMax: bounds.north,
-          lonMin: bounds.west,
-          lonMax: bounds.east,
-        );
+      latMin: bounds.south,
+      latMax: bounds.north,
+      lonMin: bounds.west,
+      lonMax: bounds.east,
+    );
   }
 
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 500), _updateEventsInView);
+    _debounceTimer = Timer(
+      const Duration(milliseconds: 500),
+      _updateEventsInView,
+    );
   }
 
   static const Map<String, IconData> _categoryKeywords = {

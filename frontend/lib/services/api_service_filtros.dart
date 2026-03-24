@@ -113,5 +113,4 @@ class ApiServiceFiltros {
   EventModel _parseEvent(Map<String, dynamic> json) {
     return EventModel.fromJson(json);
   }
-
 }
