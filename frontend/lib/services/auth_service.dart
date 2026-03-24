@@ -33,28 +33,98 @@ class AuthService {
 
   Future<Map<String, dynamic>> register(
     String email,
+    String username,
     String password,
     String passwordConfirm,
   ) async {
     final response = await _apiService.post('/auth/register/', {
       'email': email,
+      'username': username,
       'password': password,
       'password_confirm': passwordConfirm,
     }, requiresAuth: false);
 
     if (response.statusCode == 201) {
-      // Registration successful, now login to get tokens
       return await login(email, password);
+    } else if (response.statusCode >= 500) {
+      return {
+        'success': false,
+        'message': 'Error interno del servidor. Inténtalo de nuevo más tarde.',
+      };
     } else {
-      final error = jsonDecode(response.body);
-      String message = 'Error en el registro';
-      if (error is Map && error.isNotEmpty) {
-        message = error.values.first.toString();
-        // remove brackets if it's a list
-        message = message.replaceAll('[', '').replaceAll(']', '');
+      return {'success': false, 'message': _parseRegisterError(response.body)};
+    }
+  }
+
+  Future<bool?> checkUsername(String username) async {
+    try {
+      final response = await _apiService.get(
+        '/auth/check-username/?username=$username',
+        requiresAuth: false,
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['available'] as bool;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  String _parseRegisterError(String body) {
+    try {
+      final error = jsonDecode(body);
+      if (error is! Map) return 'Error en el registro.';
+
+      const fieldMessages = {
+        'email': {
+          'Enter a valid email address.':
+              'Introduce un correo electrónico válido.',
+        },
+        'username': {
+          'Ensure this field has at least 3 characters.':
+              'El nombre de usuario debe tener al menos 3 caracteres.',
+          'Ensure this value has at least 3 characters (it has':
+              'El nombre de usuario debe tener al menos 3 caracteres.',
+        },
+        'password': {
+          'This password is too short. It must contain at least 8 characters.':
+              'La contraseña debe tener al menos 8 caracteres.',
+          'This password is too common.': 'La contraseña es demasiado común.',
+          'This password is entirely numeric.':
+              'La contraseña no puede ser completamente numérica.',
+          'The password is too similar to the email address.':
+              'La contraseña es demasiado similar al correo electrónico.',
+          'The password is too similar to the username.':
+              'La contraseña es demasiado similar al nombre de usuario.',
+        },
+      };
+
+      const fieldOrder = [
+        'email',
+        'username',
+        'password',
+        'password_confirm',
+        'non_field_errors',
+      ];
+
+      for (final field in fieldOrder) {
+        if (!error.containsKey(field)) continue;
+        final raw = error[field];
+        final msg = raw is List ? raw.first.toString() : raw.toString();
+        final translations = fieldMessages[field];
+        if (translations != null) {
+          for (final entry in translations.entries) {
+            if (msg.contains(entry.key)) return entry.value;
+          }
+        }
+        return msg;
       }
 
-      return {'success': false, 'message': message};
+      return 'Error en el registro.';
+    } catch (_) {
+      return 'Error inesperado. Inténtalo de nuevo.';
     }
   }
 
