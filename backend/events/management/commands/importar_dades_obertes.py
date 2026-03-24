@@ -14,7 +14,7 @@ from events.models import Categoria, Evento, EventoDataset, Ubicacion
 class Command(BaseCommand):
     help = "Importa eventos del dataset de la Generalitat (Dades Obertes)"
 
-    BASE_URL = "https://analisi.transparenciacatalunya.cat/resource/2n2k-gg9s.json"
+    BASE_URL = "https://analisi.transparenciacatalunya.cat/resource/rhpv-yr4f.json"
     IMAGE_BASE_URL = "https://agenda.cultura.gencat.cat"
 
     CATEGORY_MAPPING = {
@@ -170,18 +170,16 @@ class Command(BaseCommand):
                         direccion = item.get("adre_a")
                         codigo_postal = item.get("codi_postal")
 
-                        ubicacion, _ = Ubicacion.objects.get_or_create(
+                        ubicacion = Ubicacion.objects.create(
                             venue=venue,
-                            defaults={
-                                "email": email,
-                                "telefono": telefono,
-                                "ciudad": ciudad,
-                                "direccion": direccion,
-                                "codigo_postal": codigo_postal,
-                                "comarca": comarca,
-                                "latitud": latitud if latitud else None,
-                                "longitud": longitud if longitud else None,
-                            },
+                            email=email,
+                            telefono=telefono,
+                            ciudad=ciudad,
+                            direccion=direccion,
+                            codigo_postal=codigo_postal,
+                            comarca=comarca,
+                            latitud=latitud if latitud else None,
+                            longitud=longitud if longitud else None,
                         )
 
                         # d. Crear Evento
