@@ -1,6 +1,8 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
 import '../utils/constants.dart';
 
 class RegisterScreen extends StatefulWidget {
@@ -12,55 +14,179 @@ class RegisterScreen extends StatefulWidget {
 
 class _RegisterScreenState extends State<RegisterScreen> {
   final _emailController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
+  final _authService = AuthService();
+  Timer? _usernameDebounce;
+
+  // null = not checked, 'checking', 'available', 'taken', 'invalid'
+  String? _usernameStatus;
+  String? _usernameHint;
+  int _passwordStrength = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _usernameController.addListener(_onUsernameChanged);
+    _passwordController.addListener(_onPasswordChanged);
+  }
+
+  void _onUsernameChanged() {
+    _usernameDebounce?.cancel();
+    final value = _usernameController.text.trim();
+
+    if (value.isEmpty) {
+      setState(() {
+        _usernameStatus = null;
+        _usernameHint = null;
+      });
+      return;
+    }
+
+    if (value.length < 3) {
+      setState(() {
+        _usernameStatus = 'invalid';
+        _usernameHint = 'Mínimo 3 caracteres';
+      });
+      return;
+    }
+
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
+      setState(() {
+        _usernameStatus = 'invalid';
+        _usernameHint = 'Solo letras, números y guiones bajos';
+      });
+      return;
+    }
+
+    setState(() {
+      _usernameStatus = 'checking';
+      _usernameHint = null;
+    });
+
+    _usernameDebounce = Timer(const Duration(milliseconds: 600), () async {
+      final available = await _authService.checkUsername(value);
+      if (!mounted || _usernameController.text.trim() != value) return;
+      setState(() {
+        if (available == null) {
+          _usernameStatus = null;
+          _usernameHint = null;
+        } else if (available) {
+          _usernameStatus = 'available';
+          _usernameHint = 'Nombre de usuario disponible';
+        } else {
+          _usernameStatus = 'taken';
+          _usernameHint = 'Este nombre de usuario ya está en uso';
+        }
+      });
+    });
+  }
+
+  void _onPasswordChanged() {
+    final password = _passwordController.text;
+    int strength = 0;
+    if (password.length >= 8) strength++;
+    if (RegExp(r'[A-Z]').hasMatch(password)) strength++;
+    if (RegExp(r'[0-9]').hasMatch(password)) strength++;
+    if (RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(password)) strength++;
+    setState(() => _passwordStrength = strength);
+  }
+
   Future<void> _register() async {
     final authProvider = context.read<AuthProvider>();
+    final email = _emailController.text.trim();
+    final username = _usernameController.text.trim();
+    final password = _passwordController.text;
+    final confirmPassword = _confirmPasswordController.text;
 
-    // Basic validation
-    if (_emailController.text.trim().isEmpty ||
-        _passwordController.text.trim().isEmpty ||
-        _confirmPasswordController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Por favor, rellena todos los campos.')),
-      );
+    if (email.isEmpty || username.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+      _showError('Por favor, rellena todos los campos.');
       return;
     }
 
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Las contraseñas no coinciden.')),
-      );
+    if (username.length < 3) {
+      _showError('El nombre de usuario debe tener al menos 3 caracteres.');
       return;
     }
 
-    final success = await authProvider.register(
-      _emailController.text.trim(),
-      _passwordController.text.trim(),
-      _confirmPasswordController.text.trim(),
-    );
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(username)) {
+      _showError('El nombre de usuario solo puede contener letras, números y guiones bajos.');
+      return;
+    }
+
+    if (_usernameStatus == 'taken') {
+      _showError('Este nombre de usuario ya está en uso.');
+      return;
+    }
+
+    if (password != confirmPassword) {
+      _showError('Las contraseñas no coinciden.');
+      return;
+    }
+
+    if (password.length < 8) {
+      _showError('La contraseña debe tener al menos 8 caracteres.');
+      return;
+    }
+
+    final success = await authProvider.register(email, username, password, confirmPassword);
 
     if (success && mounted) {
       Navigator.pushReplacementNamed(context, '/location_permission');
     } else if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            authProvider.error ?? 'Error desconocido en el registro.',
-          ),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showError(authProvider.error ?? 'Error desconocido en el registro.');
     }
+  }
+
+  void _showError(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.red),
+    );
   }
 
   @override
   void dispose() {
+    _usernameDebounce?.cancel();
     _emailController.dispose();
+    _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Widget _buildUsernameSuffix() {
+    switch (_usernameStatus) {
+      case 'checking':
+        return const SizedBox(
+          width: 20,
+          height: 20,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        );
+      case 'available':
+        return const Icon(Icons.check_circle, color: Colors.green);
+      case 'taken':
+        return const Icon(Icons.cancel, color: Colors.red);
+      case 'invalid':
+        return const Icon(Icons.cancel, color: Colors.red);
+      default:
+        return const SizedBox.shrink();
+    }
+  }
+
+  Color _strengthColor() {
+    if (_passwordStrength <= 1) return Colors.red;
+    if (_passwordStrength == 2) return Colors.orange;
+    return Colors.green;
+  }
+
+  String _strengthLabel() {
+    if (_passwordController.text.isEmpty) return '';
+    if (_passwordStrength <= 1) return 'Débil';
+    if (_passwordStrength == 2) return 'Regular';
+    if (_passwordStrength == 3) return 'Buena';
+    return 'Fuerte';
   }
 
   @override
@@ -110,11 +236,60 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 24),
               _buildMinimalTextField(
+                controller: _usernameController,
+                label: 'Nombre de usuario',
+                icon: Icons.person_outline,
+                suffixIcon: _buildUsernameSuffix(),
+              ),
+              if (_usernameHint != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6, left: 12),
+                  child: Text(
+                    _usernameHint!,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontFamily: 'Outfit',
+                      color: _usernameStatus == 'available'
+                          ? Colors.green
+                          : Colors.red,
+                    ),
+                  ),
+                ),
+              const SizedBox(height: 24),
+              _buildMinimalTextField(
                 controller: _passwordController,
                 label: 'Contraseña',
                 icon: Icons.lock_outline,
                 obscureText: true,
               ),
+              if (_passwordController.text.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8, left: 4, right: 4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: _passwordStrength / 4,
+                          backgroundColor: Colors.grey.shade300,
+                          color: _strengthColor(),
+                          minHeight: 6,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        _strengthLabel(),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontFamily: 'Outfit',
+                          color: _strengthColor(),
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               const SizedBox(height: 24),
               _buildMinimalTextField(
                 controller: _confirmPasswordController,
@@ -165,6 +340,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     required IconData icon,
     bool obscureText = false,
     TextInputType keyboardType = TextInputType.text,
+    Widget? suffixIcon,
   }) {
     return TextFormField(
       controller: controller,
@@ -178,6 +354,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
           fontFamily: 'Outfit',
         ),
         prefixIcon: Icon(icon, color: Colors.black45),
+        suffixIcon: suffixIcon != null
+            ? Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: suffixIcon,
+              )
+            : null,
+        suffixIconConstraints: const BoxConstraints(
+          minWidth: 24,
+          minHeight: 24,
+        ),
         filled: true,
         fillColor: Colors.grey.shade100,
         border: OutlineInputBorder(

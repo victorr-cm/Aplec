@@ -49,6 +49,7 @@ class AuthProvider extends ChangeNotifier {
 
   Future<bool> register(
     String email,
+    String username,
     String password,
     String passwordConfirm,
   ) async {
@@ -58,6 +59,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final result = await _authService.register(
         email,
+        username,
         password,
         passwordConfirm,
       );
