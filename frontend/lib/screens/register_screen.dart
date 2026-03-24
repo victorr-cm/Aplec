@@ -90,7 +90,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (password.length >= 8) strength++;
     if (RegExp(r'[A-Z]').hasMatch(password)) strength++;
     if (RegExp(r'[0-9]').hasMatch(password)) strength++;
-    if (RegExp(r'[!@#$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(password)) strength++;
+    if (RegExp(r'[!@#\$%^&*(),.?":{}|<>_\-+=/\\]').hasMatch(password)) {
+      strength++;
+    }
     setState(() => _passwordStrength = strength);
   }
 
@@ -101,7 +103,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final password = _passwordController.text;
     final confirmPassword = _confirmPasswordController.text;
 
-    if (email.isEmpty || username.isEmpty || password.isEmpty || confirmPassword.isEmpty) {
+    if (email.isEmpty ||
+        username.isEmpty ||
+        password.isEmpty ||
+        confirmPassword.isEmpty) {
       _showError('Por favor, rellena todos los campos.');
       return;
     }
@@ -112,7 +117,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(username)) {
-      _showError('El nombre de usuario solo puede contener letras, números y guiones bajos.');
+      _showError(
+        'El nombre de usuario solo puede contener letras, números y guiones bajos.',
+      );
       return;
     }
 
@@ -131,7 +138,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
-    final success = await authProvider.register(email, username, password, confirmPassword);
+    final success = await authProvider.register(
+      email,
+      username,
+      password,
+      confirmPassword,
+    );
 
     if (success && mounted) {
       Navigator.pushReplacementNamed(context, '/location_permission');

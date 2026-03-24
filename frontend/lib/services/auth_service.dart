@@ -79,7 +79,8 @@ class AuthService {
 
       const fieldMessages = {
         'email': {
-          'Enter a valid email address.': 'Introduce un correo electrónico válido.',
+          'Enter a valid email address.':
+              'Introduce un correo electrónico válido.',
         },
         'username': {
           'Ensure this field has at least 3 characters.':
@@ -90,8 +91,7 @@ class AuthService {
         'password': {
           'This password is too short. It must contain at least 8 characters.':
               'La contraseña debe tener al menos 8 caracteres.',
-          'This password is too common.':
-              'La contraseña es demasiado común.',
+          'This password is too common.': 'La contraseña es demasiado común.',
           'This password is entirely numeric.':
               'La contraseña no puede ser completamente numérica.',
           'The password is too similar to the email address.':
@@ -101,7 +101,13 @@ class AuthService {
         },
       };
 
-      const fieldOrder = ['email', 'username', 'password', 'password_confirm', 'non_field_errors'];
+      const fieldOrder = [
+        'email',
+        'username',
+        'password',
+        'password_confirm',
+        'non_field_errors',
+      ];
 
       for (final field in fieldOrder) {
         if (!error.containsKey(field)) continue;
