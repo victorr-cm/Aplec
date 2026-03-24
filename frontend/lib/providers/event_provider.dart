@@ -5,20 +5,26 @@ import '../services/api_service.dart';
 import '../services/api_service_filtros.dart';
 
 class EventProvider extends ChangeNotifier {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+  final ApiServiceFiltros _filtrosService;
+
   final List<EventModel> _eventsToday = [];
   final List<EventModel> _eventsWeekly = [];
   final List<EventModel> _mapEvents = [];
   bool _isLoading = false;
   String? _error;
 
+  EventProvider({
+    ApiService? apiService,
+    ApiServiceFiltros? filtrosService,
+  })  : _apiService = apiService ?? ApiService(),
+        _filtrosService = filtrosService ?? ApiServiceFiltros();
+
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;
   List<EventModel> get mapEvents => _mapEvents;
   bool get isLoading => _isLoading;
   String? get error => _error;
-
-  final ApiServiceFiltros _filtrosService = ApiServiceFiltros();
 
   Future<void> loadEvents({
     List<int>? categorias,

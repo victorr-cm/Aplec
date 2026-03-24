@@ -3,7 +3,10 @@ import 'api_service.dart';
 import '../models/event_model.dart';
 
 class ApiServiceFiltros {
-  final ApiService _apiService = ApiService();
+  final ApiService _apiService;
+
+  ApiServiceFiltros({ApiService? apiService})
+      : _apiService = apiService ?? ApiService();
 
   /// Fetches the dynamically available categories from the backend.
   Future<List<Map<String, dynamic>>> getCategorias() async {

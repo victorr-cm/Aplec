@@ -1,0 +1,113 @@
+import 'dart:convert';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:http/http.dart' as http;
+import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/services/api_service.dart';
+import 'package:aplec/services/api_service_filtros.dart';
+import 'package:aplec/models/event_model.dart';
+
+class MockApiService extends Mock implements ApiService {}
+class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
+
+void main() {
+  late EventProvider eventProvider;
+  late MockApiService mockApiService;
+  late MockApiServiceFiltros mockFiltrosService;
+
+  setUp(() {
+    mockApiService = MockApiService();
+    mockFiltrosService = MockApiServiceFiltros();
+    eventProvider = EventProvider(
+      apiService: mockApiService,
+      filtrosService: mockFiltrosService,
+    );
+  });
+
+  group('EventProvider Tests', () {
+    test('Initial state should be correct', () {
+      expect(eventProvider.isLoading, false);
+      expect(eventProvider.eventsToday, isEmpty);
+      expect(eventProvider.eventsWeekly, isEmpty);
+      expect(eventProvider.mapEvents, isEmpty);
+    });
+
+    test('loadEvents should populate events on success', () async {
+      final events = [
+        const EventModel(id: '1', title: 'E1', date: 'D1', imageUrl: '', location: 'L1', category: 'C1'),
+        const EventModel(id: '2', title: 'E2', date: 'D2', imageUrl: '', location: 'L2', category: 'C2'),
+        const EventModel(id: '3', title: 'E3', date: 'D3', imageUrl: '', location: 'L3', category: 'C3'),
+        const EventModel(id: '4', title: 'E4', date: 'D4', imageUrl: '', location: 'L4', category: 'C4'),
+      ];
+
+      when(() => mockFiltrosService.getFilteredEvents(
+        categorias: any(named: 'categorias'),
+        ciudad: any(named: 'ciudad'),
+        comarca: any(named: 'comarca'),
+        fechaDesde: any(named: 'fechaDesde'),
+        fechaHasta: any(named: 'fechaHasta'),
+        precioMax: any(named: 'precioMax'),
+        esGratuito: any(named: 'esGratuito'),
+        search: any(named: 'search'),
+      )).thenAnswer((_) async => events);
+
+      await eventProvider.loadEvents();
+
+      expect(eventProvider.isLoading, false);
+      expect(eventProvider.eventsToday.length, 3);
+      expect(eventProvider.eventsWeekly.length, 1);
+      expect(eventProvider.error, isNull);
+    });
+
+    test('loadMapEvents should populate mapEvents on success', () async {
+      final responseBody = jsonEncode([
+        {'id': 1, 'titulo': 'Map Event', 'lat': 40.0, 'lon': 2.0}
+      ]);
+
+      when(() => mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenAnswer((_) async => http.Response(responseBody, 200));
+
+      await eventProvider.loadMapEvents(latMin: 39, latMax: 41, lonMin: 1, lonMax: 3);
+
+      expect(eventProvider.mapEvents.length, 1);
+      expect(eventProvider.mapEvents.first.title, 'Map Event');
+    });
+
+    test('loadEvents should use fallback when API returns empty', () async {
+      when(() => mockFiltrosService.getFilteredEvents(
+        categorias: any(named: 'categorias'),
+        ciudad: any(named: 'ciudad'),
+        comarca: any(named: 'comarca'),
+        fechaDesde: any(named: 'fechaDesde'),
+        fechaHasta: any(named: 'fechaHasta'),
+        precioMax: any(named: 'precioMax'),
+        esGratuito: any(named: 'esGratuito'),
+        search: any(named: 'search'),
+      )).thenAnswer((_) async => []);
+
+      await eventProvider.loadEvents();
+
+      expect(eventProvider.eventsWeekly.length, 2);
+      expect(eventProvider.eventsWeekly.first.id, contains('dummy'));
+    });
+    group('EventProvider Error Handling', () {
+    test('loadEvents should set error on failure', () async {
+      when(() => mockFiltrosService.getFilteredEvents(
+        categorias: any(named: 'categorias'),
+        ciudad: any(named: 'ciudad'),
+        comarca: any(named: 'comarca'),
+        fechaDesde: any(named: 'fechaDesde'),
+        fechaHasta: any(named: 'fechaHasta'),
+        precioMax: any(named: 'precioMax'),
+        esGratuito: any(named: 'esGratuito'),
+        search: any(named: 'search'),
+      )).thenThrow(Exception('API error'));
+
+      await eventProvider.loadEvents();
+
+      expect(eventProvider.error, contains('API error'));
+      expect(eventProvider.isLoading, false);
+    });
+  });
+  });
+}

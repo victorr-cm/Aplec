@@ -11,6 +11,9 @@ class ApiService {
       : 'http://localhost:8001/api';
 
   final _storage = const FlutterSecureStorage();
+  final http.Client _client;
+
+  ApiService({http.Client? client}) : _client = client ?? http.Client();
 
   Future<String?> getToken() async {
     return await _storage.read(key: 'access_token');
@@ -59,7 +62,7 @@ class ApiService {
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http
+      final response = await _client
           .post(url, headers: headers, body: jsonEncode(body))
           .timeout(const Duration(seconds: 10));
 
@@ -79,7 +82,7 @@ class ApiService {
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http
+      final response = await _client
           .get(url, headers: headers)
           .timeout(const Duration(seconds: 10));
 
