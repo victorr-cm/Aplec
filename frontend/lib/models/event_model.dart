@@ -26,14 +26,14 @@ class EventModel extends Equatable {
   factory EventModel.fromJson(Map<String, dynamic> json) {
     return EventModel(
       id: (json['id'] ?? '').toString(),
-      title: json['title'] ?? '',
-      date: json['date'] ?? '',
-      imageUrl: json['imageUrl'] ?? '',
-      location: json['location'] ?? '',
-      category: json['category'] ?? '',
-      price: (json['price'] ?? 0.0).toDouble(),
-      latitude: (json['latitude'] as num?)?.toDouble(),
-      longitude: (json['longitude'] as num?)?.toDouble(),
+      title: json['title'] ?? json['titulo'] ?? '',
+      date: (json['date'] ?? json['fecha_inicio'] ?? '').toString(),
+      imageUrl: json['imageUrl'] ?? json['imagen_url'] ?? '',
+      location: json['location'] ?? (json['ubicacion'] != null ? json['ubicacion']['ciudad'] ?? '' : ''),
+      category: json['category'] ?? (json['categorias'] != null && (json['categorias'] as List).isNotEmpty ? json['categorias'][0]['nombre'] ?? '' : ''),
+      price: double.tryParse((json['price'] ?? json['precio'] ?? 0.0).toString()) ?? 0.0,
+      latitude: double.tryParse((json['latitude'] ?? json['lat'] ?? (json['ubicacion'] != null ? json['ubicacion']['latitud'] : null)).toString()),
+      longitude: double.tryParse((json['longitude'] ?? json['lon'] ?? (json['ubicacion'] != null ? json['ubicacion']['longitud'] : null)).toString()),
     );
   }
 
