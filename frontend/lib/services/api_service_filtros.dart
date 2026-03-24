@@ -80,6 +80,9 @@ class ApiServiceFiltros {
     if (endpoint.endsWith('&') || endpoint.endsWith('?')) {
       endpoint = endpoint.substring(0, endpoint.length - 1);
     }
+    if (!endpoint.contains('?') && !endpoint.endsWith('/')) {
+      endpoint += '/';
+    }
 
     try {
       final response = await _apiService.get(endpoint, requiresAuth: true);
@@ -107,59 +110,7 @@ class ApiServiceFiltros {
     }
   }
 
-  // Helper to parse backend Django model into Flutter EventModel
   EventModel _parseEvent(Map<String, dynamic> json) {
-    // Assuming backend returns fields like 'id', 'titulo', 'fecha_inicio', 'imagen', 'ubicacion' -> ciudad
-    // and 'precio_entrada'.
-
-    return EventModel(
-      id: json['id']?.toString() ?? '',
-      title: json['titulo'] ?? json['title'] ?? 'Evento sin título',
-      date: _formatDate(json['fecha_inicio'] ?? json['date'] ?? ''),
-      imageUrl:
-          json['imagen'] ??
-          json['imageUrl'] ??
-          'https://via.placeholder.com/150',
-      location: _extractLocation(json['ubicacion'] ?? json['location']),
-      category: _extractCategory(json['categorias']),
-      latitude: json['latitud'] != null
-          ? double.tryParse(json['latitud'].toString())
-          : null,
-      longitude: json['longitud'] != null
-          ? double.tryParse(json['longitud'].toString())
-          : null,
-    );
-  }
-
-  String _formatDate(String dateStr) {
-    if (dateStr.isEmpty) return '';
-    try {
-      final date = DateTime.parse(dateStr);
-      return '${date.day}/${date.month}/${date.year}';
-    } catch (_) {
-      return dateStr;
-    }
-  }
-
-  String _extractLocation(dynamic locationData) {
-    if (locationData is String) return locationData;
-    if (locationData is Map<String, dynamic>) {
-      return locationData['ciudad'] ??
-          locationData['comarca'] ??
-          'Sin ubicación';
-    }
-    return '';
-  }
-
-  String _extractCategory(dynamic catData) {
-    if (catData is String) return catData;
-    if (catData is List && catData.isNotEmpty) {
-      final firstCat = catData.first;
-      if (firstCat is Map<String, dynamic>) {
-        return firstCat['nombre'] ?? '';
-      }
-      return firstCat.toString();
-    }
-    return '';
+    return EventModel.fromJson(json);
   }
 }
