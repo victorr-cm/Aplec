@@ -238,12 +238,17 @@ class _MapScreenState extends State<MapScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => EventDetailScreen(event: fullEvent),
+                            builder: (context) =>
+                                EventDetailScreen(event: fullEvent),
                           ),
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('No se han podido cargar los detalles de este evento')),
+                          const SnackBar(
+                            content: Text(
+                              'No se han podido cargar los detalles de este evento',
+                            ),
+                          ),
                         );
                       }
                     }
