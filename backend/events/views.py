@@ -55,7 +55,7 @@ class EventoListView(generics.ListAPIView):
     def get_queryset(self):
         return (
             Evento.objects.filter(activo=True)
-            .select_related("ubicacion")
+            .select_related("ubicacion", "evento_usuario")
             .prefetch_related("categorias")  # optimizaciones en la query para evitar n+1
             .distinct()
         )
@@ -75,7 +75,7 @@ class EventoDetailView(generics.RetrieveAPIView):
     def get_queryset(self):
         return (
             Evento.objects.filter(activo=True)
-            .select_related("ubicacion", "dataset")
+            .select_related("ubicacion", "dataset", "evento_usuario")
             .prefetch_related("categorias")  # optimizaciones en la query para evitar n+1
         )
 
@@ -153,9 +153,11 @@ class SolicitudAccesoCreateView(generics.CreateAPIView):
     permission_classes = [IsAuthenticated]
 
     def create(self, request, *args, **kwargs):
-        # Tomar el ID desde la URL
+        # Acepta tanto el ID de EventoUsuario como el ID de Evento para facilitar integración.
         evento_id = self.kwargs.get("id")
-        evento_usuario = get_object_or_404(EventoUsuario, id=evento_id)
+        evento_usuario = EventoUsuario.objects.filter(id=evento_id).first()
+        if evento_usuario is None:
+            evento_usuario = get_object_or_404(EventoUsuario, evento_id=evento_id)
 
         # Le pasamos el evento_usuario al serializador por el "context"
         serializer = self.get_serializer(

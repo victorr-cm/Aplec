@@ -87,6 +87,7 @@ class EventoListSerializerTest(TestCase):
         expected_keys = {
             "id",
             "tipo",
+            "es_privado",
             "titulo",
             "ubicacion",
             "categorias",

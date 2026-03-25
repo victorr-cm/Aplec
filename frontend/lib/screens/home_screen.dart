@@ -166,7 +166,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(event: event),
+                  builder: (context) => EventDetailScreen(
+                    event: event,
+                    isPrivate: event.isPrivate,
+                  ),
                 ),
               );
             },
@@ -242,7 +245,10 @@ class _HomeScreenState extends State<HomeScreen> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(event: event),
+                  builder: (context) => EventDetailScreen(
+                    event: event,
+                    isPrivate: event.isPrivate,
+                  ),
                 ),
               );
             },
