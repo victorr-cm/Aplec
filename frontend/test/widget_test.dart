@@ -7,7 +7,6 @@ import 'package:aplec/screens/login_screen.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/services/auth_service.dart';
-import 'package:aplec/models/user_model.dart';
 
 class MockAuthService extends Mock implements AuthService {}
 
