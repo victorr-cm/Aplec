@@ -196,6 +196,7 @@ class SolicitudAccesoSerializerTest(TestCase):
             evento=self.evento,
             creador=self.owner,
             max_participantes=2,
+            visibilidad="privado",  # <--- CLAVE PARA NO FALLAR
         )
 
     def _make_request(self, user):
@@ -203,23 +204,22 @@ class SolicitudAccesoSerializerTest(TestCase):
         request.user = user
         return request
 
-    def test_solicitante_is_read_only(self):
-        self.assertIn(
-            "solicitante",
-            SolicitudAccesoSerializer.Meta.read_only_fields,
-        )
+    def test_solicitante_y_evento_son_read_only(self):
+        # Ahora también el evento_usuario es de solo lectura (pues viene por la URL/contexto)
+        self.assertIn("solicitante", SolicitudAccesoSerializer.Meta.read_only_fields)
+        self.assertIn("evento_usuario", SolicitudAccesoSerializer.Meta.read_only_fields)
 
     def test_valid_solicitud(self):
         serializer = SolicitudAccesoSerializer(
-            data={"evento_usuario": self.ev_usuario.id},
-            context={"request": self._make_request(self.guest)},
+            data={},  # El data va vacío, el evento viene del context
+            context={"request": self._make_request(self.guest), "evento_usuario": self.ev_usuario},
         )
         self.assertTrue(serializer.is_valid())
 
     def test_owner_cannot_request_own_event(self):
         serializer = SolicitudAccesoSerializer(
-            data={"evento_usuario": self.ev_usuario.id},
-            context={"request": self._make_request(self.owner)},
+            data={},
+            context={"request": self._make_request(self.owner), "evento_usuario": self.ev_usuario},
         )
         self.assertFalse(serializer.is_valid())
 
@@ -229,14 +229,15 @@ class SolicitudAccesoSerializerTest(TestCase):
             solicitante=self.guest,
         )
         serializer = SolicitudAccesoSerializer(
-            data={"evento_usuario": self.ev_usuario.id},
-            context={"request": self._make_request(self.guest)},
+            data={},
+            context={"request": self._make_request(self.guest), "evento_usuario": self.ev_usuario},
         )
         self.assertFalse(serializer.is_valid())
 
     def test_full_event_rejected(self):
         self.ev_usuario.max_participantes = 1
         self.ev_usuario.save()
+        # Llenamos el evento
         SolicitudAcceso.objects.create(
             evento_usuario=self.ev_usuario,
             solicitante=self.guest,
@@ -247,10 +248,24 @@ class SolicitudAccesoSerializerTest(TestCase):
             password="pass1234",
         )
         serializer = SolicitudAccesoSerializer(
-            data={"evento_usuario": self.ev_usuario.id},
-            context={"request": self._make_request(third)},
+            data={},
+            context={"request": self._make_request(third), "evento_usuario": self.ev_usuario},
         )
         self.assertFalse(serializer.is_valid())
+
+    def test_evento_no_privado_rejected(self):
+        # Necesitamos un nuevo Evento porque EventoUsuario es OneToOne
+        otro_evento = Evento.objects.create(titulo="Evento Publico")
+        # Creamos un evento público
+        ev_publico = EventoUsuario.objects.create(
+            evento=otro_evento, creador=self.owner, visibilidad="publico"
+        )
+        serializer = SolicitudAccesoSerializer(
+            data={},
+            context={"request": self._make_request(self.guest), "evento_usuario": ev_publico},
+        )
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("non_field_errors", serializer.errors)
 
 
 class EventoPrivadoCreateSerializerTest(TestCase):

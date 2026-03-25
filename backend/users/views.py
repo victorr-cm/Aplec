@@ -11,7 +11,7 @@ from django.conf import settings
 from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
 
-from rest_framework import status
+from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -27,6 +27,7 @@ from .serializers import (
     ProfileSerializer,
     RegisterSerializer,
     UserGustosSerializer,
+    UserLocationUpdateSerializer,
 )
 
 logger = logging.getLogger(__name__)
@@ -157,6 +158,16 @@ class AvatarUploadView(APIView):
             {"avatar": url},
             status=status.HTTP_200_OK,
         )
+
+
+class UserLocationUpdateView(generics.UpdateAPIView):
+    # PUT /api/perfil/me/location/ Actualiza la latitud y longitud del usuario
+
+    serializer_class = UserLocationUpdateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
 
 
 class ChangePasswordView(APIView):

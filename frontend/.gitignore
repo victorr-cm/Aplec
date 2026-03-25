@@ -44,6 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Local env (cada dev tiene el suyo)
+.env
+
 # Agent related
 .agents/
 .antigravity/

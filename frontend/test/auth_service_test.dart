@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:http/http.dart' as http;
@@ -69,9 +71,136 @@ void main() {
       },
     );
 
-    test('should return success false when login fails', () async {
-      // Arrange
-      final responseBody = jsonEncode({'detail': 'Invalid credentials'});
+    test(
+      'should return error message when credentials are wrong (401)',
+      () async {
+        final responseBody = jsonEncode({
+          'detail': 'Credenciales incorrectas.',
+        });
+        when(
+          () => mockApiService.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(responseBody, 401));
+
+        final result = await authService.login(email, password);
+
+        expect(result['success'], false);
+        expect(result['message'], 'Email/usuario o contraseña incorrectos.');
+      },
+    );
+
+    test(
+      'should return deactivated message when account is inactive (401)',
+      () async {
+        final responseBody = jsonEncode({
+          'detail': 'Esta cuenta está desactivada.',
+        });
+        when(
+          () => mockApiService.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(responseBody, 401));
+
+        final result = await authService.login(email, password);
+
+        expect(result['success'], false);
+        expect(
+          result['message'],
+          'Esta cuenta está desactivada. Contacta con soporte.',
+        );
+      },
+    );
+
+    test('should return server error message on 500', () async {
+      final responseBody = jsonEncode({'detail': 'Internal Server Error'});
+      when(
+        () => mockApiService.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenAnswer((_) async => http.Response(responseBody, 500));
+
+      final result = await authService.login(email, password);
+
+      expect(result['success'], false);
+      expect(result['message'], 'Error del servidor. Inténtalo más tarde.');
+    });
+
+    test('should return validation error on 400', () async {
+      final responseBody = jsonEncode({
+        'email': ['Enter a valid email address.'],
+      });
+      when(
+        () => mockApiService.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenAnswer((_) async => http.Response(responseBody, 400));
+
+      final result = await authService.login('notanemail', password);
+
+      expect(result['success'], false);
+      expect(result['message'], 'Credenciales incorrectas.');
+    });
+
+    test('should return network error on SocketException', () async {
+      when(
+        () => mockApiService.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenThrow(const SocketException('No connection'));
+
+      final result = await authService.login(email, password);
+
+      expect(result['success'], false);
+      expect(result['message'], 'Sin conexión a internet. Comprueba tu red.');
+    });
+
+    test('should return timeout error on TimeoutException', () async {
+      when(
+        () => mockApiService.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenThrow(TimeoutException('Timeout'));
+
+      final result = await authService.login(email, password);
+
+      expect(result['success'], false);
+      expect(
+        result['message'],
+        'El servidor no responde. Inténtalo más tarde.',
+      );
+    });
+
+    test('should return generic error on unexpected exception', () async {
+      when(
+        () => mockApiService.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenThrow(Exception('unexpected'));
+
+      final result = await authService.login(email, password);
+
+      expect(result['success'], false);
+      expect(result['message'], 'Error inesperado. Inténtalo de nuevo.');
+    });
+
+    test('should send identifier as email field to backend', () async {
+      const username = 'myuser';
+      final responseBody = jsonEncode({'detail': 'Credenciales incorrectas.'});
       when(
         () => mockApiService.post(
           any(),
@@ -80,12 +209,14 @@ void main() {
         ),
       ).thenAnswer((_) async => http.Response(responseBody, 401));
 
-      // Act
-      final result = await authService.login(email, password);
+      await authService.login(username, password);
 
-      // Assert
-      expect(result['success'], false);
-      expect(result['message'], 'Invalid credentials');
+      verify(
+        () => mockApiService.post('/auth/login/', {
+          'email': username,
+          'password': password,
+        }, requiresAuth: false),
+      ).called(1);
     });
   });
 
