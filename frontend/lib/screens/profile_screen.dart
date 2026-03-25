@@ -67,29 +67,65 @@ class _ProfileScreenState extends State<ProfileScreen> {
             const SizedBox(height: 28),
             // Mis Listas
             _buildSection('Mis Listas', [
-              _buildTile(Icons.bookmark_border, 'Guardados', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.bookmark_border,
+                'Guardados',
+                () => _showComingSoon(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.calendar_today_outlined, 'Próximos', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.calendar_today_outlined,
+                'Próximos',
+                () => _showComingSoon(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.history, 'Historial', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.history,
+                'Historial',
+                () => _showComingSoon(context),
+              ),
             ]),
             const SizedBox(height: 20),
             // Creador
             _buildSection('Creador', [
-              _buildTile(Icons.grid_view_rounded, 'Mis eventos', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.grid_view_rounded,
+                'Mis eventos',
+                () => _showComingSoon(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.qr_code_scanner, 'Escáner QR', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.qr_code_scanner,
+                'Escáner QR',
+                () => _showComingSoon(context),
+              ),
             ]),
             const SizedBox(height: 20),
             // Ajustes
             _buildSection('Ajustes', [
-              _buildTile(Icons.edit_outlined, 'Editar perfil', () => _showEditProfileSheet(context)),
+              _buildTile(
+                Icons.edit_outlined,
+                'Editar perfil',
+                () => _showEditProfileSheet(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.notifications_outlined, 'Notificaciones', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.notifications_outlined,
+                'Notificaciones',
+                () => _showComingSoon(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.language, 'Idioma', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.language,
+                'Idioma',
+                () => _showComingSoon(context),
+              ),
               _buildDivider(),
-              _buildTile(Icons.help_outline, 'Ayuda y soporte', () => _showComingSoon(context)),
+              _buildTile(
+                Icons.help_outline,
+                'Ayuda y soporte',
+                () => _showComingSoon(context),
+              ),
             ]),
             const SizedBox(height: 28),
             // Logout
@@ -270,7 +306,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildTile(IconData icon, String label, VoidCallback onTap, {Color? iconColor}) {
+  Widget _buildTile(
+    IconData icon,
+    String label,
+    VoidCallback onTap, {
+    Color? iconColor,
+  }) {
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -283,7 +324,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: (iconColor ?? AppColors.primary).withValues(alpha: 0.1),
+                  color: (iconColor ?? AppColors.primary).withValues(
+                    alpha: 0.1,
+                  ),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
@@ -304,11 +347,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: Colors.grey.shade400,
-                size: 22,
-              ),
+              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 22),
             ],
           ),
         ),
@@ -330,10 +369,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       onPressed: () async {
         await context.read<AuthProvider>().logout();
         if (context.mounted) {
-          Navigator.of(
-            context,
-            rootNavigator: true,
-          ).pushReplacementNamed('/');
+          Navigator.of(context, rootNavigator: true).pushReplacementNamed('/');
         }
       },
       icon: const Icon(Icons.logout, color: Colors.red),
@@ -348,9 +384,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 16),
         side: const BorderSide(color: Colors.red),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }
@@ -359,7 +393,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   void _showEditProfileSheet(BuildContext context) {
     final user = context.read<AuthProvider>().currentUser;
-    final usernameController = TextEditingController(text: user?.username ?? '');
+    final usernameController = TextEditingController(
+      text: user?.username ?? '',
+    );
     Set<int> selectedCategoryIds = {};
 
     showModalBottomSheet(
@@ -418,7 +454,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                     style: const TextStyle(fontFamily: 'Outfit'),
@@ -474,7 +513,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       runSpacing: 8,
                       children: _categories.map((cat) {
                         final catId = cat['id'] as int;
-                        final catName = cat['nombre'] ?? cat['name'] ?? 'Sin nombre';
+                        final catName =
+                            cat['nombre'] ?? cat['name'] ?? 'Sin nombre';
                         final isSelected = selectedCategoryIds.contains(catId);
                         return FilterChip(
                           label: Text(
@@ -501,7 +541,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
                             side: BorderSide(
-                              color: isSelected ? AppColors.primary : Colors.grey.shade300,
+                              color: isSelected
+                                  ? AppColors.primary
+                                  : Colors.grey.shade300,
                             ),
                           ),
                         );
