@@ -107,6 +107,12 @@ class AvatarSerializer(serializers.Serializer):
         return value
 
 
+class UserLocationUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ["location_lat", "location_lon", "location_text"]
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=8)
