@@ -146,4 +146,17 @@ class EventProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<EventModel?> getEventById(String id) async {
+    try {
+      final response = await _apiService.get('/eventos/$id/');
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        return EventModel.fromJson(data);
+      }
+    } catch (e) {
+      print("Error fetching event $id: $e");
+    }
+    return null;
+  }
 }
