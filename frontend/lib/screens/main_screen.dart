@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
-import 'create_private_event_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
@@ -18,9 +17,9 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _screens = [
     const HomeScreen(),
-    const CreatePrivateEventScreen(),
     const SearchScreen(),
     const MapScreen(),
+    const Center(child: Text(AppStrings.tabGamificacion)),
     const ProfileScreen(),
   ];
 
@@ -57,11 +56,6 @@ class _MainScreenState extends State<MainScreen> {
               label: AppStrings.tabInicio,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.add_circle_outline),
-              activeIcon: Icon(Icons.add_circle),
-              label: AppStrings.tabCrear,
-            ),
-            BottomNavigationBarItem(
               icon: Icon(Icons.explore_outlined),
               activeIcon: Icon(Icons.explore),
               label: AppStrings.tabDescubrir,
@@ -70,6 +64,11 @@ class _MainScreenState extends State<MainScreen> {
               icon: Icon(Icons.map_outlined),
               activeIcon: Icon(Icons.map),
               label: AppStrings.tabMapa,
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.photo_album_outlined),
+              activeIcon: Icon(Icons.photo_album),
+              label: AppStrings.tabGamificacion,
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
