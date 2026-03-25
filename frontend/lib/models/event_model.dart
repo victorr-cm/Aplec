@@ -85,7 +85,7 @@ class EventModel extends Equatable {
     location,
     category,
     price,
-        isPrivate,
+    isPrivate,
     latitude,
     longitude,
   ];

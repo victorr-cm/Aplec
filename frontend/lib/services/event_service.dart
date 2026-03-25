@@ -28,15 +28,9 @@ class EventService {
         return {'success': true};
       }
 
-      return {
-        'success': false,
-        'message': _extractError(response.body),
-      };
+      return {'success': false, 'message': _extractError(response.body)};
     } on SocketException {
-      return {
-        'success': false,
-        'message': 'Sin conexión a internet.',
-      };
+      return {'success': false, 'message': 'Sin conexión a internet.'};
     } on TimeoutException {
       return {
         'success': false,

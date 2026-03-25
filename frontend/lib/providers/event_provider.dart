@@ -155,7 +155,9 @@ class EventProvider extends ChangeNotifier {
         return EventModel.fromJson(data);
       }
     } catch (e) {
-      print("Error fetching event $id: $e");
+      if (kDebugMode) {
+        debugPrint('Error fetching event $id: $e');
+      }
     }
     return null;
   }

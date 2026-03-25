@@ -74,7 +74,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildInfoRow(Icons.calendar_today, 'Fecha', widget.event.date),
+                    _buildInfoRow(
+                      Icons.calendar_today,
+                      'Fecha',
+                      widget.event.date,
+                    ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
@@ -82,12 +86,18 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       widget.event.location,
                     ),
                     const SizedBox(height: 15),
-                    _buildInfoRow(Icons.category, 'Categoría', widget.event.category),
+                    _buildInfoRow(
+                      Icons.category,
+                      'Categoría',
+                      widget.event.category,
+                    ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.euro,
                       'Precio',
-                      widget.event.price > 0 ? '${widget.event.price}€' : 'Gratuito',
+                      widget.event.price > 0
+                          ? '${widget.event.price}€'
+                          : 'Gratuito',
                     ),
                     const SizedBox(height: 25),
                     const Text(
