@@ -22,17 +22,17 @@ urlpatterns = [
     path("eventos/usuario/", EventoUsuarioCreateView.as_view(), name="evento-usuario-create"),
     path("eventos/mis-eventos/", MisEventosListView.as_view(), name="mis-eventos-list"),
     path(
-        "eventos-privado/<int:id>/solicitar/",
+        "eventos-privados/<int:id>/solicitar/",
         SolicitudAccesoCreateView.as_view(),
         name="solicitar-acceso",
     ),
     path(
-        "eventos-privado/<int:id>/solicitudes/recibidas/",
+        "eventos-privados/<int:id>/solicitudes/recibidas/",
         SolicitudesRecibidasListView.as_view(),
         name="solicitudes-recibidas",
     ),
     path(
-        "eventos-privado/<int:id>/solicitudes/<int:solicitud_id>/responder/",
+        "eventos-privados/<int:id>/solicitudes/<int:solicitud_id>/responder/",
         SolicitudAccesoUpdateView.as_view(),
         name="responder-solicitud",
     ),

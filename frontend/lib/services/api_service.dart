@@ -1,14 +1,13 @@
 import 'dart:convert';
-import 'dart:io';
 import 'dart:async';
+import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
-  // Use 10.0.2.2 for Android Emulator, localhost for iOS/Web
-  static final String baseUrl = Platform.isAndroid
-      ? 'http://10.0.2.2:8001/api'
-      : 'http://localhost:8001/api';
+  // 192.168.1.103 = IP local del PC en la red WiFi (para móvil físico)
+  // Usa 10.0.2.2 solo si vuelves al emulador Android
+  static const String baseUrl = 'http://192.168.1.103:8001/api';
 
   final _storage = const FlutterSecureStorage();
 
