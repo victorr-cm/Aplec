@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../utils/constants.dart';
 import '../providers/event_provider.dart';
 import '../models/event_model.dart';
+import '../screens/event_detail_screen.dart';
 
 const Map<String, List<String>> kLocationOptions = {
   'Barcelona y alrededores': ['comarca', 'Barcelonès'],
@@ -226,10 +227,23 @@ class _MapScreenState extends State<MapScreen> {
                 width: 45,
                 height: 45,
                 child: GestureDetector(
-                  onTap: () {
-                    ScaffoldMessenger.of(
-                      context,
-                    ).showSnackBar(SnackBar(content: Text(e.title)));
+                  onTap: () async {
+                    // Mostrar un diálogo de carga opcional o simplemente hacer la petición
+                    final fullEvent = await eventProvider.getEventById(e.id);
+                    if (context.mounted) {
+                      if (fullEvent != null) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => EventDetailScreen(event: fullEvent),
+                          ),
+                        );
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('No se han podido cargar los detalles de este evento')),
+                        );
+                      }
+                    }
                   },
                   child: Container(
                     decoration: BoxDecoration(
