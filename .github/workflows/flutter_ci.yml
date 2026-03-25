@@ -31,7 +31,11 @@ jobs:
         with:
           channel: 'stable' # Usa la versión estable más reciente de Flutter
 
-      # 3. Descarga las librerías necesarias (similar a cuando lo abres en Android Studio)
+      # 3. Crea el .env a partir del ejemplo (el .env real está en .gitignore)
+      - name: Crear .env para CI
+        run: cp .env.example .env
+
+      # 4. Descarga las librerías necesarias (similar a cuando lo abres en Android Studio)
       - name: Instalar dependencias
         run: flutter pub get
 
