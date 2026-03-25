@@ -39,8 +39,9 @@ void main() {
   }
 
   group('Login screen UI elements', () {
-    testWidgets('should show identifier field with correct label',
-        (tester) async {
+    testWidgets('should show identifier field with correct label', (
+      tester,
+    ) async {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
@@ -133,8 +134,7 @@ void main() {
       expect(find.byIcon(Icons.visibility_off), findsNothing);
     });
 
-    testWidgets('should toggle back to obscured on second tap',
-        (tester) async {
+    testWidgets('should toggle back to obscured on second tap', (tester) async {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
@@ -163,10 +163,7 @@ void main() {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@test.com',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'user@test.com');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
 
@@ -177,10 +174,7 @@ void main() {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'user@test.com',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'user@test.com');
       await tester.enterText(find.byType(TextFormField).last, '123');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
@@ -188,22 +182,17 @@ void main() {
       expect(find.text('Mínimo 6 caracteres'), findsOneWidget);
     });
 
-    testWidgets('should accept username without @ as valid identifier',
-        (tester) async {
+    testWidgets('should accept username without @ as valid identifier', (
+      tester,
+    ) async {
       when(() => mockAuthService.login(any(), any())).thenAnswer(
-        (_) async => {
-          'success': false,
-          'message': 'Credenciales incorrectas.',
-        },
+        (_) async => {'success': false, 'message': 'Credenciales incorrectas.'},
       );
 
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'myusername',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'myusername');
       await tester.enterText(find.byType(TextFormField).last, 'password123');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
@@ -241,22 +230,17 @@ void main() {
       expect(find.text('Email o nombre de usuario'), findsOneWidget);
     });
 
-    testWidgets('should show error icon in inline error message',
-        (tester) async {
+    testWidgets('should show error icon in inline error message', (
+      tester,
+    ) async {
       when(() => mockAuthService.login(any(), any())).thenAnswer(
-        (_) async => {
-          'success': false,
-          'message': 'Credenciales incorrectas.',
-        },
+        (_) async => {'success': false, 'message': 'Credenciales incorrectas.'},
       );
 
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'test@test.com',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'test@test.com');
       await tester.enterText(find.byType(TextFormField).last, 'wrongpass');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
@@ -264,19 +248,18 @@ void main() {
       expect(find.byIcon(Icons.error_outline), findsOneWidget);
     });
 
-    testWidgets('should show loading spinner in button during login',
-        (tester) async {
+    testWidgets('should show loading spinner in button during login', (
+      tester,
+    ) async {
       final completer = Completer<Map<String, dynamic>>();
-      when(() => mockAuthService.login(any(), any()))
-          .thenAnswer((_) => completer.future);
+      when(
+        () => mockAuthService.login(any(), any()),
+      ).thenAnswer((_) => completer.future);
 
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'test@test.com',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'test@test.com');
       await tester.enterText(find.byType(TextFormField).last, 'password123');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pump();
@@ -286,10 +269,7 @@ void main() {
       expect(find.text(AppStrings.loginButton), findsNothing);
 
       // Complete the future to avoid hanging
-      completer.complete({
-        'success': false,
-        'message': 'Error',
-      });
+      completer.complete({'success': false, 'message': 'Error'});
       await tester.pumpAndSettle();
     });
 
@@ -307,10 +287,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // First login attempt
-      await tester.enterText(
-        find.byType(TextFormField).first,
-        'test@test.com',
-      );
+      await tester.enterText(find.byType(TextFormField).first, 'test@test.com');
       await tester.enterText(find.byType(TextFormField).last, 'password123');
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
@@ -321,8 +298,9 @@ void main() {
       );
 
       // Start second attempt — error should disappear during loading
-      when(() => mockAuthService.login(any(), any()))
-          .thenAnswer((_) => completer.future);
+      when(
+        () => mockAuthService.login(any(), any()),
+      ).thenAnswer((_) => completer.future);
 
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pump();
@@ -332,10 +310,7 @@ void main() {
         findsNothing,
       );
 
-      completer.complete({
-        'success': false,
-        'message': 'Error',
-      });
+      completer.complete({'success': false, 'message': 'Error'});
       await tester.pumpAndSettle();
     });
   });

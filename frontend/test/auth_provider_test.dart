@@ -23,11 +23,7 @@ void main() {
     const password = 'password123';
 
     test('should update user and status when login is successful', () async {
-      final user = UserModel(
-        id: 1,
-        email: identifier,
-        username: 'testuser',
-      );
+      final user = UserModel(id: 1, email: identifier, username: 'testuser');
 
       when(
         () => mockAuthService.login(identifier, password),
@@ -62,10 +58,7 @@ void main() {
 
       expect(result, false);
       expect(authProvider.currentUser, null);
-      expect(
-        authProvider.error,
-        'Email/usuario o contraseña incorrectos.',
-      );
+      expect(authProvider.error, 'Email/usuario o contraseña incorrectos.');
       expect(authProvider.isLoading, false);
     });
 
@@ -73,10 +66,7 @@ void main() {
       const username = 'myuser';
 
       when(() => mockAuthService.login(username, password)).thenAnswer(
-        (_) async => {
-          'success': false,
-          'message': 'Credenciales incorrectas.',
-        },
+        (_) async => {'success': false, 'message': 'Credenciales incorrectas.'},
       );
 
       final result = await authProvider.login(username, password);
@@ -93,10 +83,7 @@ void main() {
       final result = await authProvider.login(identifier, password);
 
       expect(result, false);
-      expect(
-        authProvider.error,
-        'Sin conexión a internet. Comprueba tu red.',
-      );
+      expect(authProvider.error, 'Sin conexión a internet. Comprueba tu red.');
       expect(authProvider.isLoading, false);
     });
 
@@ -136,13 +123,9 @@ void main() {
         username: 'googleuser',
       );
 
-      when(
-        () => mockAuthService.loginWithGoogle(),
-      ).thenAnswer((_) async => {
-        'success': true,
-        'user': user,
-        'is_new_user': false,
-      });
+      when(() => mockAuthService.loginWithGoogle()).thenAnswer(
+        (_) async => {'success': true, 'user': user, 'is_new_user': false},
+      );
 
       when(
         () => mockAuthService.getCurrentUser(),
@@ -156,26 +139,28 @@ void main() {
       expect(authProvider.isLoading, false);
     });
 
-    test('should return false without error when user cancels Google sign-in',
-        () async {
-      when(
-        () => mockAuthService.loginWithGoogle(),
-      ).thenAnswer((_) async => {'success': false, 'cancelled': true});
+    test(
+      'should return false without error when user cancels Google sign-in',
+      () async {
+        when(
+          () => mockAuthService.loginWithGoogle(),
+        ).thenAnswer((_) async => {'success': false, 'cancelled': true});
 
-      final result = await authProvider.loginWithGoogle();
+        final result = await authProvider.loginWithGoogle();
 
-      expect(result, false);
-      expect(authProvider.error, null);
-      expect(authProvider.isLoading, false);
-    });
+        expect(result, false);
+        expect(authProvider.error, null);
+        expect(authProvider.isLoading, false);
+      },
+    );
 
     test('should update error when Google login fails', () async {
-      when(
-        () => mockAuthService.loginWithGoogle(),
-      ).thenAnswer((_) async => {
-        'success': false,
-        'message': 'Error al autenticar con Google. Inténtalo de nuevo.',
-      });
+      when(() => mockAuthService.loginWithGoogle()).thenAnswer(
+        (_) async => {
+          'success': false,
+          'message': 'Error al autenticar con Google. Inténtalo de nuevo.',
+        },
+      );
 
       final result = await authProvider.loginWithGoogle();
 
@@ -195,10 +180,7 @@ void main() {
       final result = await authProvider.loginWithGoogle();
 
       expect(result, false);
-      expect(
-        authProvider.error,
-        'Sin conexión a internet. Comprueba tu red.',
-      );
+      expect(authProvider.error, 'Sin conexión a internet. Comprueba tu red.');
       expect(authProvider.isLoading, false);
     });
 
@@ -300,10 +282,7 @@ void main() {
       );
 
       expect(result, false);
-      expect(
-        authProvider.error,
-        'Sin conexión a internet. Comprueba tu red.',
-      );
+      expect(authProvider.error, 'Sin conexión a internet. Comprueba tu red.');
       expect(authProvider.isLoading, false);
     });
 

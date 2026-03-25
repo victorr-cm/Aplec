@@ -11,10 +11,7 @@ class AuthService {
   AuthService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
 
-  Future<Map<String, dynamic>> login(
-    String identifier,
-    String password,
-  ) async {
+  Future<Map<String, dynamic>> login(String identifier, String password) async {
     try {
       final response = await _apiService.post('/auth/login/', {
         'email': identifier,
@@ -74,7 +71,12 @@ class AuthService {
 
   Future<Map<String, dynamic>> loginWithGoogle() async {
     try {
-      final googleSignIn = GoogleSignIn(scopes: ['email']);
+      // Web Client ID from Google Cloud Console (OAuth 2.0 > Web application)
+      const webClientId = '000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com';
+      final googleSignIn = GoogleSignIn(
+        scopes: ['email'],
+        serverClientId: webClientId,
+      );
       final account = await googleSignIn.signIn();
 
       if (account == null) {
@@ -107,10 +109,7 @@ class AuthService {
           'is_new_user': data['is_new_user'] ?? false,
         };
       } else {
-        return {
-          'success': false,
-          'message': _parseGoogleError(response),
-        };
+        return {'success': false, 'message': _parseGoogleError(response)};
       }
     } on SocketException {
       return {
@@ -250,11 +249,9 @@ class AuthService {
     final refreshToken = await _apiService.getRefreshToken();
     if (refreshToken != null) {
       try {
-        await _apiService.post(
-          '/auth/logout/',
-          {'refresh': refreshToken},
-          requiresAuth: true,
-        );
+        await _apiService.post('/auth/logout/', {
+          'refresh': refreshToken,
+        }, requiresAuth: true);
       } catch (e) {
         // Continue clearing local tokens even if server logout fails
       }
@@ -269,8 +266,7 @@ class AuthService {
     if (token == null) return null;
 
     try {
-      final response =
-          await _apiService.get('/perfil/me/', requiresAuth: true);
+      final response = await _apiService.get('/perfil/me/', requiresAuth: true);
       if (response.statusCode == 200) {
         return UserModel.fromJson(jsonDecode(response.body));
       } else if (response.statusCode == 401) {

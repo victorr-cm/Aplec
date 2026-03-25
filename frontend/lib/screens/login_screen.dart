@@ -284,9 +284,7 @@ class _LoginScreenState extends State<LoginScreen> {
       decoration: BoxDecoration(
         color: AppColors.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(8),
-        border: Border.all(
-          color: AppColors.error.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
@@ -295,10 +293,7 @@ class _LoginScreenState extends State<LoginScreen> {
           Expanded(
             child: Text(
               _errorMessage!,
-              style: GoogleFonts.outfit(
-                color: AppColors.error,
-                fontSize: 13,
-              ),
+              style: GoogleFonts.outfit(color: AppColors.error, fontSize: 13),
             ),
           ),
         ],
@@ -309,7 +304,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildLoginButton() {
     return Container(
       decoration: BoxDecoration(
-        color: _isLoading ? AppColors.primary.withValues(alpha: 0.7) : AppColors.primary,
+        color: _isLoading
+            ? AppColors.primary.withValues(alpha: 0.7)
+            : AppColors.primary,
         borderRadius: BorderRadius.circular(12),
       ),
       child: ElevatedButton(
@@ -354,10 +351,7 @@ class _LoginScreenState extends State<LoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
             'o',
-            style: GoogleFonts.outfit(
-              color: Colors.grey[500],
-              fontSize: 14,
-            ),
+            style: GoogleFonts.outfit(color: Colors.grey[500], fontSize: 14),
           ),
         ),
         Expanded(child: Divider(color: Colors.grey[300])),
@@ -371,9 +365,7 @@ class _LoginScreenState extends State<LoginScreen> {
       style: OutlinedButton.styleFrom(
         padding: const EdgeInsets.symmetric(vertical: 14),
         side: BorderSide(color: Colors.grey[300]!),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       child: _isGoogleLoading
           ? SizedBox(
