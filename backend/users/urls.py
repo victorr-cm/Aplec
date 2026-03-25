@@ -13,6 +13,7 @@ from .views import (
     ProfileView,
     RegisterView,
     UserGustosView,
+    UserLocationUpdateView,
 )
 
 auth_urlpatterns = [
@@ -50,6 +51,7 @@ perfil_urlpatterns = [
         name="delete-account",
     ),
     path("perfil/me/gustos/", UserGustosView.as_view(), name="user-gustos"),
+    path("perfil/me/location/", UserLocationUpdateView.as_view(), name="user-location-update"),
 ]
 
 urlpatterns = auth_urlpatterns + perfil_urlpatterns
