@@ -15,6 +15,7 @@ class AppStrings {
 
   // Tabs
   static const String tabInicio = 'Inicio';
+  static const String tabCrear = 'Crear';
   static const String tabDescubrir = 'Descubrir';
   static const String tabMapa = 'Mapa';
   static const String tabGamificacion = 'Album cultural';
