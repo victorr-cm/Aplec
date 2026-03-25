@@ -21,14 +21,16 @@ urlpatterns = [
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
     path("eventos/usuario/", EventoUsuarioCreateView.as_view(), name="evento-usuario-create"),
     path("eventos/mis-eventos/", MisEventosListView.as_view(), name="mis-eventos-list"),
-    path("eventos/solicitar/", SolicitudAccesoCreateView.as_view(), name="solicitar-acceso"),
     path(
-        "eventos/solicitudes/recibidas/",
+        "eventos/<int:id>/solicitar/", SolicitudAccesoCreateView.as_view(), name="solicitar-acceso"
+    ),
+    path(
+        "eventos/<int:id>/solicitudes/recibidas/",
         SolicitudesRecibidasListView.as_view(),
         name="solicitudes-recibidas",
     ),
     path(
-        "eventos/solicitudes/<int:id>/responder/",
+        "eventos/<int:id>/solicitudes/<int:solicitud_id>/responder/",
         SolicitudAccesoUpdateView.as_view(),
         name="responder-solicitud",
     ),

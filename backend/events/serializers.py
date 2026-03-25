@@ -172,11 +172,20 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = SolicitudAcceso
         fields = ["id", "evento_usuario", "solicitante", "estado", "created_at", "responded_at"]
-        read_only_fields = ["solicitante", "estado", "created_at", "responded_at"]
+        read_only_fields = [
+            "evento_usuario",
+            "solicitante",
+            "estado",
+            "created_at",
+            "responded_at",
+        ]
 
     def validate(self, data):
         solicitante = self.context["request"].user
-        evento_usuario = data["evento_usuario"]
+        evento_usuario = self.context["evento_usuario"]
+
+        if evento_usuario.visibilidad != "privado":
+            raise serializers.ValidationError("El evento no es privado.")
 
         if evento_usuario.creador == solicitante:
             raise serializers.ValidationError(
@@ -202,6 +211,17 @@ class SolicitudAccesoSerializer(serializers.ModelSerializer):
                 )
 
         return data
+
+
+class ResponderSolicitudPrivadaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = SolicitudAcceso
+        fields = ["estado"]
+
+    def validate_estado(self, value):
+        if value not in ["aceptada", "rechazada"]:
+            raise serializers.ValidationError("El estado debe ser 'aceptada' o 'rechazada'.")
+        return value
 
 
 class EventoPrivadoCreateSerializer(serializers.Serializer):

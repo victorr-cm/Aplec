@@ -7,7 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class ApiService {
   // Use 10.0.2.2 for Android Emulator, localhost for iOS/Web
   static final String baseUrl = Platform.isAndroid
-      ? 'http://10.0.2.2:8001/api'
+      ? 'http://localhost:8001/api'
       : 'http://localhost:8001/api';
 
   final _storage = const FlutterSecureStorage();

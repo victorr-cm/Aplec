@@ -1,8 +1,10 @@
 from django_filters.rest_framework import DjangoFilterBackend
 
+from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
 from rest_framework import filters, generics, status
+from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
@@ -16,6 +18,7 @@ from .serializers import (
     EventoMapaSerializer,
     EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
+    ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
 
@@ -146,43 +149,60 @@ class MisEventosListView(generics.ListAPIView):
 
 
 class SolicitudAccesoCreateView(generics.CreateAPIView):
-    """
-    POST /api/eventos/solicitar/
-    Crea una solicitud de acceso para un evento de usuario.
-    El solicitante se asigna automáticamente.
-    """
-
-    queryset = SolicitudAcceso.objects.all()
     serializer_class = SolicitudAccesoSerializer
     permission_classes = [IsAuthenticated]
 
-    def perform_create(self, serializer):
-        serializer.save(solicitante=self.request.user)
+    def create(self, request, *args, **kwargs):
+        # Tomar el ID desde la URL
+        evento_id = self.kwargs.get("id")
+        evento_usuario = get_object_or_404(EventoUsuario, id=evento_id)
+
+        # Le pasamos el evento_usuario al serializador por el "context"
+        serializer = self.get_serializer(
+            data=request.data, context={"request": request, "evento_usuario": evento_usuario}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        # Guardamos forzando los datos
+        self.perform_create(serializer, evento_usuario)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+    def perform_create(self, serializer, evento_usuario):
+
+        # Asignamos el evento y el solicitante a la hora de guardar
+        serializer.save(solicitante=self.request.user, evento_usuario=evento_usuario)
 
 
 class SolicitudesRecibidasListView(generics.ListAPIView):
     """
-    GET /api/eventos/solicitudes/recibidas/
-    Lista las solicitudes que han llegado a los eventos creados por el usuario actual.
+    Lista las solicitudes pendientes de un evento en particular,
+    solo si eres el dueño de ese evento.
     """
 
     serializer_class = SolicitudAccesoSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return SolicitudAcceso.objects.filter(evento_usuario__creador=self.request.user)
+        evento_id = self.kwargs.get("id")
+        evento_usuario = get_object_or_404(EventoUsuario, id=evento_id)
+
+        if evento_usuario.creador != self.request.user:
+            raise PermissionDenied("No tienes permiso para ver solicitudes de este evento.")
+
+        return SolicitudAcceso.objects.filter(evento_usuario=evento_usuario, estado="pendiente")
 
 
 class SolicitudAccesoUpdateView(generics.UpdateAPIView):
     """
-    PATCH /api/eventos/solicitudes/{id}/responder/
     Permite al dueño del evento aceptar o rechazar una solicitud pendiente.
     """
 
     queryset = SolicitudAcceso.objects.select_related("evento_usuario")
-    serializer_class = SolicitudAccesoSerializer
+    serializer_class = ResponderSolicitudPrivadaSerializer
     permission_classes = [IsAuthenticated, IsEventOwner]
     lookup_field = "id"
+    lookup_url_kwarg = "solicitud_id"
 
     def update(self, request, *args, **kwargs):
         solicitud = self.get_object()
@@ -204,6 +224,11 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
         solicitud.responded_at = timezone.now()
         solicitud.save()
 
+        return Response(
+            SolicitudAccesoSerializer(
+                solicitud, context={"request": request, "evento_usuario": solicitud.evento_usuario}
+            ).data
+        )
         return Response(self.get_serializer(solicitud).data)
 
 

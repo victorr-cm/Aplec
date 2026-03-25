@@ -28,6 +28,7 @@ class _MapScreenState extends State<MapScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _currentStyle = 'Minimal (Light)';
   Timer? _debounce;
+  Timer? _debounceTimer;
 
   // Filter state
   String? _selectedLocation;
@@ -41,6 +42,46 @@ class _MapScreenState extends State<MapScreen> {
 
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
+
+  @override
+  void dispose() {
+    _debounceTimer?.cancel();
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _updateEventsInView();
+    });
+  }
+
+  void _updateEventsInView() {
+    if (!mounted) return;
+
+    final bounds = _mapController.camera.visibleBounds;
+    print(
+      "LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}",
+    );
+
+    context.read<EventProvider>().loadMapEvents(
+      latMin: bounds.south,
+      latMax: bounds.north,
+      lonMin: bounds.west,
+      lonMax: bounds.east,
+    );
+  }
+
+  void _onPositionChanged(MapCamera camera, bool hasGesture) {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(
+      const Duration(milliseconds: 500),
+      _updateEventsInView,
+    );
+  }
 
   static const Map<String, IconData> _categoryKeywords = {
     'música': Icons.music_note,
@@ -75,13 +116,6 @@ class _MapScreenState extends State<MapScreen> {
         'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
     'Standard (OSM)': 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
   };
-
-  @override
-  void dispose() {
-    _debounce?.cancel();
-    _searchController.dispose();
-    super.dispose();
-  }
 
   void _openFilterDrawer() {
     showModalBottomSheet(
@@ -175,10 +209,7 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     return Consumer<EventProvider>(
       builder: (context, eventProvider, child) {
-        final events = [
-          ...eventProvider.eventsToday,
-          ...eventProvider.eventsWeekly,
-        ];
+        final events = eventProvider.mapEvents;
 
         final markers = events
             .where((e) => e.latitude != null && e.longitude != null)
@@ -220,11 +251,12 @@ class _MapScreenState extends State<MapScreen> {
               // Map layer
               FlutterMap(
                 mapController: _mapController,
-                options: const MapOptions(
+                options: MapOptions(
                   initialCenter: _center,
                   initialZoom: 13.0,
                   minZoom: 3.0,
                   maxZoom: 18.0,
+                  onPositionChanged: _onPositionChanged,
                 ),
                 children: [
                   TileLayer(

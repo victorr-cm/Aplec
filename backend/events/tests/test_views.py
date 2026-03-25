@@ -312,15 +312,19 @@ class MisEventosListViewTest(_EventsSetupMixin, APITestCase):
 
 class SolicitudAccesoCreateViewTest(_EventsSetupMixin, APITestCase):
 
+    def setUp(self):
+        super().setUp()
+        # Forzamos que este evento de usuario del mixin sea privado
+        self.ev_usuario.visibilidad = "privado"
+        self.ev_usuario.save()
+
     def test_solicitar_anonimo_falla(self):
-        data = {"evento_usuario": self.ev_usuario.id}
-        response = self.client.post("/api/eventos/solicitar/", data)
+        response = self.client.post(f"/api/eventos/{self.ev_usuario.id}/solicitar/", {})
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_solicitar_acceso_ok(self):
         self.client.force_authenticate(user=self.other_user)
-        data = {"evento_usuario": self.ev_usuario.id}
-        response = self.client.post("/api/eventos/solicitar/", data)
+        response = self.client.post(f"/api/eventos/{self.ev_usuario.id}/solicitar/", {})
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertEqual(response.data["solicitante"], self.other_user.id)
         self.assertEqual(response.data["estado"], "pendiente")
@@ -331,14 +335,12 @@ class SolicitudAccesoCreateViewTest(_EventsSetupMixin, APITestCase):
             solicitante=self.other_user,
         )
         self.client.force_authenticate(user=self.other_user)
-        data = {"evento_usuario": self.ev_usuario.id}
-        response = self.client.post("/api/eventos/solicitar/", data)
+        response = self.client.post(f"/api/eventos/{self.ev_usuario.id}/solicitar/", {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_solicitar_propio_evento_falla(self):
         self.client.force_authenticate(user=self.user)
-        data = {"evento_usuario": self.ev_usuario.id}
-        response = self.client.post("/api/eventos/solicitar/", data)
+        response = self.client.post(f"/api/eventos/{self.ev_usuario.id}/solicitar/", {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_solicitar_evento_lleno_falla(self):
@@ -354,29 +356,29 @@ class SolicitudAccesoCreateViewTest(_EventsSetupMixin, APITestCase):
             password="password123",
         )
         self.client.force_authenticate(user=third_user)
-        data = {"evento_usuario": self.ev_usuario.id}
-        response = self.client.post("/api/eventos/solicitar/", data)
+        response = self.client.post(f"/api/eventos/{self.ev_usuario.id}/solicitar/", {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
 
 class SolicitudesRecibidasListViewTest(_EventsSetupMixin, APITestCase):
-
     def test_anonimo_falla(self):
-        response = self.client.get("/api/eventos/solicitudes/recibidas/")
+        response = self.client.get(f"/api/eventos/{self.ev_usuario.id}/solicitudes/recibidas/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_solo_mostradas_al_dueno(self):
         SolicitudAcceso.objects.create(
             evento_usuario=self.ev_usuario,
             solicitante=self.other_user,
+            estado="pendiente",
         )
         self.client.force_authenticate(user=self.user)
-        response = self.client.get("/api/eventos/solicitudes/recibidas/")
+        response = self.client.get(f"/api/eventos/{self.ev_usuario.id}/solicitudes/recibidas/")
         self.assertEqual(len(response.data["results"]), 1)
-
+        # Si otro lo intenta (el solicitante por ejemplo), falla o le devuelve vacío según permisos
         self.client.force_authenticate(user=self.other_user)
-        response = self.client.get("/api/eventos/solicitudes/recibidas/")
-        self.assertEqual(len(response.data["results"]), 0)
+        response = self.client.get(f"/api/eventos/{self.ev_usuario.id}/solicitudes/recibidas/")
+        # La vista ahora tira PermissonDenied, si da error 403 está bien
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
 
 class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
@@ -387,7 +389,7 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
             solicitante=self.other_user,
         )
         self.client.force_authenticate(user=self.user)
-        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {"estado": "aceptada"})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["estado"], "aceptada")
@@ -403,7 +405,7 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
             password="123",
         )
         self.client.force_authenticate(user=hacker)
-        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {"estado": "aceptada"})
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -414,17 +416,18 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
             estado="aceptada",
         )
         self.client.force_authenticate(user=self.user)
-        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {"estado": "rechazada"})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_responder_estado_invalido_falla(self):
+
         solicitud = SolicitudAcceso.objects.create(
             evento_usuario=self.ev_usuario,
             solicitante=self.other_user,
         )
         self.client.force_authenticate(user=self.user)
-        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {"estado": "inventado"})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -434,7 +437,7 @@ class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
             solicitante=self.other_user,
         )
         self.client.force_authenticate(user=self.user)
-        url = f"/api/eventos/solicitudes/{solicitud.id}/responder/"
+        url = f"/api/eventos/{self.ev_usuario.id}/solicitudes/{solicitud.id}/responder/"
         response = self.client.patch(url, {})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
