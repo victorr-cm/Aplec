@@ -72,7 +72,8 @@ class AuthService {
   Future<Map<String, dynamic>> loginWithGoogle() async {
     try {
       // Web Client ID from Google Cloud Console (OAuth 2.0 > Web application)
-      const webClientId = '000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com';
+      const webClientId =
+          '000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com';
       final googleSignIn = GoogleSignIn(
         scopes: ['email'],
         serverClientId: webClientId,
