@@ -5,7 +5,6 @@ import 'package:http/http.dart' as http;
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
 
-
 class MockApiService extends Mock implements ApiService {}
 
 void main() {
@@ -42,8 +41,6 @@ void main() {
     });
 
     test('getFilteredEvents should handle paginated response', () async {
-
-
       when(
         () =>
             mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
