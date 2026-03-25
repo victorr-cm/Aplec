@@ -69,9 +69,9 @@ class Evento(models.Model):
     subtitulo = models.CharField(max_length=500, blank=True, null=True)
     descripcion = models.TextField(blank=True, null=True)
     precio_entrada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
-    url_web = models.URLField(max_length=500, blank=True, null=True)  # web oficial del evento
+    url_web = models.URLField(max_length=2000, blank=True, null=True)  # web oficial del evento
     url_entrades = models.URLField(
-        max_length=500, blank=True, null=True
+        max_length=2000, blank=True, null=True
     )  # URL de compra de entradas
     nom_boto_entrades = models.CharField(
         max_length=255, blank=True, null=True
@@ -86,12 +86,12 @@ class Evento(models.Model):
     fecha_inicio = models.DateField(null=True, blank=True)
     fecha_fin = models.DateField(null=True, blank=True)
     fecha_fin_aproximada = models.BooleanField(default=False)
-    url_activitat = models.URLField(max_length=500, blank=True, null=True)
-    imagen_url = models.URLField(max_length=1000, blank=True, null=True)
+    url_activitat = models.URLField(max_length=2000, blank=True, null=True)
+    imagen_url = models.URLField(max_length=2000, blank=True, null=True)
     imagen_app_url = models.URLField(
-        max_length=1000, blank=True, null=True
+        max_length=2000, blank=True, null=True
     )  # imagen optimizada para móvil
-    video_url = models.URLField(max_length=500, blank=True, null=True)
+    video_url = models.URLField(max_length=2000, blank=True, null=True)
     es_destacada = models.BooleanField(
         default=False
     )  # eventos marcados como destacados para mostrar eninicio si queremos tener una
@@ -111,7 +111,7 @@ class Evento(models.Model):
 class EventoDataset(models.Model):
     evento = models.OneToOneField(Evento, on_delete=models.CASCADE, related_name="dataset")
     external_id = models.CharField(max_length=100, unique=True)
-    url_original = models.URLField(max_length=500, blank=True, null=True)
+    url_original = models.URLField(max_length=2000, blank=True, null=True)
     raw_data = models.JSONField(blank=True, null=True)
     importado_at = models.DateTimeField(auto_now_add=True)
 

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../utils/constants.dart';
@@ -85,24 +86,29 @@ class _MapScreenState extends State<MapScreen> {
 
   static const Map<String, IconData> _categoryKeywords = {
     'música': Icons.music_note,
-    'musica': Icons.music_note,
-    'concert': Icons.music_note,
     'teatre': Icons.theater_comedy,
-    'teatro': Icons.theater_comedy,
-    'espectacle': Icons.theater_comedy,
-    'divulgacio': Icons.lightbulb,
-    'divulgació': Icons.lightbulb,
-    'tradicional': Icons.festival,
+    'dansa': Icons.directions_run_rounded,
+    'cinema': Icons.movie_rounded,
+    'exposicions': Icons.panorama_rounded,
+    'museus': Icons.account_balance_rounded,
+    'literatura': Icons.menu_book_rounded,
+    'tradicions': Icons.festival_rounded,
+    'infantil': Icons.child_care_rounded,
+    'gastronomia': Icons.restaurant_rounded,
+    'esports': Icons.sports_soccer_rounded,
+    'natura': Icons.park_rounded,
+    'altres': Icons.location_on_rounded,
   };
 
   IconData _getIconForCategory(String category) {
+    if (category.isEmpty) return Icons.location_on_rounded;
     final lowerCat = category.toLowerCase();
     for (final entry in _categoryKeywords.entries) {
       if (lowerCat.contains(entry.key)) {
         return entry.value;
       }
     }
-    return Icons.location_on;
+    return Icons.location_on_rounded;
   }
 
   final Map<String, String> _mapStyles = {
@@ -263,7 +269,42 @@ class _MapScreenState extends State<MapScreen> {
                     urlTemplate: _mapStyles[_currentStyle]!,
                     userAgentPackageName: 'com.aplec.app',
                   ),
-                  MarkerLayer(markers: markers),
+                  MarkerClusterLayerWidget(
+                    options: MarkerClusterLayerOptions(
+                      maxClusterRadius: 45,
+                      size: const Size(40, 40),
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.all(50),
+                      maxZoom: 15,
+                      markers: markers,
+                      builder: (context, groupedMarkers) {
+                        return Container(
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white, width: 3),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Center(
+                            child: Text(
+                              groupedMarkers.length.toString(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
 
