@@ -76,7 +76,7 @@ class Evento(models.Model):
     nom_boto_entrades = models.CharField(
         max_length=255, blank=True, null=True
     )  # texto del botón de compra (anticpades, abonament... lo pone en el dataset si lo queremos)
-    horario = models.CharField(max_length=500, blank=True, null=True)
+    horario = models.TextField(blank=True, null=True)
     es_gratuito = models.BooleanField(default=False)
     es_permanente = models.BooleanField(default=False)
     ocultar_fechas = models.BooleanField(
