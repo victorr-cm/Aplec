@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
 import '../services/api_service_filtros.dart';
 import '../utils/constants.dart';
 
@@ -12,13 +13,17 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  final AuthService _authService = AuthService();
   List<Map<String, dynamic>> _categories = [];
+  Set<int> _selectedCategoryIds = {};
   bool _isLoadingCategories = false;
+  bool _isLoadingGustos = false;
 
   @override
   void initState() {
     super.initState();
     _loadCategories();
+    _loadUserGustos();
   }
 
   Future<void> _loadCategories() async {
@@ -28,6 +33,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       setState(() {
         _categories = cats;
         _isLoadingCategories = false;
+      });
+    }
+  }
+
+  Future<void> _loadUserGustos() async {
+    setState(() => _isLoadingGustos = true);
+    final gustos = await _authService.getUserGustos();
+    if (mounted) {
+      setState(() {
+        _selectedCategoryIds = gustos.toSet();
+        _isLoadingGustos = false;
       });
     }
   }
@@ -396,7 +412,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final usernameController = TextEditingController(
       text: user?.username ?? '',
     );
-    Set<int> selectedCategoryIds = {};
+    Set<int> selectedCategoryIds = Set<int>.from(_selectedCategoryIds);
+    bool isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -484,7 +501,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   const SizedBox(height: 12),
                   // Category chips
-                  if (_isLoadingCategories)
+                  if (_isLoadingCategories || _isLoadingGustos)
                     const Center(
                       child: Padding(
                         padding: EdgeInsets.all(16),
@@ -554,24 +571,63 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
-                      onPressed: () {
-                        Navigator.pop(builderContext);
-                        ScaffoldMessenger.of(context).clearSnackBars();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text(
-                              'Perfil actualizado',
-                              style: TextStyle(fontFamily: 'Outfit'),
-                            ),
-                            behavior: SnackBarBehavior.floating,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            backgroundColor: AppColors.success,
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              final navigator = Navigator.of(builderContext);
+                              final messenger = ScaffoldMessenger.of(context);
+                              setSheetState(() => isSaving = true);
+                              final result = await _authService
+                                  .updateUserGustos(
+                                    selectedCategoryIds.toList(),
+                                  );
+
+                              if (!mounted) return;
+
+                              if (result['success'] == true) {
+                                setState(() {
+                                  _selectedCategoryIds = Set<int>.from(
+                                    selectedCategoryIds,
+                                  );
+                                });
+                                navigator.pop();
+                                messenger.clearSnackBars();
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Gustos actualizados',
+                                      style: TextStyle(fontFamily: 'Outfit'),
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    backgroundColor: AppColors.success,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              } else {
+                                setSheetState(() => isSaving = false);
+                                messenger.clearSnackBars();
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      result['message']?.toString() ??
+                                          'No se pudieron guardar los gustos.',
+                                      style: const TextStyle(
+                                        fontFamily: 'Outfit',
+                                      ),
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    backgroundColor: Colors.red,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
@@ -581,14 +637,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ),
                         elevation: 0,
                       ),
-                      child: const Text(
-                        'Guardar cambios',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          fontFamily: 'Outfit',
-                        ),
-                      ),
+                      child: isSaving
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Guardar cambios',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Outfit',
+                              ),
+                            ),
                     ),
                   ),
                 ],

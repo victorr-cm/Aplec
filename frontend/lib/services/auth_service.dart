@@ -279,4 +279,86 @@ class AuthService {
     }
     return null;
   }
+
+  Future<List<int>> getUserGustos() async {
+    final token = await _apiService.getToken();
+    if (token == null) return [];
+
+    try {
+      final response = await _apiService.get(
+        '/perfil/me/gustos/',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200) {
+        final List<dynamic> data = jsonDecode(response.body);
+        return data
+            .whereType<Map<String, dynamic>>()
+            .map((item) => item['id'])
+            .whereType<int>()
+            .toList();
+      }
+    } catch (_) {
+      return [];
+    }
+
+    return [];
+  }
+
+  Future<Map<String, dynamic>> updateUserGustos(List<int> categoryIds) async {
+    try {
+      final response = await _apiService.put('/perfil/me/gustos/', {
+        'categoria': categoryIds,
+      }, requiresAuth: true);
+
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          response.body,
+          fallback: 'No se pudieron guardar los gustos.',
+        ),
+      };
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado al guardar gustos.',
+      };
+    }
+  }
+
+  String _extractErrorMessage(String body, {required String fallback}) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        if (decoded['detail'] is String) return decoded['detail'] as String;
+        if (decoded['error'] is String) return decoded['error'] as String;
+
+        for (final value in decoded.values) {
+          if (value is List && value.isNotEmpty) {
+            return value.first.toString();
+          }
+          if (value is String && value.isNotEmpty) {
+            return value;
+          }
+        }
+      }
+    } catch (_) {
+      return fallback;
+    }
+
+    return fallback;
+  }
 }
