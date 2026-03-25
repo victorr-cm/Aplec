@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
-import 'create_private_event_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
@@ -15,19 +14,38 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
+  late final PageController _pageController;
+
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(initialPage: _selectedIndex);
+  }
+
+  @override
+  void dispose() {
+    _pageController.dispose();
+    super.dispose();
+  }
 
   final List<Widget> _screens = [
     const HomeScreen(),
-    const CreatePrivateEventScreen(),
     const SearchScreen(),
     const MapScreen(),
+    const Center(child: Text(AppStrings.tabGamificacion)),
     const ProfileScreen(),
   ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      body: PageView(
+        controller: _pageController,
+        onPageChanged: (index) {
+          setState(() => _selectedIndex = index);
+        },
+        children: _screens,
+      ),
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           boxShadow: [
@@ -40,7 +58,14 @@ class _MainScreenState extends State<MainScreen> {
         ),
         child: BottomNavigationBar(
           currentIndex: _selectedIndex,
-          onTap: (index) => setState(() => _selectedIndex = index),
+          onTap: (index) {
+            setState(() => _selectedIndex = index);
+            _pageController.animateToPage(
+              index,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeInOut,
+            );
+          },
           type: BottomNavigationBarType.fixed,
           selectedItemColor: AppColors.primary,
           unselectedItemColor: Colors.grey[400],
@@ -57,11 +82,6 @@ class _MainScreenState extends State<MainScreen> {
               label: AppStrings.tabInicio,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.add_circle_outline),
-              activeIcon: Icon(Icons.add_circle),
-              label: AppStrings.tabCrear,
-            ),
-            BottomNavigationBarItem(
               icon: Icon(Icons.explore_outlined),
               activeIcon: Icon(Icons.explore),
               label: AppStrings.tabDescubrir,
@@ -70,6 +90,11 @@ class _MainScreenState extends State<MainScreen> {
               icon: Icon(Icons.map_outlined),
               activeIcon: Icon(Icons.map),
               label: AppStrings.tabMapa,
+            ),
+            BottomNavigationBarItem(
+              icon: Icon(Icons.photo_album_outlined),
+              activeIcon: Icon(Icons.photo_album),
+              label: AppStrings.tabGamificacion,
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),
