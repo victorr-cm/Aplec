@@ -239,7 +239,10 @@ class _MapScreenState extends State<MapScreen> {
                           context,
                           MaterialPageRoute(
                             builder: (context) =>
-                                EventDetailScreen(event: fullEvent),
+                                EventDetailScreen(
+                                  event: fullEvent,
+                                  isPrivate: fullEvent.isPrivate,
+                                ),
                           ),
                         );
                       } else {

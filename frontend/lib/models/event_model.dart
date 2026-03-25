@@ -8,6 +8,7 @@ class EventModel extends Equatable {
   final String location;
   final String category;
   final double price;
+  final bool isPrivate;
   final double? latitude;
   final double? longitude;
 
@@ -19,6 +20,7 @@ class EventModel extends Equatable {
     required this.location,
     required this.category,
     this.price = 0.0,
+    this.isPrivate = false,
     this.latitude,
     this.longitude,
   });
@@ -42,6 +44,7 @@ class EventModel extends Equatable {
             (json['price'] ?? json['precio'] ?? 0.0).toString(),
           ) ??
           0.0,
+      isPrivate: json['es_privado'] == true,
       latitude: double.tryParse(
         (json['latitude'] ??
                 json['lat'] ??
@@ -82,6 +85,7 @@ class EventModel extends Equatable {
     location,
     category,
     price,
+        isPrivate,
     latitude,
     longitude,
   ];

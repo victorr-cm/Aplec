@@ -67,6 +67,7 @@ class EventoListSerializer(serializers.ModelSerializer):
     """
 
     tipo = serializers.CharField(source="modalidad", read_only=True)
+    es_privado = serializers.SerializerMethodField()
     ubicacion = UbicacionSerializer(read_only=True)
     categorias = CategoriaSerializer(many=True, read_only=True)
     precio = serializers.DecimalField(
@@ -81,6 +82,7 @@ class EventoListSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "tipo",
+            "es_privado",
             "titulo",
             "ubicacion",
             "categorias",
@@ -102,6 +104,10 @@ class EventoListSerializer(serializers.ModelSerializer):
             "imagen_url",
         ]
 
+    def get_es_privado(self, obj):
+        evento_usuario = getattr(obj, "evento_usuario", None)
+        return bool(evento_usuario and evento_usuario.visibilidad == "privado")
+
 
 class EventoDetailSerializer(serializers.ModelSerializer):
     """
@@ -111,6 +117,7 @@ class EventoDetailSerializer(serializers.ModelSerializer):
     """
 
     tipo = serializers.CharField(source="modalidad", read_only=True)
+    es_privado = serializers.SerializerMethodField()
     ubicacion = UbicacionSerializer(read_only=True)
     categorias = CategoriaSerializer(many=True, read_only=True)
     precio = serializers.DecimalField(
@@ -126,6 +133,7 @@ class EventoDetailSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "tipo",
+            "es_privado",
             "titulo",
             "subtitulo",
             "descripcion",
@@ -157,6 +165,10 @@ class EventoDetailSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         ]
+
+    def get_es_privado(self, obj):
+        evento_usuario = getattr(obj, "evento_usuario", None)
+        return bool(evento_usuario and evento_usuario.visibilidad == "privado")
 
 
 class EventoMapaSerializer(serializers.ModelSerializer):
