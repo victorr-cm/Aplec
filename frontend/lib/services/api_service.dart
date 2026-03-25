@@ -3,14 +3,18 @@ import 'dart:async';
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 class ApiService {
-  // Default: 10.0.2.2 (emulador Android) / localhost (iOS simulator)
-  // Para dispositivo físico: flutter run --dart-define=API_URL=http://TU_IP:8001/api
-  static const String baseUrl = String.fromEnvironment(
-    'API_URL',
-    defaultValue: 'http://10.0.2.2:8001/api',
-  );
+  // Se configura vía frontend/.env -> API_BASE_URL
+  // Ejemplos:
+  // - Emulador Android: http://10.0.2.2:8001/api
+  // - Emulador + adb reverse: http://127.0.0.1:8001/api
+  // - Móvil físico (misma WiFi): http://<IP_DE_TU_MAC/PC>:8001/api
+  static String get baseUrl =>
+      dotenv.env['API_BASE_URL']?.trim().isNotEmpty == true
+      ? dotenv.env['API_BASE_URL']!.trim()
+      : 'http://10.0.2.2:8001/api';
 
   final _storage = const FlutterSecureStorage();
 
