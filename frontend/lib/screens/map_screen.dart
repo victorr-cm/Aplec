@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
@@ -64,9 +65,11 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
 
     final bounds = _mapController.camera.visibleBounds;
-    print(
-      "LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}",
-    );
+    if (kDebugMode) {
+      debugPrint(
+        'LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}',
+      );
+    }
 
     context.read<EventProvider>().loadMapEvents(
       latMin: bounds.south,
