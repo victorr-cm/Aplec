@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
@@ -25,12 +27,12 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
-  Future<bool> login(String email, String password) async {
+  Future<bool> login(String identifier, String password) async {
     _setLoading(true);
     _setError(null);
 
     try {
-      final result = await _authService.login(email, password);
+      final result = await _authService.login(identifier, password);
       if (result['success']) {
         _currentUser = await _authService.getCurrentUser();
         notifyListeners();
@@ -39,8 +41,48 @@ class AuthProvider extends ChangeNotifier {
         _setError(result['message']);
         return false;
       }
+    } on SocketException {
+      _setError('Sin conexión a internet. Comprueba tu red.');
+      return false;
+    } on TimeoutException {
+      _setError('El servidor no responde. Inténtalo más tarde.');
+      return false;
     } catch (e) {
       _setError('Error de conexión con el servidor.');
+      return false;
+    } finally {
+      _setLoading(false);
+    }
+  }
+
+  Future<bool> loginWithGoogle() async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _authService.loginWithGoogle();
+
+      if (result['cancelled'] == true) {
+        _setLoading(false);
+        return false;
+      }
+
+      if (result['success']) {
+        _currentUser = await _authService.getCurrentUser();
+        notifyListeners();
+        return true;
+      } else {
+        _setError(result['message']);
+        return false;
+      }
+    } on SocketException {
+      _setError('Sin conexión a internet. Comprueba tu red.');
+      return false;
+    } on TimeoutException {
+      _setError('El servidor no responde. Inténtalo más tarde.');
+      return false;
+    } catch (e) {
+      _setError('Error al iniciar sesión con Google.');
       return false;
     } finally {
       _setLoading(false);
@@ -71,6 +113,12 @@ class AuthProvider extends ChangeNotifier {
         _setError(result['message']);
         return false;
       }
+    } on SocketException {
+      _setError('Sin conexión a internet. Comprueba tu red.');
+      return false;
+    } on TimeoutException {
+      _setError('El servidor no responde. Inténtalo más tarde.');
+      return false;
     } catch (e) {
       _setError('Error de conexión con el servidor.');
       return false;
