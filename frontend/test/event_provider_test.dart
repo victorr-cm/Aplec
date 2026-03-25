@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -12,6 +13,9 @@ class MockApiService extends Mock implements ApiService {}
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
 
 void main() {
+  setUpAll(() {
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+  });
   late EventProvider eventProvider;
   late MockApiService mockApiService;
   late MockApiServiceFiltros mockFiltrosService;
@@ -150,6 +154,42 @@ void main() {
         expect(eventProvider.error, contains('API error'));
         expect(eventProvider.isLoading, false);
       });
+    });
+
+    test('getEventById should return EventModel on success', () async {
+      final responseBody = jsonEncode({
+        'id': 1,
+        'titulo': 'Test Event Details',
+        'lat': 40.0,
+        'lon': 2.0,
+      });
+
+      when(
+        () => mockApiService.get(
+          '/eventos/1/',
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenAnswer((_) async => http.Response(responseBody, 200));
+
+      final event = await eventProvider.getEventById('1');
+
+      expect(event, isNotNull);
+      expect(event!.id, '1');
+      expect(event.title, 'Test Event Details');
+      expect(event.latitude, 40.0);
+    });
+
+    test('getEventById should return null on failure', () async {
+      when(
+        () => mockApiService.get(
+          '/eventos/999/',
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenAnswer((_) async => http.Response('Not Found', 404));
+
+      final event = await eventProvider.getEventById('999');
+
+      expect(event, isNull);
     });
   });
 }

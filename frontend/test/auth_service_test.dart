@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -11,6 +12,9 @@ import 'package:aplec/models/user_model.dart';
 class MockApiService extends Mock implements ApiService {}
 
 void main() {
+  setUpAll(() {
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+  });
   late AuthService authService;
   late MockApiService mockApiService;
 

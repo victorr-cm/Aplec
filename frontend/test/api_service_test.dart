@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -11,6 +12,7 @@ void main() {
   late MockHttpClient mockHttpClient;
 
   setUpAll(() {
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
     registerFallbackValue(Uri.parse('http://localhost'));
   });
 

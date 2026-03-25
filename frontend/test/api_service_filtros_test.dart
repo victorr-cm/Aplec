@@ -1,3 +1,4 @@
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:http/http.dart' as http;
@@ -8,6 +9,9 @@ import 'package:aplec/services/api_service_filtros.dart';
 class MockApiService extends Mock implements ApiService {}
 
 void main() {
+  setUpAll(() {
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+  });
   late ApiServiceFiltros filtrosService;
   late MockApiService mockApiService;
 
