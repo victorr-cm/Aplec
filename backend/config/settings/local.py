@@ -7,7 +7,7 @@ DEBUG = True
 
 SECRET_KEY = env("SECRET_KEY", "django-insecure-dev-key-change-in-production-aplec-2026")
 
-ALLOWED_HOSTS = ["localhost", "127.0.0.1", "0.0.0.0", "10.0.2.2"]
+ALLOWED_HOSTS = ["*"]
 
 # Database — PostgreSQL local (Docker)
 DATABASES = {
