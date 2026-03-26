@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/auth_service.dart';
 import 'my_events_screen.dart';
 import '../utils/constants.dart';
 
@@ -373,11 +374,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── EDIT PROFILE SHEET ──────────────────────────────
 
+  String? _validateUsername(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return 'El nombre de usuario no puede estar vacío.';
+    if (trimmed.length < 3) return 'Mínimo 3 caracteres.';
+    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(trimmed)) {
+      return 'Solo letras, números y guión bajo (_).';
+    }
+    return null;
+  }
+
   void _showEditProfileSheet(BuildContext context) {
-    final user = context.read<AuthProvider>().currentUser;
+    final authProvider = context.read<AuthProvider>();
+    final user = authProvider.currentUser;
     final usernameController = TextEditingController(
       text: user?.username ?? '',
     );
+    final authService = AuthService();
 
     showModalBottomSheet(
       context: context,
@@ -387,91 +400,191 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
-        return Padding(
-          padding: EdgeInsets.only(
-            left: 24,
-            right: 24,
-            top: 16,
-            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
+        bool isSaving = false;
+        String? errorText;
+
+        return StatefulBuilder(
+          builder: (builderContext, setSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                left: 24,
+                right: 24,
+                top: 16,
+                bottom: MediaQuery.of(builderContext).viewInsets.bottom + 24,
               ),
-              const SizedBox(height: 20),
-              const Text(
-                'Editar perfil',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  fontFamily: 'Outfit',
-                  color: Colors.black87,
-                ),
-              ),
-              const SizedBox(height: 20),
-              TextFormField(
-                controller: usernameController,
-                decoration: InputDecoration(
-                  labelText: 'Nombre de usuario',
-                  labelStyle: const TextStyle(fontFamily: 'Outfit'),
-                  prefixIcon: const Icon(Icons.person_outline),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
-                      width: 2,
-                    ),
-                  ),
-                ),
-                style: const TextStyle(fontFamily: 'Outfit'),
-              ),
-              const SizedBox(height: 28),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: () {
-                    Navigator.of(sheetContext).pop();
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Cambios de perfil guardados.'),
-                        behavior: SnackBarBehavior.floating,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
                       ),
-                    );
-                  },
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
                     ),
-                    elevation: 0,
                   ),
-                  child: const Text(
-                    'Guardar cambios',
+                  const SizedBox(height: 20),
+                  const Text(
+                    'Editar perfil',
                     style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                       fontFamily: 'Outfit',
+                      color: Colors.black87,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 20),
+                  TextFormField(
+                    controller: usernameController,
+                    decoration: InputDecoration(
+                      labelText: 'Nombre de usuario',
+                      labelStyle: const TextStyle(fontFamily: 'Outfit'),
+                      prefixIcon: const Icon(Icons.person_outline),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      focusedBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
+                      ),
+                      errorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Colors.red,
+                          width: 2,
+                        ),
+                      ),
+                      focusedErrorBorder: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                        borderSide: const BorderSide(
+                          color: Colors.red,
+                          width: 2,
+                        ),
+                      ),
+                      errorText: errorText,
+                      errorStyle: const TextStyle(fontFamily: 'Outfit'),
+                    ),
+                    style: const TextStyle(fontFamily: 'Outfit'),
+                  ),
+                  const SizedBox(height: 28),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: isSaving
+                          ? null
+                          : () async {
+                              final newUsername = usernameController.text
+                                  .trim();
+                              final currentUsername = user?.username ?? '';
+
+                              // Local validation
+                              final validationError = _validateUsername(
+                                newUsername,
+                              );
+                              if (validationError != null) {
+                                setSheetState(
+                                  () => errorText = validationError,
+                                );
+                                return;
+                              }
+
+                              setSheetState(() {
+                                isSaving = true;
+                                errorText = null;
+                              });
+
+                              // Check username availability if changed
+                              if (newUsername != currentUsername) {
+                                final available = await authService
+                                    .checkUsername(newUsername);
+                                if (available == false) {
+                                  setSheetState(() {
+                                    isSaving = false;
+                                    errorText =
+                                        'Este nombre de usuario ya está en uso.';
+                                  });
+                                  return;
+                                }
+                              }
+
+                              // Update profile via PATCH
+                              final result = await authService.updateProfile(
+                                username: newUsername,
+                              );
+
+                              if (result['success'] != true) {
+                                setSheetState(() {
+                                  isSaving = false;
+                                  errorText =
+                                      result['message'] as String? ??
+                                      'Error al guardar los cambios.';
+                                });
+                                return;
+                              }
+
+                              // Refresh user data in provider
+                              await authProvider.refreshCurrentUser();
+
+                              // Close sheet and show success
+                              if (builderContext.mounted) {
+                                Navigator.of(builderContext).pop();
+                              }
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).clearSnackBars();
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: const Text(
+                                      'Perfil actualizado correctamente.',
+                                      style: TextStyle(fontFamily: 'Outfit'),
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    backgroundColor: AppColors.success,
+                                    duration: const Duration(seconds: 2),
+                                  ),
+                                );
+                              }
+                            },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.primary,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        elevation: 0,
+                      ),
+                      child: isSaving
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Guardar cambios',
+                              style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                fontFamily: 'Outfit',
+                              ),
+                            ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
