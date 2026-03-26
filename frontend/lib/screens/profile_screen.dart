@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import 'my_events_screen.dart';
 import '../utils/constants.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -70,7 +71,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.grid_view_rounded,
                 'Mis eventos',
-                () => _showComingSoon(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MyEventsScreen()),
+                ),
               ),
               _buildDivider(),
               _buildTile(
