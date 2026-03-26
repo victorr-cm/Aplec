@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
-import '../services/auth_service.dart';
-import '../services/api_service_filtros.dart';
 import '../utils/constants.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -13,41 +11,6 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final AuthService _authService = AuthService();
-  List<Map<String, dynamic>> _categories = [];
-  Set<int> _selectedCategoryIds = {};
-  bool _isLoadingCategories = false;
-  bool _isLoadingGustos = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadCategories();
-    _loadUserGustos();
-  }
-
-  Future<void> _loadCategories() async {
-    setState(() => _isLoadingCategories = true);
-    final cats = await ApiServiceFiltros().getCategorias();
-    if (mounted) {
-      setState(() {
-        _categories = cats;
-        _isLoadingCategories = false;
-      });
-    }
-  }
-
-  Future<void> _loadUserGustos() async {
-    setState(() => _isLoadingGustos = true);
-    final gustos = await _authService.getUserGustos();
-    if (mounted) {
-      setState(() {
-        _selectedCategoryIds = gustos.toSet();
-        _isLoadingGustos = false;
-      });
-    }
-  }
-
   void _showComingSoon(BuildContext context) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -412,8 +375,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final usernameController = TextEditingController(
       text: user?.username ?? '',
     );
-    Set<int> selectedCategoryIds = Set<int>.from(_selectedCategoryIds);
-    bool isSaving = false;
 
     showModalBottomSheet(
       context: context,
@@ -423,243 +384,91 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (builderContext, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 16,
-                bottom: MediaQuery.of(builderContext).viewInsets.bottom + 24,
+        return Padding(
+          padding: EdgeInsets.only(
+            left: 24,
+            right: 24,
+            top: 16,
+            bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
               ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Handle
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+              const SizedBox(height: 20),
+              const Text(
+                'Editar perfil',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  fontFamily: 'Outfit',
+                  color: Colors.black87,
+                ),
+              ),
+              const SizedBox(height: 20),
+              TextFormField(
+                controller: usernameController,
+                decoration: InputDecoration(
+                  labelText: 'Nombre de usuario',
+                  labelStyle: const TextStyle(fontFamily: 'Outfit'),
+                  prefixIcon: const Icon(Icons.person_outline),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 2,
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  // Title
-                  const Text(
-                    'Editar perfil',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      fontFamily: 'Outfit',
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  // Username field
-                  TextFormField(
-                    controller: usernameController,
-                    decoration: InputDecoration(
-                      labelText: 'Nombre de usuario',
-                      labelStyle: const TextStyle(fontFamily: 'Outfit'),
-                      prefixIcon: const Icon(Icons.person_outline),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
+                ),
+                style: const TextStyle(fontFamily: 'Outfit'),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('Cambios de perfil guardados.'),
+                        behavior: SnackBarBehavior.floating,
                       ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: AppColors.primary,
-                          width: 2,
-                        ),
-                      ),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    style: const TextStyle(fontFamily: 'Outfit'),
+                    elevation: 0,
                   ),
-                  const SizedBox(height: 24),
-                  // Cultural preferences
-                  const Text(
-                    'Gustos culturales',
+                  child: const Text(
+                    'Guardar cambios',
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                       fontFamily: 'Outfit',
-                      color: Colors.black87,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Selecciona las categorías que más te interesan',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontFamily: 'Outfit',
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  // Category chips
-                  if (_isLoadingCategories || _isLoadingGustos)
-                    const Center(
-                      child: Padding(
-                        padding: EdgeInsets.all(16),
-                        child: SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        ),
-                      ),
-                    )
-                  else if (_categories.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Text(
-                        'No hay categorías disponibles',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontFamily: 'Outfit',
-                          color: Colors.grey.shade400,
-                        ),
-                      ),
-                    )
-                  else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _categories.map((cat) {
-                        final catId = cat['id'] as int;
-                        final catName =
-                            cat['nombre'] ?? cat['name'] ?? 'Sin nombre';
-                        final isSelected = selectedCategoryIds.contains(catId);
-                        return FilterChip(
-                          label: Text(
-                            catName,
-                            style: TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 13,
-                              color: isSelected ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                          selected: isSelected,
-                          onSelected: (selected) {
-                            setSheetState(() {
-                              if (selected) {
-                                selectedCategoryIds.add(catId);
-                              } else {
-                                selectedCategoryIds.remove(catId);
-                              }
-                            });
-                          },
-                          selectedColor: AppColors.primary,
-                          checkmarkColor: Colors.white,
-                          backgroundColor: AppColors.surface,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(20),
-                            side: BorderSide(
-                              color: isSelected
-                                  ? AppColors.primary
-                                  : Colors.grey.shade300,
-                            ),
-                          ),
-                        );
-                      }).toList(),
-                    ),
-                  const SizedBox(height: 28),
-                  // Save button
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      onPressed: isSaving
-                          ? null
-                          : () async {
-                              final navigator = Navigator.of(builderContext);
-                              final messenger = ScaffoldMessenger.of(context);
-                              setSheetState(() => isSaving = true);
-                              final result = await _authService
-                                  .updateUserGustos(
-                                    selectedCategoryIds.toList(),
-                                  );
-
-                              if (!mounted) return;
-
-                              if (result['success'] == true) {
-                                setState(() {
-                                  _selectedCategoryIds = Set<int>.from(
-                                    selectedCategoryIds,
-                                  );
-                                });
-                                navigator.pop();
-                                messenger.clearSnackBars();
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: const Text(
-                                      'Gustos actualizados',
-                                      style: TextStyle(fontFamily: 'Outfit'),
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    backgroundColor: AppColors.success,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              } else {
-                                setSheetState(() => isSaving = false);
-                                messenger.clearSnackBars();
-                                messenger.showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      result['message']?.toString() ??
-                                          'No se pudieron guardar los gustos.',
-                                      style: const TextStyle(
-                                        fontFamily: 'Outfit',
-                                      ),
-                                    ),
-                                    behavior: SnackBarBehavior.floating,
-                                    shape: RoundedRectangleBorder(
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    backgroundColor: Colors.red,
-                                    duration: const Duration(seconds: 2),
-                                  ),
-                                );
-                              }
-                            },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        elevation: 0,
-                      ),
-                      child: isSaving
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              'Guardar cambios',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w600,
-                                fontFamily: 'Outfit',
-                              ),
-                            ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            );
-          },
+            ],
+          ),
         );
       },
     );
