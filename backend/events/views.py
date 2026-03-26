@@ -91,6 +91,16 @@ class EventoMapaView(generics.ListAPIView):
     serializer_class = EventoMapaSerializer
     permission_classes = [AllowAny]
 
+    filter_backends = [
+        DjangoFilterBackend,
+        filters.SearchFilter,
+        filters.OrderingFilter,
+    ]
+    filterset_class = EventoFilter
+    search_fields = ["titulo", "descripcion"]
+    ordering_fields = ["fecha_inicio", "precio_entrada", "created_at"]
+    ordering = ["fecha_inicio"]
+
     def get_queryset(self):
         queryset = Evento.objects.filter(activo=True, ubicacion__isnull=False).select_related(
             "ubicacion"
