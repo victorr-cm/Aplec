@@ -229,6 +229,32 @@ class EventoListViewTest(_EventsSetupMixin, APITestCase):
         )
 
 
+class EventoMapaViewTest(_EventsSetupMixin, APITestCase):
+
+    def test_mapa_basico_sin_filtros(self):
+        response = self.client.get("/api/eventos/mapa/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.data]
+        self.assertIn(self.evento_a.id, ids)
+        self.assertIn(self.evento_b.id, ids)
+        self.assertIn(self.evento_c.id, ids)
+        self.assertNotIn(self.evento_inactivo.id, ids)
+
+    def test_mapa_retorna_categorias(self):
+        response = self.client.get("/api/eventos/mapa/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        found = next(item for item in response.data if item["id"] == self.evento_a.id)
+        self.assertIn("categorias", found)
+        self.assertEqual(found["categorias"][0]["nombre"], "Tradicional")
+
+    def test_mapa_filtro_categoria(self):
+        url = f"/api/eventos/mapa/?categoria={self.categoria_trad.id}"
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.data]
+        self.assertEqual(set(ids), {self.evento_a.id, self.evento_c.id})
+
+
 # ───────────────────── Detalle evento ─────────────────────
 
 
