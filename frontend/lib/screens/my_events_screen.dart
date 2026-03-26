@@ -1,0 +1,257 @@
+import 'package:flutter/material.dart';
+
+import '../models/owned_event_model.dart';
+import '../services/private_event_service.dart';
+import '../utils/constants.dart';
+import 'edit_private_event_screen.dart';
+import 'manage_requests_screen.dart';
+
+class MyEventsScreen extends StatefulWidget {
+  const MyEventsScreen({super.key});
+
+  @override
+  State<MyEventsScreen> createState() => _MyEventsScreenState();
+}
+
+class _MyEventsScreenState extends State<MyEventsScreen> {
+  final PrivateEventService _service = PrivateEventService();
+
+  bool _isLoading = true;
+  String? _error;
+  List<OwnedEventModel> _events = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final rawItems = await _service.getMyEvents();
+      final events = await Future.wait(rawItems.map(_buildOwnedEvent));
+
+      if (!mounted) return;
+      setState(() {
+        _events = events;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<OwnedEventModel> _buildOwnedEvent(Map<String, dynamic> raw) async {
+    final eventoUsuarioId = _toInt(raw['id']);
+    final eventoId = _toInt(raw['evento']);
+    final maxParticipantes = _toInt(raw['max_participantes']);
+    final visibilidad = (raw['visibilidad'] ?? '').toString();
+
+    String title = 'Evento #$eventoId';
+    String description = '';
+    DateTime? fechaInicio;
+    DateTime? fechaFin;
+
+    try {
+      final detail = await _service.getEventDetail(eventoId);
+      title = (detail['titulo'] ?? title).toString();
+      description = (detail['descripcion'] ?? '').toString();
+      fechaInicio = _parseDate(detail['fecha_inicio']);
+      fechaFin = _parseDate(detail['fecha_fin']);
+    } catch (_) {
+      // If detail request fails, keep fallback values from ids.
+    }
+
+    return OwnedEventModel(
+      eventoUsuarioId: eventoUsuarioId,
+      eventoId: eventoId,
+      title: title,
+      description: description,
+      fechaInicio: fechaInicio,
+      fechaFin: fechaFin,
+      maxParticipantes: maxParticipantes,
+      visibilidad: visibilidad,
+    );
+  }
+
+  DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    return DateTime.tryParse(value.toString());
+  }
+
+  int _toInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
+
+  String _formatDate(DateTime? date) {
+    if (date == null) return '-';
+    final d = date.day.toString().padLeft(2, '0');
+    final m = date.month.toString().padLeft(2, '0');
+    final y = date.year.toString();
+    return '$d/$m/$y';
+  }
+
+  Future<void> _openEdit(OwnedEventModel event) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => EditPrivateEventScreen(event: event)),
+    );
+
+    if (!mounted) return;
+    await _loadData();
+  }
+
+  Future<void> _openRequests(OwnedEventModel event) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ManageRequestsScreen(
+          eventoUsuarioId: event.eventoUsuarioId,
+          eventTitle: event.title,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      appBar: AppBar(
+        title: const Text('Mis eventos'),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+      ),
+      body: RefreshIndicator(onRefresh: _loadData, child: _buildBody()),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return ListView(
+        children: [
+          const SizedBox(height: 80),
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Text(_error!),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (_events.isEmpty) {
+      return ListView(
+        children: const [
+          SizedBox(height: 80),
+          Center(child: Text('Aun no has creado eventos.')),
+        ],
+      );
+    }
+
+    return ListView.separated(
+      padding: const EdgeInsets.all(16),
+      itemCount: _events.length,
+      separatorBuilder: (_, index) => const SizedBox(height: 12),
+      itemBuilder: (context, index) {
+        final event = _events[index];
+        final isPrivate = event.visibilidad == 'privado';
+
+        return Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.05),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        event.title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    Chip(
+                      label: Text(isPrivate ? 'Privado' : 'Publico'),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Inicio: ${_formatDate(event.fechaInicio)}',
+                  style: TextStyle(color: Colors.grey.shade700),
+                ),
+                Text(
+                  'Fin: ${_formatDate(event.fechaFin)}',
+                  style: TextStyle(color: Colors.grey.shade700),
+                ),
+                Text(
+                  'Max participantes: ${event.maxParticipantes}',
+                  style: TextStyle(color: Colors.grey.shade700),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () => _openEdit(event),
+                        icon: const Icon(Icons.edit_outlined),
+                        label: const Text('Editar'),
+                      ),
+                    ),
+                    if (isPrivate) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton.icon(
+                          onPressed: () => _openRequests(event),
+                          icon: const Icon(Icons.how_to_reg_outlined),
+                          label: const Text('Solicitudes'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
