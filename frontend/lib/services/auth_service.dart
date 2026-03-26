@@ -9,7 +9,7 @@ import 'api_service.dart';
 class AuthService {
   final ApiService _apiService;
   static const _localStorage = FlutterSecureStorage();
-  static const _gustosOnboardingVersion = 'v3';
+  static const _gustosOnboardingVersion = 'v4';
 
   AuthService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
