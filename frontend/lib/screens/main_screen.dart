@@ -1,4 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../providers/auth_provider.dart';
+import '../services/api_service_filtros.dart';
+import '../services/auth_service.dart';
 import '../utils/constants.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
@@ -15,11 +19,26 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   int _selectedIndex = 0;
   late final PageController _pageController;
+  bool _onboardingChecked = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController(initialPage: _selectedIndex);
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_onboardingChecked) return;
+
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) return;
+
+    _onboardingChecked = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _maybeShowGustosOnboarding();
+    });
   }
 
   @override
@@ -35,6 +54,113 @@ class _MainScreenState extends State<MainScreen> {
     const Center(child: Text(AppStrings.tabGamificacion)),
     const ProfileScreen(),
   ];
+
+  Future<void> _maybeShowGustosOnboarding() async {
+    final user = context.read<AuthProvider>().currentUser;
+    if (user == null) return;
+
+    final authService = AuthService();
+    final shouldShow = await authService.shouldShowGustosOnboarding(user.id);
+    if (!mounted || !shouldShow) return;
+
+    final categories = await ApiServiceFiltros().getCategorias();
+    if (!mounted) return;
+
+    final selected = await showDialog<Set<int>>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        final selectedIds = <int>{};
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: const Text('Tus gustos culturales'),
+              content: SizedBox(
+                width: 420,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Selecciona lo que más te interesa para mejorar tus recomendaciones.',
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: categories.map((cat) {
+                          final catId = cat['id'] as int;
+                          final catName =
+                              cat['nombre'] ?? cat['name'] ?? 'Sin nombre';
+                          final isSelected = selectedIds.contains(catId);
+
+                          return FilterChip(
+                            label: Text(catName),
+                            selected: isSelected,
+                            onSelected: (value) {
+                              setDialogState(() {
+                                if (value) {
+                                  selectedIds.add(catId);
+                                } else {
+                                  selectedIds.remove(catId);
+                                }
+                              });
+                            },
+                            selectedColor: AppColors.primary.withValues(
+                              alpha: 0.2,
+                            ),
+                            checkmarkColor: AppColors.primary,
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(<int>{});
+                  },
+                  child: const Text('Omitir'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop(selectedIds);
+                  },
+                  child: const Text('Guardar'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (!mounted) return;
+
+    if (selected != null && selected.isNotEmpty) {
+      final result = await authService.updateUserGustos(selected.toList());
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['success'] == true
+                ? 'Gustos guardados correctamente.'
+                : (result['message']?.toString() ??
+                      'No se pudieron guardar los gustos.'),
+          ),
+          behavior: SnackBarBehavior.floating,
+          backgroundColor: result['success'] == true
+              ? AppColors.success
+              : Colors.red,
+        ),
+      );
+    }
+
+    await authService.markGustosOnboardingSeen(user.id);
+  }
 
   @override
   Widget build(BuildContext context) {

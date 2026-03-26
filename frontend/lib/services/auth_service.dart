@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user_model.dart';
 import 'api_service.dart';
 
 class AuthService {
   final ApiService _apiService;
+  static const _localStorage = FlutterSecureStorage();
+  static const _gustosOnboardingVersion = 'v3';
 
   AuthService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
@@ -291,6 +294,16 @@ class AuthService {
       );
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
+
+        // Backward/forward compatible parsing:
+        // - [1,2,3]
+        // - [{"id":1}, {"id":2}]
+        if (data.isEmpty) return [];
+
+        if (data.first is int) {
+          return data.whereType<int>().toList();
+        }
+
         return data
             .whereType<Map<String, dynamic>>()
             .map((item) => item['id'])
@@ -360,5 +373,20 @@ class AuthService {
     }
 
     return fallback;
+  }
+
+  Future<bool> shouldShowGustosOnboarding(int userId) async {
+    final seenKey =
+        'gustos_onboarding_seen_${_gustosOnboardingVersion}_$userId';
+    final seen = await _localStorage.read(key: seenKey);
+    if (seen == 'true') return false;
+    return true;
+  }
+
+  Future<void> markGustosOnboardingSeen(int userId) async {
+    await _localStorage.write(
+      key: 'gustos_onboarding_seen_${_gustosOnboardingVersion}_$userId',
+      value: 'true',
+    );
   }
 }
