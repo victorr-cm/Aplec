@@ -283,6 +283,47 @@ class AuthService {
     return null;
   }
 
+  Future<Map<String, dynamic>> updateProfile({String? username}) async {
+    final body = <String, dynamic>{};
+    if (username != null) body['username'] = username;
+    if (body.isEmpty) return {'success': true};
+
+    try {
+      final response = await _apiService.patch(
+        '/perfil/me/',
+        body,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          response.body,
+          fallback: 'No se pudo actualizar el perfil.',
+        ),
+      };
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado al actualizar el perfil.',
+      };
+    }
+  }
+
   Future<List<int>> getUserGustos() async {
     final token = await _apiService.getToken();
     if (token == null) return [];

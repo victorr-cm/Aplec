@@ -134,6 +134,14 @@ class AuthProvider extends ChangeNotifier {
     _setLoading(false);
   }
 
+  Future<void> refreshCurrentUser() async {
+    final updated = await _authService.getCurrentUser();
+    if (updated != null) {
+      _currentUser = updated;
+      notifyListeners();
+    }
+  }
+
   void _setLoading(bool value) {
     _isLoading = value;
     notifyListeners();
