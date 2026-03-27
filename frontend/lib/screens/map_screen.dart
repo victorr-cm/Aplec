@@ -43,7 +43,7 @@ class _MapScreenState extends State<MapScreen> {
   RangeValues _priceRange = const RangeValues(0, 100);
   String _priceType = '';
   String _searchQuery = '';
-  
+
   // <-- AÑADIDO: Variables para la búsqueda en el backend
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
@@ -98,9 +98,9 @@ class _MapScreenState extends State<MapScreen> {
     setState(() {
       _searchQuery = value;
     });
-    
+
     if (_debounce?.isActive ?? false) _debounce!.cancel();
-    
+
     if (value.isEmpty) {
       setState(() {
         _searchResults = [];
@@ -109,18 +109,20 @@ class _MapScreenState extends State<MapScreen> {
       _applyFiltersToProvider(); // Refrescar los pines del mapa sin filtro de texto
       return;
     }
-    
+
     _debounce = Timer(const Duration(milliseconds: 500), () async {
       setState(() {
         _isSearching = true;
       });
-      
+
       // 1. Actualizamos los pines del mapa aplicando el nuevo texto
       _applyFiltersToProvider();
 
       // 2. Buscamos en el backend para rellenar el dropdown
       try {
-        final results = await ApiServiceFiltros().getFilteredEvents(search: value);
+        final results = await ApiServiceFiltros().getFilteredEvents(
+          search: value,
+        );
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -422,7 +424,10 @@ class _MapScreenState extends State<MapScreen> {
                                   // <-- AÑADIDO: Botón para limpiar el buscador
                                   suffixIcon: _searchQuery.isNotEmpty
                                       ? IconButton(
-                                          icon: const Icon(Icons.close, color: Colors.grey),
+                                          icon: const Icon(
+                                            Icons.close,
+                                            color: Colors.grey,
+                                          ),
                                           onPressed: () {
                                             _searchController.clear();
                                             _onSearchChanged('');
@@ -435,7 +440,8 @@ class _MapScreenState extends State<MapScreen> {
                                     vertical: 15,
                                   ),
                                 ),
-                                onChanged: _onSearchChanged, // <-- AÑADIDO: Llama a la nueva función
+                                onChanged:
+                                    _onSearchChanged, // <-- AÑADIDO: Llama a la nueva función
                               ),
                             ),
                           ),
@@ -576,7 +582,10 @@ class _MapScreenState extends State<MapScreen> {
             ],
           ),
           child: const Center(
-            child: Text('No se encontraron eventos', style: TextStyle(color: Colors.grey)),
+            child: Text(
+              'No se encontraron eventos',
+              style: TextStyle(color: Colors.grey),
+            ),
           ),
         ),
       );
@@ -615,7 +624,9 @@ class _MapScreenState extends State<MapScreen> {
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  event.imageUrl.isNotEmpty ? event.imageUrl : 'https://via.placeholder.com/40',
+                  event.imageUrl.isNotEmpty
+                      ? event.imageUrl
+                      : 'https://via.placeholder.com/40',
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,

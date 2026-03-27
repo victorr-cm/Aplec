@@ -54,7 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
         _isSearching = true;
       });
       try {
-        final results = await ApiServiceFiltros().getFilteredEvents(search: value);
+        final results = await ApiServiceFiltros().getFilteredEvents(
+          search: value,
+        );
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -212,14 +214,8 @@ class _HomeScreenState extends State<HomeScreen> {
               controller: _searchController,
               decoration: InputDecoration(
                 hintText: 'Buscar eventos, artistas...',
-                hintStyle: const TextStyle(
-                  color: Colors.grey,
-                  fontSize: 15,
-                ),
-                prefixIcon: const Icon(
-                  Icons.search,
-                  color: Colors.grey,
-                ),
+                hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
+                prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 suffixIcon: _searchQuery.isNotEmpty
                     ? IconButton(
                         icon: const Icon(Icons.close, color: Colors.grey),
@@ -285,7 +281,10 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
           ),
           child: const Center(
-            child: Text('No se encontraron eventos', style: TextStyle(color: Colors.grey)),
+            child: Text(
+              'No se encontraron eventos',
+              style: TextStyle(color: Colors.grey),
+            ),
           ),
         ),
       );
@@ -323,7 +322,9 @@ class _HomeScreenState extends State<HomeScreen> {
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  event.imageUrl.isNotEmpty ? event.imageUrl : 'https://via.placeholder.com/40',
+                  event.imageUrl.isNotEmpty
+                      ? event.imageUrl
+                      : 'https://via.placeholder.com/40',
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
