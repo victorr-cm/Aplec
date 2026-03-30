@@ -9,6 +9,7 @@ import '../utils/constants.dart';
 import '../providers/event_provider.dart';
 import '../models/event_model.dart';
 import '../screens/event_detail_screen.dart';
+import 'package:geolocator/geolocator.dart';
 import '../services/api_service_filtros.dart'; // <-- AÑADIDO: Importación del servicio
 
 const Map<String, List<String>> kLocationOptions = {
@@ -44,6 +45,9 @@ class _MapScreenState extends State<MapScreen> {
   String _priceType = '';
   String _searchQuery = '';
 
+  // User location state
+  LatLng? _userLocation;
+  StreamSubscription<Position>? _positionStreamSubscription;
   // <-- AÑADIDO: Variables para la búsqueda en el backend
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
@@ -53,6 +57,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   void dispose() {
+    _positionStreamSubscription?.cancel();
     _debounceTimer?.cancel();
     _debounce?.cancel();
     _searchController.dispose();
@@ -63,8 +68,55 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initLocationService();
       _updateEventsInView();
     });
+  }
+
+  Future<void> _initLocationService() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // Test if location services are enabled.
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return;
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      // Permission screen should have handled this, but just in case
+      return;
+    }
+
+    if (permission == LocationPermission.deniedForever) return;
+
+    // Get initial position
+    try {
+      final position = await Geolocator.getCurrentPosition();
+      if (mounted) {
+        setState(() {
+          _userLocation = LatLng(position.latitude, position.longitude);
+        });
+        // Optionally move to user location on start
+        _mapController.move(_userLocation!, 15.0);
+      }
+    } catch (e) {
+      debugPrint('Error getting initial position: $e');
+    }
+
+    // Listen to location changes
+    _positionStreamSubscription =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 10,
+          ),
+        ).listen((Position position) {
+          if (mounted) {
+            setState(() {
+              _userLocation = LatLng(position.latitude, position.longitude);
+            });
+          }
+        });
   }
 
   void _updateEventsInView() {
@@ -381,6 +433,30 @@ class _MapScreenState extends State<MapScreen> {
                       },
                     ),
                   ),
+                  if (_userLocation != null)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: _userLocation!,
+                          width: 25,
+                          height: 25,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 4,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
 
@@ -527,7 +603,11 @@ class _MapScreenState extends State<MapScreen> {
           floatingActionButton: FloatingActionButton(
             backgroundColor: AppColors.primary,
             onPressed: () {
-              _mapController.move(_center, 13.0);
+              if (_userLocation != null) {
+                _mapController.move(_userLocation!, 15.0);
+              } else {
+                _mapController.move(_center, 13.0);
+              }
             },
             child: const Icon(Icons.my_location, color: Colors.white),
           ),
