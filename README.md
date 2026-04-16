@@ -74,8 +74,49 @@ Ver `flutter doctor` si falta configurar el entorno (Android SDK, etc.).
 | 3 | `make up-build` | `flutter pub get` |
 | 4 | Abrir http://localhost:8001 | `flutter run -d chrome` (o otro dispositivo) |
 
+<<<<<<< HEAD
+---
+
+## Setup para desarrollo
+
+### Instalar pre-commit hooks (solo la primera vez)
+
+Desde la **raíz del repo** (`Aplec/`):
+
+```bash
+pip install -r backend/requirements-dev.txt
+pre-commit install
+```
+
+Esto instala hooks que se ejecutan automáticamente antes de cada commit:
+
+| Hook | Qué hace | Aplica a |
+|------|----------|----------|
+| **black** | Formatea código Python | `backend/` |
+| **flake8** | Lint de código Python | `backend/` |
+| **isort** | Ordena imports Python | `backend/` |
+| **dart format** | Formatea código Dart | `frontend/` |
+| **flutter analyze** | Lint de código Dart | `frontend/` |
+| trailing-whitespace | Elimina espacios al final de línea | Todo |
+| end-of-file-fixer | Asegura newline al final | Todo |
+| check-yaml | Valida archivos YAML | Todo |
+| check-merge-conflict | Detecta marcadores de conflicto | Todo |
+
+Si algún hook falla, el commit se bloquea. Black, isort y dart format auto-corrigen los archivos — solo hay que hacer `git add` de nuevo y re-commitear.
+
+### Ejecutar manualmente en todo el proyecto
+
+```bash
+pre-commit run --all-files
+```
+
+**Requisitos:** Python 3.x y Flutter SDK en el PATH.
+
 ---
 
 ## Licencia y contacto
 
 Proyecto universitario. Ver documentación en cada carpeta (`backend/README.md`, `frontend/`) para más detalle.
+=======
+---
+>>>>>>> origin/develop

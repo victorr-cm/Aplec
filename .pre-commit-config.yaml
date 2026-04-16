@@ -1,0 +1,50 @@
+repos:
+  # ─── Hooks genéricos ───
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: check-merge-conflict
+
+  # ─── Backend (Python) ───
+  - repo: https://github.com/psf/black
+    rev: 24.8.0
+    hooks:
+      - id: black
+        args: ['--line-length=99', '--config=backend/pyproject.toml']
+        files: ^backend/
+
+  - repo: https://github.com/pycqa/flake8
+    rev: 7.1.1
+    hooks:
+      - id: flake8
+        args: ['--config=backend/setup.cfg']
+        files: ^backend/
+
+  - repo: https://github.com/pycqa/isort
+    rev: 5.13.2
+    hooks:
+      - id: isort
+        args: ['--profile=black', '--line-length=99', '--settings-path=backend/setup.cfg']
+        files: ^backend/
+
+  # ─── Frontend (Dart/Flutter) ───
+  - repo: local
+    hooks:
+      - id: dart-format
+        name: dart format
+        entry: dart format --set-exit-if-changed
+        language: system
+        files: ^frontend/.*\.dart$
+        types: [file]
+
+      - id: flutter-analyze
+        name: flutter analyze
+        entry: bash -c 'cd frontend && flutter analyze --no-pub'
+        language: system
+        files: ^frontend/.*\.dart$
+        pass_filenames: false

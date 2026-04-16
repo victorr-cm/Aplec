@@ -1,0 +1,18 @@
+# Asegurar que los scripts shell siempre usen LF (Unix line endings)
+*.sh text eol=lf
+
+# Asegurar que los archivos Python usen LF
+*.py text eol=lf
+
+# Asegurar que los archivos Dart usen LF (evita conflictos con CI en Linux)
+*.dart text eol=lf
+
+# Archivos de configuración
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+
+# Archivos de Docker
+Dockerfile* text eol=lf
+docker-compose*.yml text eol=lf

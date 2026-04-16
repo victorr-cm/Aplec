@@ -7,26 +7,39 @@ Backend API REST del proyecto **L'APLEC**, agenda cultural de Catalunya con gami
 - **Django 6** + **Django REST Framework** — API REST
 - **PostgreSQL 16** — Base de datos
 - **Docker + Docker Compose** — Entorno local
-- **python-dotenv** — Variables de entorno
+- **SimpleJWT** — Autenticación JWT
+- **django-filter** — Filtros en endpoints
+- **django-storages + boto3** — S3 en producción
 - **django-cors-headers** — CORS para el frontend (Flutter)
+- **drf-spectacular** — Documentación OpenAPI
 - **gunicorn** — Servidor WSGI en producción
 
 ## Estructura del proyecto
 
 ```
 backend/
-├── aplec/              # Proyecto Django (settings, urls, wsgi)
-├── users/              # App usuarios (cuentas, perfiles, auth)
-├── events/             # App eventos
-├── gamification/       # App gamificación
-├── notifications/      # App notificaciones
-├── moderation/         # App moderación
+├── config/                # Proyecto Django (settings, urls, wsgi)
+│   ├── settings/
+│   │   ├── base.py        # Configuración compartida
+│   │   ├── local.py       # Desarrollo (Docker local)
+│   │   └── production.py  # Producción (AWS)
+│   ├── urls.py
+│   ├── wsgi.py
+│   └── asgi.py
+├── users/                 # App usuarios (cuentas, perfiles, auth JWT)
+├── events/                # App eventos
+├── gamification/          # App gamificación
+├── notifications/         # App notificaciones
+├── moderation/            # App moderación
 ├── manage.py
 ├── requirements.txt
+├── requirements-dev.txt   # Dependencias de desarrollo (pre-commit, black, isort)
 ├── Dockerfile
 ├── docker-compose.yml
-├── docker-compose.override.yml   # runserver en desarrollo
-├── entrypoint.sh                # Espera DB + migrate antes de arrancar
+├── docker-compose.override.yml
+├── .pre-commit-config.yaml
+├── setup.cfg              # Config flake8 + isort
+├── pyproject.toml         # Config black
 ├── .env.example
 └── Makefile
 ```
@@ -46,9 +59,30 @@ backend/
 
 2. Edita `.env` y ajusta si hace falta:
    - `SECRET_KEY` — Clave secreta de Django (cambiar en producción)
-   - `DEBUG` — `True` en desarrollo
-   - `DB_NAME`, `DB_USER`, `DB_PASSWORD` — Credenciales de PostgreSQL (por defecto `aplec`)
-   - `DB_HOST` — En Docker usar `db`; en local `localhost`
+   - `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` — Credenciales de PostgreSQL
+   - `POSTGRES_HOST` — En Docker usar `db`; en local `localhost`
+   - `SOCRATA_APP_TOKEN` — Token de la API de Dades Obertes (opcional, pero recomendado para evitar límites).
+
+## Importación de Datos (Dades Obertes)
+
+El sistema permite importar eventos culturales directamente desde el portal de Dades Obertes de la Generalitat de Catalunya.
+
+### Pasos para el volcado inicial:
+
+1. **Configurar el Token**: Asegúrate de añadir el `SOCRATA_APP_TOKEN` proporcionado al archivo `.env`.
+
+2. **Ejecutar el volcado**:
+  Desde la carpeta `backend/`, ejecuta:
+  ```bash
+  make import-dataset
+  ```
+  Este comando importará por defecto todos los eventos que **no hayan finalizado** (activos).
+
+3. **Parámetros avanzados**:
+  Puedes personalizar la importación pasando variables al comando `make`:
+  - `LIMIT`: Limitar el número de registros (ej: `make import-dataset LIMIT=50`).
+  - `DESDE`: Importar eventos desde una fecha YYYY-MM-DD (ej: `make import-dataset DESDE=2026-06-01`).
+  - `SOLO_ACTIVOS`: Vacío para importar todo el histórico con eventos ya finalizados(ej: `make import-dataset SOLO_ACTIVOS=""`).
 
 ## Ejecución con Docker
 
@@ -66,9 +100,13 @@ o, sin make:
 docker compose up -d --build
 ```
 
-El servicio web escucha en **http://localhost:8001** (puerto 8001 según tu configuración). La base de datos en el puerto 5432.
+El servicio web escucha en **http://localhost:8001**. La base de datos en el puerto 5433 (para no colisionar con un PostgreSQL local).
 
-El `entrypoint.sh` espera a que PostgreSQL esté listo, ejecuta las migraciones y luego arranca el servidor (en desarrollo: `runserver`; en imagen sin override: gunicorn).
+### Aplicar migraciones
+
+```bash
+make migrate
+```
 
 ### Solo levantar contenedores (ya construidos)
 
@@ -81,6 +119,10 @@ make up
 ```bash
 make down
 ```
+
+## Setup para desarrollo
+
+Ver la sección de pre-commit en el [README de la raíz](../README.md#setup-para-desarrollo).
 
 ## Comandos Make
 
@@ -116,6 +158,7 @@ Ejecuta `make help` para ver la lista en la terminal.
 | `make flush`      | Vaciar la base de datos        |
 | `make showmigrations` | Ver estado de migraciones |
 | `make check`      | Verificar configuración Django |
+| `make import-dataset` | Importar eventos desde el dataset oficial |
 
 ### Utilidades
 
@@ -133,8 +176,12 @@ Con los contenedores levantados y migraciones aplicadas:
 1. Crea un superusuario: `make createsuperuser`
 2. Abre http://localhost:8001/admin/ e inicia sesión.
 
+## Documentación API
+
+Con los contenedores levantados: http://localhost:8001/api/docs/ (Swagger UI).
+
 ## Notas
 
 - En desarrollo se usa `docker-compose.override.yml`: el código se monta como volumen y el comando es `runserver` (recarga automática).
-- Sin el override (por ejemplo en CI/producción), el CMD del Dockerfile usa **gunicorn** en el puerto 8001.
-- `AUTH_USER_MODEL` está comentado en `settings.py`; cuando definas el modelo `User` en la app `users`, descoméntalo y pon `AUTH_USER_MODEL = 'users.User'`.
+- Sin el override (CI/producción), el CMD del Dockerfile usa **gunicorn**.
+- Los settings se seleccionan con `DJANGO_SETTINGS_MODULE`: el override inyecta `config.settings.local`, el Dockerfile usa `config.settings.production`.

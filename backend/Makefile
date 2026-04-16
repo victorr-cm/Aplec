@@ -1,5 +1,6 @@
 .PHONY: build up down restart logs shell dbshell migrate makemigrations \
-       createsuperuser collectstatic test flush clean rebuild ps
+       createsuperuser collectstatic test flush clean rebuild ps \
+       import-dataset import-dataset-dev
 
 # --- Docker Compose ---
 
@@ -61,13 +62,31 @@ test:
 flush:
 	docker compose exec web python manage.py flush --noinput
 
+# --- Importación de Datos (Dades Obertes) ---
+
+LIMIT ?=
+DESDE ?=
+SOLO_ACTIVOS ?= --solo-activos
+
+# Construimos los argumentos dinámicamente usando variables de Make
+IMPORT_ARGS := $(SOLO_ACTIVOS)
+ifneq ($(LIMIT),)
+    IMPORT_ARGS += --limit $(LIMIT)
+endif
+ifneq ($(DESDE),)
+    IMPORT_ARGS += --desde $(DESDE)
+endif
+
+import-dataset:
+	docker compose exec web python manage.py importar_dades_obertes $(IMPORT_ARGS)
+
 # --- Utilidades ---
 
 bash:
 	docker compose exec web bash
 
 psql:
-	docker compose exec db psql -U $${DB_USER:-aplec} -d $${DB_NAME:-aplec}
+	docker compose exec db psql -U $${POSTGRES_USER:-aplec} -d $${POSTGRES_DB:-aplec}
 
 pip-install:
 	docker compose exec web pip install -r requirements.txt
@@ -104,6 +123,8 @@ help:
 	@echo "  make flush            Vaciar base de datos"
 	@echo "  make showmigrations   Mostrar estado de migraciones"
 	@echo "  make check            Verificar configuracion de Django"
+	@echo "  make import-dataset   Importar todos los eventos activos"
+	@echo "  make import-dataset-dev Importar 50 eventos (desarrollo)"
 	@echo "  ─────────────────────────────────────────────"
 	@echo "  make bash             Bash en contenedor web"
 	@echo "  make psql             Conectar a PostgreSQL"

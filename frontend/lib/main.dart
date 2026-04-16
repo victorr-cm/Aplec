@@ -1,0 +1,67 @@
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:aplec/screens/login_screen.dart';
+import 'package:aplec/screens/register_screen.dart';
+import 'package:aplec/screens/main_screen.dart';
+import 'package:aplec/screens/location_permission_screen.dart';
+import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/auth_provider.dart';
+import 'package:aplec/utils/constants.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await dotenv.load(fileName: ".env");
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => EventProvider()),
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ],
+      child: const AplecApp(),
+    ),
+  );
+}
+
+class AplecApp extends StatelessWidget {
+  const AplecApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: AppStrings.appTitle,
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
+          secondary: AppColors.secondary,
+          surface: AppColors.surface,
+        ),
+        textTheme: GoogleFonts.outfitTextTheme(Theme.of(context).textTheme),
+        appBarTheme: AppBarTheme(
+          backgroundColor: AppColors.background,
+          elevation: 0,
+          centerTitle: true,
+          titleTextStyle: GoogleFonts.outfit(
+            color: Colors.black,
+            fontSize: 20,
+            fontWeight: FontWeight.bold,
+          ),
+          iconTheme: const IconThemeData(color: Colors.black),
+        ),
+      ),
+      initialRoute: context.watch<AuthProvider>().isAuthenticated
+          ? '/location_permission'
+          : '/',
+      routes: {
+        '/': (context) => const LoginScreen(),
+        '/register': (context) => const RegisterScreen(),
+        '/location_permission': (context) => const LocationPermissionScreen(),
+        '/home': (context) => const MainScreen(),
+      },
+    );
+  }
+}

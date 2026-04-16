@@ -1,3 +1,316 @@
-from django.shortcuts import render
+import logging
+import re
+import uuid
 
-# Create your views here.
+from google.auth.transport import requests as google_requests
+from google.oauth2 import id_token as google_id_token
+from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
+from rest_framework_simplejwt.tokens import RefreshToken
+
+from django.conf import settings
+from django.contrib.auth import authenticate
+from django.core.files.storage import default_storage
+
+from rest_framework import generics, status
+from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from .models import User
+from .serializers import (
+    AvatarSerializer,
+    CategoriaBaseSerializer,
+    ChangePasswordSerializer,
+    GoogleAuthSerializer,
+    LoginSerializer,
+    ProfileSerializer,
+    RegisterSerializer,
+    UserGustosSerializer,
+    UserLocationUpdateSerializer,
+)
+
+logger = logging.getLogger(__name__)
+
+
+class RegisterView(APIView):
+    """Registra un nuevo usuario con email, username y contraseña."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = RegisterSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return Response(
+            {"id": user.id, "email": user.email, "username": user.username},
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class LoginView(APIView):
+    """Autentica al usuario y devuelve tokens JWT."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = LoginSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        user = authenticate(
+            request,
+            email=serializer.validated_data["email"],
+            password=serializer.validated_data["password"],
+        )
+
+        if user is None:
+            return Response(
+                {"detail": "Credenciales incorrectas."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        token = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(token.access_token),
+                "refresh": str(token),
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "username": user.username,
+                },
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class LogoutView(APIView):
+    """Cierra sesión invalidando el refresh token."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        refresh = request.data.get("refresh")
+        if not refresh:
+            return Response(
+                {"detail": "El campo 'refresh' es obligatorio."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            RefreshToken(refresh).blacklist()
+        except Exception:
+            return Response(
+                {"detail": "Token inválido o ya expirado."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        return Response(
+            {"detail": "Sesión cerrada correctamente."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class ProfileView(APIView):
+    """Consulta y actualiza el perfil del usuario autenticado."""
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        serializer = ProfileSerializer(request.user)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def patch(self, request):
+        serializer = ProfileSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+
+class AvatarUploadView(APIView):
+    """Sube un avatar para el usuario autenticado."""
+
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser]
+
+    def post(self, request):
+        serializer = AvatarSerializer(data=request.data)
+        if not serializer.is_valid():
+            return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+        file = serializer.validated_data["avatar"]
+
+        # Generar nombre único
+        extension = file.name.split(".")[-1]
+        filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
+        # TODO: en producción subir a S3 en vez de almacenar localmente.
+        path = default_storage.save(filename, file)
+        url = default_storage.url(path)
+
+        user = request.user
+        user.avatar = url
+        user.save(update_fields=["avatar", "updated_at"])
+
+        return Response(
+            {"avatar": url},
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserLocationUpdateView(generics.UpdateAPIView):
+    # PUT /api/perfil/me/location/ Actualiza la latitud y longitud del usuario
+
+    serializer_class = UserLocationUpdateSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        return self.request.user
+
+
+class ChangePasswordView(APIView):
+    """Cambia la contraseña del usuario autenticado."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = ChangePasswordSerializer(
+            data=request.data,
+            context={"request": request},
+        )
+        serializer.is_valid(raise_exception=True)
+
+        request.user.set_password(
+            serializer.validated_data["new_password"],
+        )
+        request.user.save(update_fields=["password", "updated_at"])
+
+        return Response(
+            {"detail": "Contraseña actualizada."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class DeleteAccountView(APIView):
+    """Desactiva la cuenta del usuario (soft delete) e invalida sus tokens."""
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        user = request.user
+
+        for token in OutstandingToken.objects.filter(user=user):
+            try:
+                RefreshToken(token.token).blacklist()
+            except Exception:
+                pass
+
+        user.is_active = False
+        user.save(update_fields=["is_active", "updated_at"])
+        return Response(
+            {"detail": "Cuenta desactivada."},
+            status=status.HTTP_200_OK,
+        )
+
+
+class UserGustosView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        categorias = request.user.preferred_categories.all()
+        serializer = CategoriaBaseSerializer(categorias, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    def put(self, request):
+        serializer = UserGustosSerializer(instance=request.user, data=request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+
+        return Response(
+            {"detail": "Gustos actualizados correctamente."}, status=status.HTTP_200_OK
+        )
+
+
+class GoogleAuthView(APIView):
+    """Autentica con Google ID token: crea o recupera usuario y devuelve JWT."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = GoogleAuthSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        token = serializer.validated_data["id_token"]
+
+        try:
+            idinfo = google_id_token.verify_oauth2_token(
+                token,
+                google_requests.Request(),
+                settings.GOOGLE_CLIENT_ID,
+            )
+        except ValueError:
+            return Response(
+                {"detail": "Token de Google inválido."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        email = idinfo.get("email")
+        if not email:
+            return Response(
+                {"detail": "El token no contiene email."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user, created = User.objects.get_or_create(
+            email=email,
+            defaults={"is_active": True},
+        )
+
+        if not user.is_active:
+            return Response(
+                {"detail": "Esta cuenta está desactivada."},
+                status=status.HTTP_401_UNAUTHORIZED,
+            )
+
+        refresh = RefreshToken.for_user(user)
+        return Response(
+            {
+                "access": str(refresh.access_token),
+                "refresh": str(refresh),
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "username": user.username,
+                },
+                "is_new_user": created,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class CheckUsernameView(APIView):
+    """Comprueba si un username está disponible."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        username = request.query_params.get("username", "").strip()
+
+        if (
+            not username
+            or len(username) < 3
+            or len(username) > 60
+            or not re.match(r"^[a-zA-Z0-9_]+$", username)
+        ):
+            return Response(
+                {"error": "Username inválido"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        available = not User.objects.filter(username=username).exists()
+        return Response(
+            {"available": available},
+            status=status.HTTP_200_OK,
+        )
