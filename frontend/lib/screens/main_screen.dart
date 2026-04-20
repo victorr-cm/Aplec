@@ -8,6 +8,7 @@ import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
 import 'search_screen.dart';
+import '../album/album_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -51,7 +52,7 @@ class _MainScreenState extends State<MainScreen> {
     const HomeScreen(),
     const SearchScreen(),
     const MapScreen(),
-    const Center(child: Text(AppStrings.tabGamificacion)),
+    const AlbumScreen(),
     const ProfileScreen(),
   ];
 
