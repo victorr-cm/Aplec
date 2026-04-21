@@ -13,12 +13,12 @@ void main() {
     category: 'Festival',
   );
 
-  testWidgets('SwipeCard muestra título, fecha, ubicación y categoría', (tester) async {
+  testWidgets('SwipeCard muestra título, fecha, ubicación y categoría', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SwipeCard(event: event),
-        ),
+        home: Scaffold(body: SwipeCard(event: event)),
       ),
     );
 
@@ -28,12 +28,12 @@ void main() {
     expect(find.text('Festival'), findsOneWidget);
   });
 
-  testWidgets('SwipeCard muestra placeholder cuando imageUrl está vacío', (tester) async {
+  testWidgets('SwipeCard muestra placeholder cuando imageUrl está vacío', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
-        home: Scaffold(
-          body: SwipeCard(event: event),
-        ),
+        home: Scaffold(body: SwipeCard(event: event)),
       ),
     );
 

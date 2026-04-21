@@ -65,9 +65,10 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
 
   void _snapBack() {
     final from = _dragOffset;
-    _snapAnimation = Tween<Offset>(begin: from, end: Offset.zero).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _snapAnimation = Tween<Offset>(
+      begin: from,
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
     _controller.forward(from: 0);
   }
 

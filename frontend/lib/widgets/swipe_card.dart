@@ -38,7 +38,11 @@ class SwipeCard extends StatelessWidget {
       return Container(
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
         child: const Center(
-          child: Icon(Icons.image_not_supported, size: 64, color: Colors.white54),
+          child: Icon(
+            Icons.image_not_supported,
+            size: 64,
+            color: Colors.white54,
+          ),
         ),
       );
     }
@@ -48,7 +52,11 @@ class SwipeCard extends StatelessWidget {
       errorBuilder: (context, error, stackTrace) => Container(
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
         child: const Center(
-          child: Icon(Icons.image_not_supported, size: 64, color: Colors.white54),
+          child: Icon(
+            Icons.image_not_supported,
+            size: 64,
+            color: Colors.white54,
+          ),
         ),
       ),
     );
@@ -120,7 +128,10 @@ class SwipeCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   event.date,
-                  style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14),
+                  style: GoogleFonts.outfit(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
@@ -134,7 +145,10 @@ class SwipeCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   event.location,
-                  style: GoogleFonts.outfit(color: Colors.white70, fontSize: 14),
+                  style: GoogleFonts.outfit(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
                   overflow: TextOverflow.ellipsis,
                 ),
               ),

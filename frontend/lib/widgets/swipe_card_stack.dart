@@ -40,9 +40,7 @@ class SwipeCardStack extends StatelessWidget {
               onSwipeLeft: onSwipeLeft,
               onSwipeRight: onSwipeRight,
             )
-          : IgnorePointer(
-              child: SwipeCard(event: events[i]),
-            );
+          : IgnorePointer(child: SwipeCard(event: events[i]));
 
       visibleCards.add(
         Transform.scale(

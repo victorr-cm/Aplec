@@ -13,7 +13,9 @@ const _event = EventModel(
   category: 'Festival',
 );
 
-Widget _wrap(Widget child) => MaterialApp(home: Scaffold(body: Center(child: child)));
+Widget _wrap(Widget child) => MaterialApp(
+  home: Scaffold(body: Center(child: child)),
+);
 
 void main() {
   testWidgets('renderiza SwipeCard con los datos del evento', (tester) async {
@@ -22,12 +24,18 @@ void main() {
     expect(find.text('Evento Test'), findsOneWidget);
   });
 
-  testWidgets('drag derecha por encima del umbral dispara onSwipeRight', (tester) async {
+  testWidgets('drag derecha por encima del umbral dispara onSwipeRight', (
+    tester,
+  ) async {
     var rightCalled = false;
-    await tester.pumpWidget(_wrap(SwipeCardDraggable(
-      event: _event,
-      onSwipeRight: () => rightCalled = true,
-    )));
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeRight: () => rightCalled = true,
+        ),
+      ),
+    );
 
     await tester.drag(find.byType(SwipeCardDraggable), const Offset(350, 0));
     await tester.pumpAndSettle();
@@ -35,12 +43,15 @@ void main() {
     expect(rightCalled, isTrue);
   });
 
-  testWidgets('drag izquierda por encima del umbral dispara onSwipeLeft', (tester) async {
+  testWidgets('drag izquierda por encima del umbral dispara onSwipeLeft', (
+    tester,
+  ) async {
     var leftCalled = false;
-    await tester.pumpWidget(_wrap(SwipeCardDraggable(
-      event: _event,
-      onSwipeLeft: () => leftCalled = true,
-    )));
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(event: _event, onSwipeLeft: () => leftCalled = true),
+      ),
+    );
 
     await tester.drag(find.byType(SwipeCardDraggable), const Offset(-350, 0));
     await tester.pumpAndSettle();
@@ -48,13 +59,19 @@ void main() {
     expect(leftCalled, isTrue);
   });
 
-  testWidgets('drag por debajo del umbral no dispara ningún callback', (tester) async {
+  testWidgets('drag por debajo del umbral no dispara ningún callback', (
+    tester,
+  ) async {
     var called = false;
-    await tester.pumpWidget(_wrap(SwipeCardDraggable(
-      event: _event,
-      onSwipeLeft: () => called = true,
-      onSwipeRight: () => called = true,
-    )));
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeLeft: () => called = true,
+          onSwipeRight: () => called = true,
+        ),
+      ),
+    );
 
     await tester.drag(find.byType(SwipeCardDraggable), const Offset(80, 0));
     await tester.pumpAndSettle();
