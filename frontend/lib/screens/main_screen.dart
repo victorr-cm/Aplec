@@ -7,7 +7,7 @@ import '../utils/constants.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
-import 'search_screen.dart';
+import 'swipe_feed/swipe_feed_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -49,7 +49,7 @@ class _MainScreenState extends State<MainScreen> {
 
   final List<Widget> _screens = [
     const HomeScreen(),
-    const SearchScreen(),
+    const SwipeFeedScreen(),
     const MapScreen(),
     const Center(child: Text(AppStrings.tabGamificacion)),
     const ProfileScreen(),
