@@ -41,8 +41,11 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.error_outline,
-                        size: 48, color: Colors.grey.shade400),
+                    Icon(
+                      Icons.error_outline,
+                      size: 48,
+                      color: Colors.grey.shade400,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       provider.error!,
@@ -80,8 +83,11 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(Icons.bookmark_border,
-                        size: 72, color: Colors.grey.shade300),
+                    Icon(
+                      Icons.bookmark_border,
+                      size: 72,
+                      color: Colors.grey.shade300,
+                    ),
                     const SizedBox(height: 20),
                     const Text(
                       'Aún no tienes eventos guardados',
@@ -157,8 +163,11 @@ class _SavedEventCard extends StatelessWidget {
                 width: 100,
                 height: 100,
                 color: Colors.grey.shade200,
-                child: Icon(Icons.image_outlined,
-                    color: Colors.grey.shade400, size: 32),
+                child: Icon(
+                  Icons.image_outlined,
+                  color: Colors.grey.shade400,
+                  size: 32,
+                ),
               ),
             ),
           ),
@@ -183,8 +192,11 @@ class _SavedEventCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Icon(Icons.location_on_outlined,
-                          size: 13, color: Colors.grey.shade500),
+                      Icon(
+                        Icons.location_on_outlined,
+                        size: 13,
+                        color: Colors.grey.shade500,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         event.location,
@@ -199,8 +211,11 @@ class _SavedEventCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      Icon(Icons.calendar_today_outlined,
-                          size: 13, color: Colors.grey.shade500),
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 13,
+                        color: Colors.grey.shade500,
+                      ),
                       const SizedBox(width: 4),
                       Text(
                         event.date,

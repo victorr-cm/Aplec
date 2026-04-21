@@ -32,8 +32,9 @@ void main() {
   group('SavedEventsScreen', () {
     testWidgets('shows loading indicator while fetching', (tester) async {
       final completer = Completer<List<EventModel>>();
-      when(() => mockService.getSavedEvents())
-          .thenAnswer((_) => completer.future);
+      when(
+        () => mockService.getSavedEvents(),
+      ).thenAnswer((_) => completer.future);
 
       final provider = SavedEventsProvider(service: mockService);
       await tester.pumpWidget(_buildScreen(provider));
@@ -92,9 +93,12 @@ void main() {
       expect(find.text('Dansa Contemporània'), findsOneWidget);
     });
 
-    testWidgets('shows error state and retry button on failure', (tester) async {
-      when(() => mockService.getSavedEvents())
-          .thenThrow(Exception('sin conexión'));
+    testWidgets('shows error state and retry button on failure', (
+      tester,
+    ) async {
+      when(
+        () => mockService.getSavedEvents(),
+      ).thenThrow(Exception('sin conexión'));
 
       final provider = SavedEventsProvider(service: mockService);
       await tester.pumpWidget(_buildScreen(provider));

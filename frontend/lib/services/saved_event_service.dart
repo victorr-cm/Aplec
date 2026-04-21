@@ -7,7 +7,7 @@ class SavedEventService {
   final ApiService _apiService;
 
   SavedEventService({ApiService? apiService})
-      : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService();
 
   Future<List<EventModel>> getSavedEvents() async {
     // TODO: reemplazar con GET /usuarios/guardados/ cuando el backend esté listo.

@@ -62,9 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.bookmark_border,
                 'Guardados',
                 () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const SavedEventsScreen(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const SavedEventsScreen()),
                 ),
               ),
               _buildDivider(),

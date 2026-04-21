@@ -58,8 +58,9 @@ void main() {
     });
 
     test('loadSavedEvents sets error on failure', () async {
-      when(() => mockService.getSavedEvents())
-          .thenThrow(Exception('connection error'));
+      when(
+        () => mockService.getSavedEvents(),
+      ).thenThrow(Exception('connection error'));
 
       await provider.loadSavedEvents();
 

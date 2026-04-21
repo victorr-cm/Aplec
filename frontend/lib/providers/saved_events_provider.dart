@@ -10,7 +10,7 @@ class SavedEventsProvider extends ChangeNotifier {
   String? _error;
 
   SavedEventsProvider({SavedEventService? service})
-      : _service = service ?? SavedEventService();
+    : _service = service ?? SavedEventService();
 
   List<EventModel> get savedEvents => List.unmodifiable(_savedEvents);
   bool get isLoading => _isLoading;
