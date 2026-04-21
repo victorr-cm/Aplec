@@ -26,8 +26,8 @@ class SwipeCardStack extends StatelessWidget {
 
     for (int i = end - 1; i >= topIndex; i--) {
       final pos = i - topIndex;
-      final scale = 1.0 - pos * 0.05;
-      final translateY = pos * -12.0;
+      final scale = 1.0 - pos * 0.04;
+      final translateY = pos * 40.0;
 
       visibleCards.add(
         Transform.scale(
@@ -45,6 +45,7 @@ class SwipeCardStack extends StatelessWidget {
 
     return Stack(
       alignment: Alignment.center,
+      clipBehavior: Clip.none,
       children: visibleCards,
     );
   }
