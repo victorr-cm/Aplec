@@ -48,8 +48,9 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
 
   Future<void> _loadSvg() async {
     try {
-      final svgStr =
-          await rootBundle.loadString('assets/maps/catalonia_comarcas.svg');
+      final svgStr = await rootBundle.loadString(
+        'assets/maps/catalonia_comarcas.svg',
+      );
       final doc = XmlDocument.parse(svgStr);
       final pathEls = doc.findAllElements('path');
 
@@ -125,41 +126,45 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
           children: [
             CircularProgressIndicator(color: Color(0xFFD4A017)),
             SizedBox(height: 12),
-            Text('Carregant el mapa…',
-                style: TextStyle(color: Colors.white70)),
+            Text('Carregant el mapa…', style: TextStyle(color: Colors.white70)),
           ],
         ),
       );
     }
     if (_paths.isEmpty) {
       return const Center(
-          child: Text('No s\'ha pogut carregar el mapa.',
-              style: TextStyle(color: Colors.white70)));
-    }
-
-    return LayoutBuilder(builder: (ctx, constraints) {
-      final size = Size(constraints.maxWidth, constraints.maxHeight);
-      return AnimatedBuilder(
-        animation: _pulseAnim,
-        builder: (_, __) => MouseRegion(
-          onHover: (e) => _onHover(e.localPosition, size),
-          onExit: (_) => setState(() => _hoveredId = null),
-          child: GestureDetector(
-            onTapUp: (d) => _onTap(d.localPosition, size),
-            child: CustomPaint(
-              painter: _MapPainter(
-                paths: _paths,
-                bounds: _bounds,
-                comarcas: widget.comarcas,
-                hoveredId: _hoveredId,
-                pulse: _pulseAnim.value,
-              ),
-              size: size,
-            ),
-          ),
+        child: Text(
+          'No s\'ha pogut carregar el mapa.',
+          style: TextStyle(color: Colors.white70),
         ),
       );
-    });
+    }
+
+    return LayoutBuilder(
+      builder: (ctx, constraints) {
+        final size = Size(constraints.maxWidth, constraints.maxHeight);
+        return AnimatedBuilder(
+          animation: _pulseAnim,
+          builder: (_, __) => MouseRegion(
+            onHover: (e) => _onHover(e.localPosition, size),
+            onExit: (_) => setState(() => _hoveredId = null),
+            child: GestureDetector(
+              onTapUp: (d) => _onTap(d.localPosition, size),
+              child: CustomPaint(
+                painter: _MapPainter(
+                  paths: _paths,
+                  bounds: _bounds,
+                  comarcas: widget.comarcas,
+                  hoveredId: _hoveredId,
+                  pulse: _pulseAnim.value,
+                ),
+                size: size,
+              ),
+            ),
+          ),
+        );
+      },
+    );
   }
 }
 
@@ -209,41 +214,45 @@ class _MapPainter extends CustomPainter {
       final isUnlocked = comarca.isUnlocked;
 
       // Shadow
-      canvas.drawPath(cp.path,
-          Paint()
-            ..color = Colors.black.withOpacity(isUnlocked ? 0.18 : 0.10)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2));
+      canvas.drawPath(
+        cp.path,
+        Paint()
+          ..color = Colors.black.withOpacity(isUnlocked ? 0.18 : 0.10)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+      );
 
       // Fill
-      final fillColor = isUnlocked
-          ? comarca.color
-          : _lockedFill;
+      final fillColor = isUnlocked ? comarca.color : _lockedFill;
       canvas.drawPath(
-          cp.path,
-          Paint()
-            ..style = PaintingStyle.fill
-            ..color = isHovered
-                ? Color.lerp(fillColor, Colors.white, 0.2)!
-                : fillColor);
+        cp.path,
+        Paint()
+          ..style = PaintingStyle.fill
+          ..color = isHovered
+              ? Color.lerp(fillColor, Colors.white, 0.2)!
+              : fillColor,
+      );
 
       // Hover overlay
       if (isHovered) {
-        canvas.drawPath(cp.path,
-            Paint()
-              ..style = PaintingStyle.fill
-              ..color = _hoverOverlay);
+        canvas.drawPath(
+          cp.path,
+          Paint()
+            ..style = PaintingStyle.fill
+            ..color = _hoverOverlay,
+        );
       }
 
       // Border
       final strokeColor = isUnlocked ? _unlockedStroke : _lockedStroke;
       canvas.drawPath(
-          cp.path,
-          Paint()
-            ..style = PaintingStyle.stroke
-            ..color = strokeColor
-            ..strokeWidth = (isUnlocked ? 1.2 : 0.8) / scale
-            ..strokeCap = StrokeCap.round
-            ..strokeJoin = StrokeJoin.round);
+        cp.path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..color = strokeColor
+          ..strokeWidth = (isUnlocked ? 1.2 : 0.8) / scale
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round,
+      );
 
       // Lock icon on locked comarcas
       if (!isUnlocked) {
@@ -253,12 +262,13 @@ class _MapPainter extends CustomPainter {
       // Glow outline on unlocked comarcas (pulsing)
       if (isUnlocked) {
         canvas.drawPath(
-            cp.path,
-            Paint()
-              ..style = PaintingStyle.stroke
-              ..color = comarca.color.withOpacity(0.4 * pulse)
-              ..strokeWidth = 3.0 / scale
-              ..strokeCap = StrokeCap.round);
+          cp.path,
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..color = comarca.color.withOpacity(0.4 * pulse)
+            ..strokeWidth = 3.0 / scale
+            ..strokeCap = StrokeCap.round,
+        );
       }
     }
 
@@ -278,8 +288,10 @@ class _MapPainter extends CustomPainter {
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    tp.paint(canvas,
-        Offset(center.dx - tp.width / 2, center.dy - tp.height / 2));
+    tp.paint(
+      canvas,
+      Offset(center.dx - tp.width / 2, center.dy - tp.height / 2),
+    );
   }
 
   @override

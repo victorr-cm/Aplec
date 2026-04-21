@@ -43,49 +43,45 @@ const _colors = [
 // IDs come directly from the Wikimedia "Mapa_comarcal_de_Catalunya.svg".
 // Order follows geographic position (N→S, W→E).
 final _comarcaData = [
-  ('path8',    "Val d'Aran"),
-  ('path12',   'Alta Ribagorça'),
-  ('path18',   'Pallars Sobirà'),
-  ('path50',   'Pallars Jussà'),
-  ('path24',   'Cerdanya'),
-  ('path30',   'Ripollès'),
-  ('path238',  'Osona'),
-  ('path40',   'Alt Empordà'),
-  ('path74',   'Berguedà'),
-  ('path42',   'Garrotxa'),
-  ('path62',   'Solsonès'),
-  ('path76',   'Baix Empordà'),
-  ('path80',   'Segarra'),
-  ('path84',   'La Selva'),
-  ('path90',   'Gironès'),
-  ('path100',  "Pla de l'Estany"),
-  ('path104',  'Alt Urgell'),
-  ('path120',  'Segrià'),
-  ('path106',  'Anoia'),
-  ('path122',  'Vallès Oriental'),
-  ('path116',  'Vallès Occidental'),
-  ('path136',  'Urgell'),
-  ('path140',  'Alt Penedès'),
-  ('path138',  'Barcelonès'),
-  ('path982',  'Garrigues'),
+  ('path8', "Val d'Aran"),
+  ('path12', 'Alta Ribagorça'),
+  ('path18', 'Pallars Sobirà'),
+  ('path50', 'Pallars Jussà'),
+  ('path24', 'Cerdanya'),
+  ('path30', 'Ripollès'),
+  ('path238', 'Osona'),
+  ('path40', 'Alt Empordà'),
+  ('path74', 'Berguedà'),
+  ('path42', 'Garrotxa'),
+  ('path62', 'Solsonès'),
+  ('path76', 'Baix Empordà'),
+  ('path80', 'Segarra'),
+  ('path84', 'La Selva'),
+  ('path90', 'Gironès'),
+  ('path100', "Pla de l'Estany"),
+  ('path104', 'Alt Urgell'),
+  ('path120', 'Segrià'),
+  ('path106', 'Anoia'),
+  ('path122', 'Vallès Oriental'),
+  ('path116', 'Vallès Occidental'),
+  ('path136', 'Urgell'),
+  ('path140', 'Alt Penedès'),
+  ('path138', 'Barcelonès'),
+  ('path982', 'Garrigues'),
   ('path1014', 'Maresme'),
   ('path1242', 'Conca de Barberà'),
   ('path1202', 'Garraf'),
   ('path1210', 'Priorat'),
-  ('path144',  'Alt Camp'),
-  ('path152',  'Tarragonès'),
-  ('path156',  'Baix Camp'),
-  ('path166',  'Ribera d\'Ebre'),
+  ('path144', 'Alt Camp'),
+  ('path152', 'Tarragonès'),
+  ('path156', 'Baix Camp'),
+  ('path166', 'Ribera d\'Ebre'),
 ];
 
 List<Comarca> _buildComarcas() {
   return List.generate(_comarcaData.length, (i) {
     final (id, name) = _comarcaData[i];
-    return Comarca(
-      id: id,
-      name: name,
-      color: _colors[i % _colors.length],
-    );
+    return Comarca(id: id, name: name, color: _colors[i % _colors.length]);
   });
 }
 
@@ -121,8 +117,10 @@ class _AlbumScreenState extends State<AlbumScreen> {
           children: [
             const Icon(Icons.lock_rounded, color: Colors.white60, size: 20),
             const SizedBox(width: 10),
-            Text('${c.name} encara no s\'ha desbloquejat',
-                style: const TextStyle(color: Colors.white70)),
+            Text(
+              '${c.name} encara no s\'ha desbloquejat',
+              style: const TextStyle(color: Colors.white70),
+            ),
           ],
         ),
         duration: const Duration(seconds: 2),
@@ -139,29 +137,43 @@ class _AlbumScreenState extends State<AlbumScreen> {
         title: Row(
           children: [
             Container(
-              width: 16, height: 16,
+              width: 16,
+              height: 16,
               decoration: BoxDecoration(
-                  color: c.color, borderRadius: BorderRadius.circular(4)),
+                color: c.color,
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             const SizedBox(width: 10),
-            Text(c.name,
-                style: const TextStyle(
-                    color: Colors.white, fontWeight: FontWeight.bold)),
+            Text(
+              c.name,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ],
         ),
-        content: Text('Obre l\'àlbum cultural de ${c.name}?',
-            style: const TextStyle(color: Colors.white70)),
+        content: Text(
+          'Obre l\'àlbum cultural de ${c.name}?',
+          style: const TextStyle(color: Colors.white70),
+        ),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Cancel·la',
-                  style: TextStyle(color: Colors.white38))),
+            onPressed: () => Navigator.pop(context),
+            child: const Text(
+              'Cancel·la',
+              style: TextStyle(color: Colors.white38),
+            ),
+          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-                backgroundColor: c.color,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10))),
+              backgroundColor: c.color,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
             onPressed: () {
               Navigator.pop(context);
               // TODO: navega a l'àlbum de la comarca
@@ -193,39 +205,47 @@ class _AlbumScreenState extends State<AlbumScreen> {
           children: [
             // ── Header ──────────────────────────────────────────────────────
             Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
                 children: [
                   const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Àlbum Cultural',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: -0.5)),
+                      Text(
+                        'Àlbum Cultural',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 24,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
+                        ),
+                      ),
                       SizedBox(height: 2),
-                      Text('Descobreix Catalunya comarca a comarca',
-                          style:
-                              TextStyle(color: Colors.white54, fontSize: 13)),
+                      Text(
+                        'Descobreix Catalunya comarca a comarca',
+                        style: TextStyle(color: Colors.white54, fontSize: 13),
+                      ),
                     ],
                   ),
                   const Spacer(),
                   // progress pill
                   Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 14, vertical: 8),
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
                       color: const Color(0xFF1E2A3A),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text('$unlocked / $total',
-                        style: const TextStyle(
-                            color: Color(0xFFD4A017),
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15)),
+                    child: Text(
+                      '$unlocked / $total',
+                      style: const TextStyle(
+                        color: Color(0xFFD4A017),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -240,8 +260,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
                   value: total > 0 ? unlocked / total : 0,
                   minHeight: 6,
                   backgroundColor: const Color(0xFF1E2A3A),
-                  valueColor:
-                      const AlwaysStoppedAnimation<Color>(Color(0xFFD4A017)),
+                  valueColor: const AlwaysStoppedAnimation<Color>(
+                    Color(0xFFD4A017),
+                  ),
                 ),
               ),
             ),
@@ -293,16 +314,16 @@ class _AlbumScreenState extends State<AlbumScreen> {
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 300),
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 14, vertical: 8),
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                       decoration: BoxDecoration(
                         color: c.isUnlocked
                             ? c.color.withOpacity(0.2)
                             : const Color(0xFF1E2A3A),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: c.isUnlocked
-                              ? c.color
-                              : Colors.white12,
+                          color: c.isUnlocked ? c.color : Colors.white12,
                           width: 1.5,
                         ),
                       ),
@@ -311,15 +332,20 @@ class _AlbumScreenState extends State<AlbumScreen> {
                         children: [
                           if (c.isUnlocked)
                             Container(
-                              width: 8, height: 8,
+                              width: 8,
+                              height: 8,
                               margin: const EdgeInsets.only(right: 6),
                               decoration: BoxDecoration(
-                                  color: c.color, shape: BoxShape.circle),
+                                color: c.color,
+                                shape: BoxShape.circle,
+                              ),
                             ),
                           if (!c.isUnlocked)
-                            const Icon(Icons.lock_rounded,
-                                size: 12,
-                                color: Colors.white30),
+                            const Icon(
+                              Icons.lock_rounded,
+                              size: 12,
+                              color: Colors.white30,
+                            ),
                           const SizedBox(width: 4),
                           Text(
                             c.name,
