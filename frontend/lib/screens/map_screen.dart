@@ -9,6 +9,8 @@ import '../utils/constants.dart';
 import '../providers/event_provider.dart';
 import '../models/event_model.dart';
 import '../screens/event_detail_screen.dart';
+import 'package:geolocator/geolocator.dart';
+import '../services/api_service_filtros.dart'; // <-- AÑADIDO: Importación del servicio
 
 const Map<String, List<String>> kLocationOptions = {
   'Barcelona y alrededores': ['comarca', 'Barcelonès'],
@@ -43,11 +45,19 @@ class _MapScreenState extends State<MapScreen> {
   String _priceType = '';
   String _searchQuery = '';
 
+  // User location state
+  LatLng? _userLocation;
+  StreamSubscription<Position>? _positionStreamSubscription;
+  // <-- AÑADIDO: Variables para la búsqueda en el backend
+  List<EventModel> _searchResults = [];
+  bool _isSearching = false;
+
   // Centro de Barcelona
   static const LatLng _center = LatLng(41.3851, 2.1734);
 
   @override
   void dispose() {
+    _positionStreamSubscription?.cancel();
     _debounceTimer?.cancel();
     _debounce?.cancel();
     _searchController.dispose();
@@ -58,8 +68,55 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _initLocationService();
       _updateEventsInView();
     });
+  }
+
+  Future<void> _initLocationService() async {
+    bool serviceEnabled;
+    LocationPermission permission;
+
+    // Test if location services are enabled.
+    serviceEnabled = await Geolocator.isLocationServiceEnabled();
+    if (!serviceEnabled) return;
+
+    permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.denied) {
+      // Permission screen should have handled this, but just in case
+      return;
+    }
+
+    if (permission == LocationPermission.deniedForever) return;
+
+    // Get initial position
+    try {
+      final position = await Geolocator.getCurrentPosition();
+      if (mounted) {
+        setState(() {
+          _userLocation = LatLng(position.latitude, position.longitude);
+        });
+        // Optionally move to user location on start
+        _mapController.move(_userLocation!, 15.0);
+      }
+    } catch (e) {
+      debugPrint('Error getting initial position: $e');
+    }
+
+    // Listen to location changes
+    _positionStreamSubscription =
+        Geolocator.getPositionStream(
+          locationSettings: const LocationSettings(
+            accuracy: LocationAccuracy.high,
+            distanceFilter: 10,
+          ),
+        ).listen((Position position) {
+          if (mounted) {
+            setState(() {
+              _userLocation = LatLng(position.latitude, position.longitude);
+            });
+          }
+        });
   }
 
   void _updateEventsInView() {
@@ -86,6 +143,53 @@ class _MapScreenState extends State<MapScreen> {
       const Duration(milliseconds: 500),
       _updateEventsInView,
     );
+  }
+
+  // <-- AÑADIDO: Nueva función de búsqueda similar a la del Home
+  void _onSearchChanged(String value) {
+    setState(() {
+      _searchQuery = value;
+    });
+
+    if (_debounce?.isActive ?? false) _debounce!.cancel();
+
+    if (value.isEmpty) {
+      setState(() {
+        _searchResults = [];
+        _isSearching = false;
+      });
+      _applyFiltersToProvider(); // Refrescar los pines del mapa sin filtro de texto
+      return;
+    }
+
+    _debounce = Timer(const Duration(milliseconds: 500), () async {
+      setState(() {
+        _isSearching = true;
+      });
+
+      // 1. Actualizamos los pines del mapa aplicando el nuevo texto
+      _applyFiltersToProvider();
+
+      // 2. Buscamos en el backend para rellenar el dropdown
+      try {
+        final results = await ApiServiceFiltros().getFilteredEvents(
+          search: value,
+        );
+        if (mounted) {
+          setState(() {
+            _searchResults = results;
+            _isSearching = false;
+          });
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() {
+            _searchResults = [];
+            _isSearching = false;
+          });
+        }
+      }
+    });
   }
 
   static const Map<String, IconData> _categoryKeywords = {
@@ -329,6 +433,30 @@ class _MapScreenState extends State<MapScreen> {
                       },
                     ),
                   ),
+                  if (_userLocation != null)
+                    MarkerLayer(
+                      markers: [
+                        Marker(
+                          point: _userLocation!,
+                          width: 25,
+                          height: 25,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.blue,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
+                              boxShadow: const [
+                                BoxShadow(
+                                  color: Colors.black26,
+                                  blurRadius: 4,
+                                  offset: Offset(0, 2),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                 ],
               ),
 
@@ -359,35 +487,37 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                               child: TextField(
                                 controller: _searchController,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   hintText: 'Buscar eventos, artistas...',
-                                  hintStyle: TextStyle(
+                                  hintStyle: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 15,
                                   ),
-                                  prefixIcon: Icon(
+                                  prefixIcon: const Icon(
                                     Icons.search,
                                     color: Colors.grey,
                                   ),
+                                  // <-- AÑADIDO: Botón para limpiar el buscador
+                                  suffixIcon: _searchQuery.isNotEmpty
+                                      ? IconButton(
+                                          icon: const Icon(
+                                            Icons.close,
+                                            color: Colors.grey,
+                                          ),
+                                          onPressed: () {
+                                            _searchController.clear();
+                                            _onSearchChanged('');
+                                            FocusScope.of(context).unfocus();
+                                          },
+                                        )
+                                      : null,
                                   border: InputBorder.none,
-                                  contentPadding: EdgeInsets.symmetric(
+                                  contentPadding: const EdgeInsets.symmetric(
                                     vertical: 15,
                                   ),
                                 ),
-                                onChanged: (value) {
-                                  setState(() {
-                                    _searchQuery = value;
-                                  });
-                                  if (_debounce?.isActive ?? false) {
-                                    _debounce!.cancel();
-                                  }
-                                  _debounce = Timer(
-                                    const Duration(milliseconds: 500),
-                                    () {
-                                      _applyFiltersToProvider();
-                                    },
-                                  );
-                                },
+                                onChanged:
+                                    _onSearchChanged, // <-- AÑADIDO: Llama a la nueva función
                               ),
                             ),
                           ),
@@ -464,7 +594,7 @@ class _MapScreenState extends State<MapScreen> {
 
                     // Live search suggestions dropdown
                     if (_searchQuery.isNotEmpty)
-                      _buildSearchSuggestions(eventProvider),
+                      _buildSearchSuggestions(), // <-- MODIFICADO: Ya no necesita pasar el provider
                   ],
                 ),
               ),
@@ -473,7 +603,11 @@ class _MapScreenState extends State<MapScreen> {
           floatingActionButton: FloatingActionButton(
             backgroundColor: AppColors.primary,
             onPressed: () {
-              _mapController.move(_center, 13.0);
+              if (_userLocation != null) {
+                _mapController.move(_userLocation!, 15.0);
+              } else {
+                _mapController.move(_center, 13.0);
+              }
             },
             child: const Icon(Icons.my_location, color: Colors.white),
           ),
@@ -482,31 +616,63 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  Widget _buildSearchSuggestions(EventProvider eventProvider) {
-    // Combine both lists and local filter by search query (case insensitive)
-    final allEvents = [
-      ...eventProvider.eventsToday,
-      ...eventProvider.eventsWeekly,
-    ];
+  // <-- AÑADIDO/MODIFICADO: Lógica del Dropdown migrada a resultados del Backend
+  Widget _buildSearchSuggestions() {
+    if (_searchQuery.isEmpty) return const SizedBox.shrink();
 
-    // De-duplicate by ID
-    final uniqueEvents = <String, EventModel>{};
-    for (var e in allEvents) {
-      uniqueEvents[e.id] = e;
+    // Estado 1: Cargando la petición del backend
+    if (_isSearching) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          ),
+        ),
+      );
     }
 
-    final query = _searchQuery.toLowerCase();
-    final suggestions = uniqueEvents.values
-        .where(
-          (e) =>
-              e.title.toLowerCase().contains(query) ||
-              e.location.toLowerCase().contains(query) ||
-              e.category.toLowerCase().contains(query),
-        )
-        .take(5)
-        .toList();
+    // Estado 2: No hay resultados en el backend
+    if (_searchResults.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(15),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.1),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: const Center(
+            child: Text(
+              'No se encontraron eventos',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+        ),
+      );
+    }
 
-    if (suggestions.isEmpty) return const SizedBox.shrink();
+    // Estado 3: Mostrar resultados del backend
+    final suggestions = _searchResults.take(5).toList();
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -538,7 +704,9 @@ class _MapScreenState extends State<MapScreen> {
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
                 child: Image.network(
-                  event.imageUrl,
+                  event.imageUrl.isNotEmpty
+                      ? event.imageUrl
+                      : 'https://via.placeholder.com/40',
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
@@ -562,17 +730,17 @@ class _MapScreenState extends State<MapScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               onTap: () {
-                // When selecting a suggestion, center map on it and close suggestions
+                // Centrar el mapa en el evento seleccionado (igual que lo que tenías)
                 if (event.latitude != null && event.longitude != null) {
                   _mapController.move(
                     LatLng(event.latitude!, event.longitude!),
                     15.0,
                   );
                 }
-                FocusScope.of(context).unfocus(); // close keyboard
+                FocusScope.of(context).unfocus(); // Cerrar teclado
                 setState(() {
                   _searchController.text = event.title;
-                  _searchQuery = ''; // hide suggestions
+                  _searchQuery = ''; // Ocultar dropdown
                 });
               },
             );
