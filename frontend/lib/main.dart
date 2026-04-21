@@ -8,6 +8,7 @@ import 'package:aplec/screens/location_permission_screen.dart';
 import 'package:aplec/screens/swipe_feed/swipe_feed_screen.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/auth_provider.dart';
+import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
@@ -19,6 +20,7 @@ Future<void> main() async {
       providers: [
         ChangeNotifierProvider(create: (_) => EventProvider()),
         ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => SavedEventsProvider()),
       ],
       child: const AplecApp(),
     ),

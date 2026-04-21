@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/saved_events_provider.dart';
 import '../services/auth_service.dart';
 import 'my_events_screen.dart';
+import 'saved_events/saved_events_screen.dart';
 import '../utils/constants.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -13,6 +15,14 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<SavedEventsProvider>().loadSavedEvents();
+    });
+  }
+
   void _showComingSoon(BuildContext context) {
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
@@ -51,7 +61,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.bookmark_border,
                 'Guardados',
-                () => _showComingSoon(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SavedEventsScreen()),
+                ),
               ),
               _buildDivider(),
               _buildTile(
@@ -202,14 +214,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // ─── STATS ROW ───────────────────────────────────────
 
   Widget _buildStatsRow() {
-    return Row(
-      children: [
-        _buildStatCard('Guardados', '0', Icons.bookmark_border),
-        const SizedBox(width: 10),
-        _buildStatCard('Próximos', '0', Icons.calendar_today_outlined),
-        const SizedBox(width: 10),
-        _buildStatCard('Historial', '0', Icons.history),
-      ],
+    return Consumer<SavedEventsProvider>(
+      builder: (context, savedProvider, _) {
+        return Row(
+          children: [
+            _buildStatCard(
+              'Guardados',
+              '${savedProvider.savedEvents.length}',
+              Icons.bookmark_border,
+            ),
+            const SizedBox(width: 10),
+            _buildStatCard('Próximos', '0', Icons.calendar_today_outlined),
+            const SizedBox(width: 10),
+            _buildStatCard('Historial', '0', Icons.history),
+          ],
+        );
+      },
     );
   }
 
