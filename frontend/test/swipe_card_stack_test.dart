@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/widgets/swipe_card.dart';
+import 'package:aplec/widgets/swipe_card_draggable.dart';
 import 'package:aplec/widgets/swipe_card_stack.dart';
 
 EventModel _event(String id) => EventModel(
@@ -57,15 +58,13 @@ void main() {
     expect(find.byType(SwipeCard), findsNothing);
   });
 
-  testWidgets('la carta top no tiene IgnorePointer activo', (tester) async {
+  testWidgets('la carta top es SwipeCardDraggable y hay 3 SwipeCard en total', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(body: SwipeCardStack(events: _fiveEvents)),
       ),
     );
-    final ignorePointers = tester.widgetList<IgnorePointer>(
-      find.byType(IgnorePointer),
-    ).toList();
-    expect(ignorePointers.any((ip) => !ip.ignoring), isTrue);
+    expect(find.byType(SwipeCardDraggable), findsOneWidget);
+    expect(find.byType(SwipeCard), findsNWidgets(3));
   });
 }

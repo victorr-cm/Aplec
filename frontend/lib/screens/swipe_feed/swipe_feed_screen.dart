@@ -12,6 +12,16 @@ class SwipeFeedScreen extends StatefulWidget {
 class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
   int _topIndex = 0;
 
+  void _onSwipeRight() {
+    final event = mockSwipeEvents[_topIndex];
+    debugPrint('swipe right on ${event.id}');
+  }
+
+  void _onSwipeLeft() {
+    final event = mockSwipeEvents[_topIndex];
+    debugPrint('swipe left on ${event.id}');
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -22,6 +32,8 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
           child: SwipeCardStack(
             events: mockSwipeEvents,
             topIndex: _topIndex,
+            onSwipeLeft: _onSwipeLeft,
+            onSwipeRight: _onSwipeRight,
           ),
         ),
       ),
