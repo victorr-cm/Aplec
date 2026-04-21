@@ -1,19 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:aplec/models/event_model.dart';
-import 'package:aplec/widgets/swipe_card.dart';
+import 'package:aplec/screens/swipe_feed/mock_events.dart';
+import 'package:aplec/widgets/swipe_card_stack.dart';
 
-const _mockEvent = EventModel(
-  id: '52587',
-  title: 'Cultura digital',
-  date: '01/01/2024',
-  imageUrl:
-      'https://agenda.cultura.gencat.cat/content/dam/agenda/ca/activitats/2024/01/24/055/annexos/cultura-digital.jpg',
-  location: 'Barcelona',
-  category: 'Altres',
-);
-
-class SwipeFeedScreen extends StatelessWidget {
+class SwipeFeedScreen extends StatefulWidget {
   const SwipeFeedScreen({super.key});
+
+  @override
+  State<SwipeFeedScreen> createState() => _SwipeFeedScreenState();
+}
+
+class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
+  int _topIndex = 0;
 
   @override
   Widget build(BuildContext context) {
@@ -22,7 +19,10 @@ class SwipeFeedScreen extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Center(
-          child: SwipeCard(event: _mockEvent),
+          child: SwipeCardStack(
+            events: mockSwipeEvents,
+            topIndex: _topIndex,
+          ),
         ),
       ),
     );
