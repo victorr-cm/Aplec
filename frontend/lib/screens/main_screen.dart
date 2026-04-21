@@ -7,12 +7,9 @@ import '../utils/constants.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
-<<<<<<< HEAD
 import 'search_screen.dart';
 import '../album/album_screen.dart';
-=======
 import 'swipe_feed/swipe_feed_screen.dart';
->>>>>>> bcdf9d2d53e56276cd14592eb19a7976898241f9
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
