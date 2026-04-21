@@ -10,7 +10,7 @@ class SwipeFeedScreen extends StatefulWidget {
 }
 
 class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
-  int _topIndex = 0;
+  final int _topIndex = 0;
 
   void _onSwipeRight() {
     final event = mockSwipeEvents[_topIndex];

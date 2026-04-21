@@ -9,10 +9,10 @@ class CataloniaMapWidget extends StatefulWidget {
   final Function(Comarca) onComarcaTap;
 
   const CataloniaMapWidget({
-    Key? key,
+    super.key,
     required this.comarcas,
     required this.onComarcaTap,
-  }) : super(key: key);
+  });
 
   @override
   State<CataloniaMapWidget> createState() => _CataloniaMapWidgetState();
@@ -145,7 +145,7 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
         final size = Size(constraints.maxWidth, constraints.maxHeight);
         return AnimatedBuilder(
           animation: _pulseAnim,
-          builder: (_, __) => MouseRegion(
+          builder: (_, _) => MouseRegion(
             onHover: (e) => _onHover(e.localPosition, size),
             onExit: (_) => setState(() => _hoveredId = null),
             child: GestureDetector(
@@ -180,7 +180,7 @@ class _MapPainter extends CustomPainter {
   static final _lockedFill = const Color(0xFFB0B8C1);
   static final _lockedStroke = const Color(0xFF7A8591);
   static final _unlockedStroke = const Color(0xFFFFFFFF);
-  static final _hoverOverlay = Colors.white.withOpacity(0.25);
+  static final _hoverOverlay = Colors.white.withValues(alpha: 0.25);
 
   _MapPainter({
     required this.paths,
@@ -217,7 +217,7 @@ class _MapPainter extends CustomPainter {
       canvas.drawPath(
         cp.path,
         Paint()
-          ..color = Colors.black.withOpacity(isUnlocked ? 0.18 : 0.10)
+          ..color = Colors.black.withValues(alpha: isUnlocked ? 0.18 : 0.10)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
       );
 
@@ -265,7 +265,7 @@ class _MapPainter extends CustomPainter {
           cp.path,
           Paint()
             ..style = PaintingStyle.stroke
-            ..color = comarca.color.withOpacity(0.4 * pulse)
+            ..color = comarca.color.withValues(alpha: 0.4 * pulse)
             ..strokeWidth = 3.0 / scale
             ..strokeCap = StrokeCap.round,
         );
@@ -283,7 +283,7 @@ class _MapPainter extends CustomPainter {
           fontSize: 10.0 / scale,
           fontFamily: Icons.lock_rounded.fontFamily,
           package: Icons.lock_rounded.fontPackage,
-          color: Colors.white.withOpacity(0.6),
+          color: Colors.white.withValues(alpha: 0.6),
         ),
       ),
       textDirection: TextDirection.ltr,

@@ -88,14 +88,14 @@ List<Comarca> _buildComarcas() {
 // ─────────────────────────────────────────────────────────────────────────────
 
 class AlbumScreen extends StatefulWidget {
-  const AlbumScreen({Key? key}) : super(key: key);
+  const AlbumScreen({super.key});
 
   @override
   State<AlbumScreen> createState() => _AlbumScreenState();
 }
 
 class _AlbumScreenState extends State<AlbumScreen> {
-  late List<Comarca> _comarcas = _buildComarcas();
+  final List<Comarca> _comarcas = _buildComarcas();
 
   void _onTap(Comarca comarca) {
     if (comarca.isUnlocked) {
@@ -280,7 +280,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                     borderRadius: BorderRadius.circular(20),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.4),
+                        color: Colors.black.withValues(alpha: 0.4),
                         blurRadius: 20,
                         offset: const Offset(0, 8),
                       ),
@@ -306,7 +306,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: _comarcas.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                separatorBuilder: (_, _) => const SizedBox(width: 8),
                 itemBuilder: (_, i) {
                   final c = _comarcas[i];
                   return GestureDetector(
@@ -319,7 +319,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: c.isUnlocked
-                            ? c.color.withOpacity(0.2)
+                            ? c.color.withValues(alpha: 0.2)
                             : const Color(0xFF1E2A3A),
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(

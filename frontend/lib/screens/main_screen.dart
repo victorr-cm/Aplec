@@ -7,7 +7,6 @@ import '../utils/constants.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
-import 'search_screen.dart';
 import '../album/album_screen.dart';
 import 'swipe_feed/swipe_feed_screen.dart';
 
