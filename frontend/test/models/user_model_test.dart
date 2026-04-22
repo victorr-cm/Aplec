@@ -41,7 +41,12 @@ void main() {
 
     // Boundary Value: id con valor mínimo (0)
     test('TC-UM-03: admite id con valor 0', () {
-      final json = {'id': 0, 'email': 'edge@aplec.cat', 'username': null, 'avatar': null};
+      final json = {
+        'id': 0,
+        'email': 'edge@aplec.cat',
+        'username': null,
+        'avatar': null,
+      };
 
       final user = UserModel.fromJson(json);
 
@@ -80,33 +85,39 @@ void main() {
     });
 
     // Equivalence Class: campos opcionales nulos se incluyen como null en el mapa
-    test('TC-UM-06: toJson incluye username y avatar como null cuando son nulos', () {
-      final user = UserModel(id: 6, email: 'nulo@aplec.cat');
+    test(
+      'TC-UM-06: toJson incluye username y avatar como null cuando son nulos',
+      () {
+        final user = UserModel(id: 6, email: 'nulo@aplec.cat');
 
-      final json = user.toJson();
+        final json = user.toJson();
 
-      expect(json.containsKey('username'), isTrue);
-      expect(json['username'], isNull);
-      expect(json.containsKey('avatar'), isTrue);
-      expect(json['avatar'], isNull);
-    });
+        expect(json.containsKey('username'), isTrue);
+        expect(json['username'], isNull);
+        expect(json.containsKey('avatar'), isTrue);
+        expect(json['avatar'], isNull);
+      },
+    );
 
     // Boundary Value: roundtrip completo fromJson → toJson → fromJson
-    test('TC-UM-07: roundtrip fromJson → toJson preserva todos los valores', () {
-      final original = {
-        'id': 99,
-        'email': 'rt@aplec.cat',
-        'username': 'rtuser',
-        'avatar': 'avatar.png',
-      };
+    test(
+      'TC-UM-07: roundtrip fromJson → toJson preserva todos los valores',
+      () {
+        final original = {
+          'id': 99,
+          'email': 'rt@aplec.cat',
+          'username': 'rtuser',
+          'avatar': 'avatar.png',
+        };
 
-      final user = UserModel.fromJson(original);
-      final rebuilt = UserModel.fromJson(user.toJson());
+        final user = UserModel.fromJson(original);
+        final rebuilt = UserModel.fromJson(user.toJson());
 
-      expect(rebuilt.id, equals(user.id));
-      expect(rebuilt.email, equals(user.email));
-      expect(rebuilt.username, equals(user.username));
-      expect(rebuilt.avatar, equals(user.avatar));
-    });
+        expect(rebuilt.id, equals(user.id));
+        expect(rebuilt.email, equals(user.email));
+        expect(rebuilt.username, equals(user.username));
+        expect(rebuilt.avatar, equals(user.avatar));
+      },
+    );
   });
 }
