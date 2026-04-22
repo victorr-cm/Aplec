@@ -1,0 +1,119 @@
+import 'dart:async';
+import 'dart:io';
+import 'dart:convert';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mocktail/mocktail.dart';
+import 'package:http/http.dart' as http;
+import 'package:aplec/services/event_service.dart';
+import 'package:aplec/services/api_service.dart';
+
+class MockApiService extends Mock implements ApiService {}
+
+void main() {
+  setUpAll(() {
+    dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+  });
+
+  late MockApiService mockApi;
+  late EventService service;
+
+  setUp(() {
+    mockApi = MockApiService();
+    service = EventService.forTesting(mockApi);
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // Singleton pattern
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService singleton', () {
+    // El patrón singleton garantiza que la factoría devuelve siempre la misma instancia
+    test('TC-ES-01: EventService() devuelve siempre la misma instancia', () {
+      final a = EventService();
+      final b = EventService();
+      expect(identical(a, b), isTrue);
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // requestAccess
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.requestAccess', () {
+    // Equivalence Class válida: HTTP 201 → success true
+    test('TC-ES-02: devuelve success:true cuando el servidor responde 201', () async {
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenAnswer((_) async => http.Response('{}', 201));
+
+      final result = await service.requestAccess(42);
+
+      expect(result['success'], isTrue);
+    });
+
+    // Equivalence Class inválida (4xx): ya existe la solicitud → success false
+    test('TC-ES-03: devuelve success:false con mensaje cuando ya existe solicitud (400)', () async {
+      final body = jsonEncode({'detail': 'Ya has enviado una solicitud para este evento.'});
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await service.requestAccess(42);
+
+      expect(result['success'], isFalse);
+      expect(result['message'], isA<String>());
+    });
+
+    // Equivalence Class inválida (4xx): sin autenticación → success false
+    test('TC-ES-04: devuelve success:false cuando el usuario no está autenticado (401)', () async {
+      final body = jsonEncode({'detail': 'Las credenciales de autenticación no se proveyeron.'});
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenAnswer((_) async => http.Response(body, 401));
+
+      final result = await service.requestAccess(1);
+
+      expect(result['success'], isFalse);
+    });
+
+    // Boundary Value: SocketException → mensaje de red
+    test('TC-ES-05: devuelve mensaje de sin conexión cuando hay SocketException', () async {
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenThrow(const SocketException('Network unreachable'));
+
+      final result = await service.requestAccess(1);
+
+      expect(result['success'], isFalse);
+      expect(result['message'], equals('Sin conexión a internet.'));
+    });
+
+    // Boundary Value: TimeoutException → mensaje de timeout
+    test('TC-ES-06: devuelve mensaje de timeout cuando la petición tarda demasiado', () async {
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenThrow(TimeoutException('Request timeout'));
+
+      final result = await service.requestAccess(1);
+
+      expect(result['success'], isFalse);
+      expect(result['message'], contains('tardó demasiado'));
+    });
+
+    // Boundary Value: error genérico inesperado → capturado
+    test('TC-ES-07: captura errores inesperados y devuelve success:false', () async {
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenThrow(Exception('Unexpected error'));
+
+      final result = await service.requestAccess(1);
+
+      expect(result['success'], isFalse);
+      expect(result['message'], isA<String>());
+    });
+
+    // Equivalence Class: campo 'error' en respuesta de fallo
+    test('TC-ES-08: extrae mensaje del campo "error" en respuesta JSON', () async {
+      final body = jsonEncode({'error': 'Evento no encontrado.'});
+      when(() => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')))
+          .thenAnswer((_) async => http.Response(body, 404));
+
+      final result = await service.requestAccess(999);
+
+      expect(result['message'], equals('Evento no encontrado.'));
+    });
+  });
+}
