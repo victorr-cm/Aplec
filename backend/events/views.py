@@ -168,7 +168,12 @@ class EventoMapaView(generics.ListAPIView):
                 ubicacion__longitud__lte=lon_max,
             )
 
-        return queryset.order_by("fecha_inicio", "id")[: self.MAP_HARD_CAP]
+        return queryset
+
+    def filter_queryset(self, queryset):
+        """Aplica filtros de DRF y luego el hard-cap de 300 eventos."""
+        queryset = super().filter_queryset(queryset)
+        return queryset[: self.MAP_HARD_CAP]
 
     def list(self, request, *args, **kwargs):
         cache_key = self._get_cache_key(request)
