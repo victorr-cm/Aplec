@@ -219,7 +219,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       Text(
                         'Àlbum Cultural',
                         style: GoogleFonts.outfit(
-                          color: Colors.black87,
+                          color: AppColors.primary,
                           fontSize: 28,
                           fontWeight: FontWeight.w900,
                           letterSpacing: -1,
