@@ -1,0 +1,42 @@
+version: "3.9"
+
+services:
+  web:
+    image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:latest
+    env_file:
+      - ./.env
+    expose:
+      - "8000"
+    depends_on:
+      - redis
+    restart: unless-stopped
+    networks:
+      - aplec-network
+    volumes:
+      - static_volume:/app/staticfiles
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    networks:
+      - aplec-network
+
+  nginx:
+    image: nginx:1.25-alpine
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - static_volume:/app/staticfiles:ro
+    depends_on:
+      - web
+    restart: unless-stopped
+    networks:
+      - aplec-network
+
+volumes:
+  static_volume:
+
+networks:
+  aplec-network:
+    driver: bridge
