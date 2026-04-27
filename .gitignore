@@ -239,3 +239,4 @@ frontend/**/*.jks
 .antigravity/
 .idea/
 CLAUDE.md
+docs/

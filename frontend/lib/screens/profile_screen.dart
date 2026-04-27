@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../services/auth_service.dart';
 import 'my_events_screen.dart';
@@ -370,6 +371,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildLogoutButton(BuildContext context) {
     return OutlinedButton.icon(
       onPressed: () async {
+        context.read<EventProvider>().clearCache();
         await context.read<AuthProvider>().logout();
         if (context.mounted) {
           Navigator.of(context, rootNavigator: true).pushReplacementNamed('/');

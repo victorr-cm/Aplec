@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
@@ -48,8 +49,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    widget.event.imageUrl.isNotEmpty
+                  CachedNetworkImage(
+                    imageUrl: widget.event.imageUrl.isNotEmpty
                         ? widget.event.imageUrl
                         : 'https://via.placeholder.com/400x300',
                     fit: BoxFit.cover,

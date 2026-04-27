@@ -148,6 +148,21 @@ REST_FRAMEWORK = {
 }
 
 
+# ---------- Cache (Redis) ----------
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": env("REDIS_URL", "redis://redis:6379/1"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "IGNORE_EXCEPTIONS": True,  # fallback silencioso a DB si Redis no está disponible
+        },
+        "TIMEOUT": 300,  # 5 minutos por defecto
+    }
+}
+
+
 # ---------- Simple JWT ----------
 
 SIMPLE_JWT = {
