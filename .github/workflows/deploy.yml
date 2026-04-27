@@ -67,17 +67,34 @@ jobs:
           key: ${{ secrets.EC2_SSH_KEY }}
           envs: ECR_REGISTRY,ECR_REPOSITORY,AWS_REGION
           script: |
+            set -euo pipefail
+
             # Login EC2 → ECR
             aws ecr get-login-password --region "$AWS_REGION" | \
               docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
-            # Pull latest image and restart
             cd ~/aplec
+
+            # Pull the new image
             ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
               docker compose -f docker-compose.prod.yml pull web
 
+            # Start web + redis only (no nginx yet — avoid healthcheck race on first deploy)
             ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
-              docker compose -f docker-compose.prod.yml up -d
+              docker compose -f docker-compose.prod.yml up -d web redis
+
+            # Wait until gunicorn is accepting connections (max 90s)
+            echo "Waiting for gunicorn..."
+            for i in $(seq 1 18); do
+              if docker compose -f docker-compose.prod.yml exec -T web \
+                   python -c 'import socket; s=socket.socket(); s.connect(("localhost", 8000)); s.close()' 2>/dev/null; then
+                echo "gunicorn is ready"
+                break
+              fi
+              [ "$i" -eq 18 ] && { echo "Timed out waiting for gunicorn"; exit 1; }
+              echo "  attempt $i/18..."
+              sleep 5
+            done
 
             # Migrations and static files
             docker compose -f docker-compose.prod.yml exec -T web \
@@ -85,6 +102,10 @@ jobs:
 
             docker compose -f docker-compose.prod.yml exec -T web \
               python manage.py collectstatic --noinput
+
+            # Start full stack — nginx waits for healthcheck which now passes immediately
+            ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
+              docker compose -f docker-compose.prod.yml up -d
 
             # Cleanup dangling images
             docker image prune -f
