@@ -2,6 +2,8 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from django.urls import path
 
+from gamification.views import UserBadgeProgressView
+
 from .views import (
     AvatarUploadView,
     ChangePasswordView,
@@ -54,4 +56,8 @@ perfil_urlpatterns = [
     path("perfil/me/location/", UserLocationUpdateView.as_view(), name="user-location-update"),
 ]
 
-urlpatterns = auth_urlpatterns + perfil_urlpatterns
+usuarios_urlpatterns = [
+    path("usuarios/me/insignias/", UserBadgeProgressView.as_view(), name="user-badges-progress"),
+]
+
+urlpatterns = auth_urlpatterns + perfil_urlpatterns + usuarios_urlpatterns
