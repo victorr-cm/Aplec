@@ -11,6 +11,20 @@ class EventProvider extends ChangeNotifier {
   final List<EventModel> _eventsToday = [];
   final List<EventModel> _eventsWeekly = [];
   final List<EventModel> _mapEvents = [];
+
+  // In-memory event cache: id -> EventModel
+  final Map<String, EventModel> _cache = {};
+
+  // Map bbox cache: cache_key -> (timestamp, events)
+  final Map<String, (DateTime, List<EventModel>)> _mapCache = {};
+  static const int _mapCacheMaxEntries = 10;
+  static const Duration _mapCacheTtl = Duration(minutes: 2);
+
+  // Pagination state
+  String? _nextUrl;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
+
   bool _isLoading = false;
   String? _error;
 
@@ -22,8 +36,25 @@ class EventProvider extends ChangeNotifier {
   List<EventModel> get eventsWeekly => _eventsWeekly;
   List<EventModel> get mapEvents => _mapEvents;
   bool get isLoading => _isLoading;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMore => _hasMore;
   String? get error => _error;
 
+  // ── Helpers de test (solo en debug / test) ──────────────────────────
+  @visibleForTesting
+  void setNextUrlForTest(String? url) {
+    _nextUrl = url;
+    _hasMore = url != null;
+  }
+
+  @visibleForTesting
+  void addEventsWeeklyForTest(List<EventModel> events) {
+    _eventsWeekly
+      ..clear()
+      ..addAll(events);
+  }
+
+  // ── Carga inicial de eventos ────────────────────────────────────────
   Future<void> loadEvents({
     List<int>? categorias,
     String? ciudad,
@@ -36,12 +67,13 @@ class EventProvider extends ChangeNotifier {
   }) async {
     _isLoading = true;
     _error = null;
+    _nextUrl = null;
+    _hasMore = false;
     notifyListeners();
 
     try {
-      if (kDebugMode) {
-        debugPrint('API REQUEST (Home): GET /eventos/');
-      }
+      if (kDebugMode) debugPrint('API REQUEST (Home): GET /eventos/');
+
       final realEvents = await _filtrosService.getFilteredEvents(
         categorias: categorias,
         ciudad: ciudad,
@@ -52,6 +84,14 @@ class EventProvider extends ChangeNotifier {
         esGratuito: esGratuito,
         search: search,
       );
+
+      // Actualizar nextUrl y hasMore desde la respuesta paginada
+      final paginationInfo = _filtrosService.lastPaginationInfo;
+      if (paginationInfo != null) {
+        _nextUrl = paginationInfo['next'] as String?;
+        _hasMore = _nextUrl != null;
+      }
+
       if (kDebugMode) {
         debugPrint('API RESPONSE (Home): ${realEvents.length} events found.');
       }
@@ -59,106 +99,209 @@ class EventProvider extends ChangeNotifier {
       _eventsToday.clear();
       _eventsWeekly.clear();
 
+      // Añadir al caché local
+      for (final event in realEvents) {
+        _cache[event.id] = event;
+      }
+
       if (realEvents.isNotEmpty) {
-        // Simple logic to distribute: first 3 to "Today", rest to "Weekly"
-        // In a real app, this should be based on the actual date.
         if (realEvents.length > 3) {
           _eventsToday.addAll(realEvents.take(3));
           _eventsWeekly.addAll(realEvents.skip(3));
         } else {
           _eventsToday.addAll(realEvents);
         }
-      } else {
-        // Fallback to dummy data ONLY if no real events are found in DB
-        // so the UI doesn't look empty during development
-        _eventsWeekly.addAll([
-          const EventModel(
-            id: 'dummy1',
-            title: 'Evento de Prueba (DB vacía)',
-            date: 'Hoy',
-            imageUrl:
-                'https://images.unsplash.com/photo-1540575861501-7ad05823c23d',
-            location: 'Barcelona',
-            category: 'Cultura',
-          ),
-          const EventModel(
-            id: 'dummy2',
-            title: 'Otro Evento Mock',
-            date: 'Próximamente',
-            imageUrl:
-                'https://images.unsplash.com/photo-1501281668745-f7f57925c3b4',
-            location: 'Lleida',
-            category: 'Música',
-          ),
-        ]);
       }
     } catch (e) {
-      _error = "Error al cargar los eventos: $e";
+      _error = 'Error al cargar los eventos: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  // ── Cargar más eventos (paginación) ────────────────────────────────
+  Future<void> loadMoreEvents() async {
+    if (_isLoadingMore || !_hasMore || _nextUrl == null) return;
+
+    _isLoadingMore = true;
+    notifyListeners();
+
+    try {
+      // Extraer solo el path+query de la URL completa
+      final uri = Uri.parse(_nextUrl!);
+      final endpoint = uri.path + (uri.query.isNotEmpty ? '?${uri.query}' : '');
+
+      final response = await _apiService.get(endpoint);
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        List<dynamic> eventsJson;
+
+        if (decoded is Map<String, dynamic> && decoded.containsKey('results')) {
+          eventsJson = decoded['results'] as List<dynamic>;
+          _nextUrl = decoded['next'] as String?;
+          _hasMore = _nextUrl != null;
+        } else if (decoded is List) {
+          eventsJson = decoded;
+          _nextUrl = null;
+          _hasMore = false;
+        } else {
+          eventsJson = [];
+          _nextUrl = null;
+          _hasMore = false;
+        }
+
+        final newEvents = eventsJson
+            .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .toList();
+        for (final event in newEvents) {
+          _cache[event.id] = event;
+        }
+        _eventsWeekly.addAll(newEvents);
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error loading more events: $e');
+    } finally {
+      _isLoadingMore = false;
+      notifyListeners();
+    }
+  }
+
+  // ── Eventos del mapa (con caché en memoria) ─────────────────────────
   Future<void> loadMapEvents({
     double? latMin,
     double? latMax,
     double? lonMin,
     double? lonMax,
   }) async {
+    final cacheKey = _buildMapCacheKey(latMin, latMax, lonMin, lonMax);
+
+    // Consultar caché local del mapa
+    if (_mapCache.containsKey(cacheKey)) {
+      final (timestamp, cachedEvents) = _mapCache[cacheKey]!;
+      if (DateTime.now().difference(timestamp) < _mapCacheTtl) {
+        _mapEvents
+          ..clear()
+          ..addAll(cachedEvents);
+        notifyListeners();
+        return;
+      }
+      _mapCache.remove(cacheKey);
+    }
+
     _isLoading = true;
     _error = null;
     notifyListeners();
 
     try {
-      String queryParams = "";
+      String queryParams = '';
       if (latMin != null &&
           latMax != null &&
           lonMin != null &&
           lonMax != null) {
         queryParams =
-            "?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax";
+            '?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax';
       }
 
-      if (kDebugMode) {
-        debugPrint('API REQUEST: GET /eventos/mapa/$queryParams');
-      }
+      if (kDebugMode) debugPrint('API REQUEST: GET /eventos/mapa/$queryParams');
+
       final response = await _apiService.get('/eventos/mapa/$queryParams');
+
       if (kDebugMode) {
         debugPrint('API RESPONSE STATUS: ${response.statusCode}');
-        debugPrint('API RESPONSE BODY: ${response.body}');
       }
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
-        _mapEvents.clear();
-        _mapEvents.addAll(data.map((e) => EventModel.fromJson(e)).toList());
+        final events = data
+            .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+
+        // Actualizar caché de eventos individuales
+        for (final event in events) {
+          _cache[event.id] = event;
+        }
+
+        // Guardar en caché de mapa (LRU simple: eliminar la más antigua si lleno)
+        if (_mapCache.length >= _mapCacheMaxEntries) {
+          final oldestKey = _mapCache.entries
+              .reduce((a, b) => a.value.$1.isBefore(b.value.$1) ? a : b)
+              .key;
+          _mapCache.remove(oldestKey);
+        }
+        _mapCache[cacheKey] = (DateTime.now(), events);
+
+        _mapEvents
+          ..clear()
+          ..addAll(events);
       } else {
-        _error = "Error al cargar los eventos del mapa";
+        _error = 'Error al cargar los eventos del mapa';
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('API ERROR: $e');
-      }
-      _error = "Error al cargar los eventos: $e";
+      if (kDebugMode) debugPrint('API ERROR: $e');
+      _error = 'Error al cargar los eventos: $e';
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
+  // ── Detalle de evento (con caché) ───────────────────────────────────
   Future<EventModel?> getEventById(String id) async {
+    // Consultar caché primero
+    if (_cache.containsKey(id)) {
+      return _cache[id];
+    }
+
     try {
       final response = await _apiService.get('/eventos/$id/');
       if (response.statusCode == 200) {
         final data = jsonDecode(utf8.decode(response.bodyBytes));
-        return EventModel.fromJson(data);
+        final event = EventModel.fromJson(data as Map<String, dynamic>);
+        _cache[id] = event;
+        return event;
       }
     } catch (e) {
-      if (kDebugMode) {
-        debugPrint('Error fetching event $id: $e');
-      }
+      if (kDebugMode) debugPrint('Error fetching event $id: $e');
     }
     return null;
+  }
+
+  // ── Búsqueda de eventos ─────────────────────────────────────────────
+  Future<List<EventModel>> searchEvents(String query) async {
+    if (query.isEmpty) return [];
+    try {
+      final results = await _filtrosService.getFilteredEvents(search: query);
+      for (final event in results) {
+        _cache[event.id] = event;
+      }
+      return results;
+    } catch (e) {
+      return [];
+    }
+  }
+
+  // ── Limpiar caché (ej. al hacer logout) ─────────────────────────────
+  void clearCache() {
+    _cache.clear();
+    _mapCache.clear();
+  }
+
+  // ── Helpers privados ────────────────────────────────────────────────
+  String _buildMapCacheKey(
+    double? latMin,
+    double? latMax,
+    double? lonMin,
+    double? lonMax,
+  ) {
+    if (latMin == null || latMax == null || lonMin == null || lonMax == null) {
+      return 'map_no_bbox';
+    }
+    // Redondear a 2 decimales para agrupar bboxes casi idénticos
+    final lat1 = latMin.toStringAsFixed(2);
+    final lat2 = latMax.toStringAsFixed(2);
+    final lon1 = lonMin.toStringAsFixed(2);
+    final lon2 = lonMax.toStringAsFixed(2);
+    return 'map_${lat1}_${lat2}_${lon1}_$lon2';
   }
 }

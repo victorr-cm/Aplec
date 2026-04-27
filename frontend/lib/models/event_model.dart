@@ -3,37 +3,61 @@ import 'package:equatable/equatable.dart';
 class EventModel extends Equatable {
   final String id;
   final String title;
+  final String? subtitle;
+  final String? description;
   final String date;
+  final String? endDate;
+  final String? schedule;
   final String imageUrl;
   final String location;
+  final String? address;
   final String category;
   final double price;
+  final bool isFree;
   final bool isPrivate;
+  final String? urlWeb;
+  final String? urlEntrades;
+  final String? ticketButtonLabel;
   final double? latitude;
   final double? longitude;
 
   const EventModel({
     required this.id,
     required this.title,
+    this.subtitle,
+    this.description,
     required this.date,
+    this.endDate,
+    this.schedule,
     required this.imageUrl,
     required this.location,
+    this.address,
     required this.category,
     this.price = 0.0,
+    this.isFree = false,
     this.isPrivate = false,
+    this.urlWeb,
+    this.urlEntrades,
+    this.ticketButtonLabel,
     this.latitude,
     this.longitude,
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
+    final ubicacion = json['ubicacion'] as Map<String, dynamic>?;
     return EventModel(
       id: (json['id'] ?? '').toString(),
       title: json['title'] ?? json['titulo'] ?? '',
+      subtitle: json['subtitulo'] as String?,
+      description: json['descripcion'] as String?,
       date: (json['date'] ?? json['fecha_inicio'] ?? '').toString(),
+      endDate: json['fecha_fin']?.toString(),
+      schedule: json['horario'] as String?,
       imageUrl: json['imageUrl'] ?? json['imagen_url'] ?? '',
       location:
           json['location'] ??
-          (json['ubicacion'] != null ? json['ubicacion']['ciudad'] ?? '' : ''),
+          (ubicacion != null ? ubicacion['ciudad'] ?? '' : ''),
+      address: ubicacion?['direccion'] as String?,
       category:
           json['category'] ??
           (json['categorias'] != null && (json['categorias'] as List).isNotEmpty
@@ -44,21 +68,21 @@ class EventModel extends Equatable {
             (json['price'] ?? json['precio'] ?? 0.0).toString(),
           ) ??
           0.0,
+      isFree: json['es_gratuito'] == true,
       isPrivate: json['es_privado'] == true,
+      urlWeb: json['url_web'] as String?,
+      urlEntrades: json['url_entrades'] as String?,
+      ticketButtonLabel: json['nom_boto_entrades'] as String?,
       latitude: double.tryParse(
         (json['latitude'] ??
                 json['lat'] ??
-                (json['ubicacion'] != null
-                    ? json['ubicacion']['latitud']
-                    : null))
+                (ubicacion != null ? ubicacion['latitud'] : null))
             .toString(),
       ),
       longitude: double.tryParse(
         (json['longitude'] ??
                 json['lon'] ??
-                (json['ubicacion'] != null
-                    ? json['ubicacion']['longitud']
-                    : null))
+                (ubicacion != null ? ubicacion['longitud'] : null))
             .toString(),
       ),
     );
@@ -80,12 +104,21 @@ class EventModel extends Equatable {
   List<Object?> get props => [
     id,
     title,
+    subtitle,
+    description,
     date,
+    endDate,
+    schedule,
     imageUrl,
     location,
+    address,
     category,
     price,
+    isFree,
     isPrivate,
+    urlWeb,
+    urlEntrades,
+    ticketButtonLabel,
     latitude,
     longitude,
   ];
