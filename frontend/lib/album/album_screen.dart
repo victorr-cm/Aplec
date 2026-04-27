@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:aplec/utils/constants.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'comarca_model.dart';
 import 'catalonia_map_widget.dart';
 
@@ -111,15 +113,18 @@ class _AlbumScreenState extends State<AlbumScreen> {
       SnackBar(
         behavior: SnackBarBehavior.floating,
         margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-        backgroundColor: Colors.white,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
+        ),
         content: Row(
           children: [
-            const Icon(Icons.lock_rounded, color: Colors.white60, size: 20),
+            const Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
             const SizedBox(width: 10),
             Text(
               '${c.name} encara no s\'ha desbloquejat',
-              style: const TextStyle(color: Colors.white70),
+              style: GoogleFonts.outfit(color: Colors.black87),
             ),
           ],
         ),
@@ -132,7 +137,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        backgroundColor: const Color(0xFF1E2A3A),
+        backgroundColor: Colors.white,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         title: Row(
           children: [
@@ -147,8 +152,8 @@ class _AlbumScreenState extends State<AlbumScreen> {
             const SizedBox(width: 10),
             Text(
               c.name,
-              style: const TextStyle(
-                color: Colors.white,
+              style: GoogleFonts.outfit(
+                color: Colors.black87,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -156,14 +161,14 @@ class _AlbumScreenState extends State<AlbumScreen> {
         ),
         content: Text(
           'Obre l\'àlbum cultural de ${c.name}?',
-          style: const TextStyle(color: Colors.white70),
+          style: GoogleFonts.outfit(color: Colors.black54),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text(
+            child: Text(
               'Cancel·la',
-              style: TextStyle(color: Colors.white38),
+              style: GoogleFonts.outfit(color: Colors.grey),
             ),
           ),
           ElevatedButton(
@@ -199,7 +204,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
     final total = _comarcas.length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF0D1B2E),
+      backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -208,22 +213,25 @@ class _AlbumScreenState extends State<AlbumScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
                 children: [
-                  const Column(
+                  Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Àlbum Cultural',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 24,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.5,
+                        style: GoogleFonts.outfit(
+                          color: Colors.black87,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -1,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
                         'Descobreix Catalunya comarca a comarca',
-                        style: TextStyle(color: Colors.white54, fontSize: 13),
+                        style: GoogleFonts.outfit(
+                          color: Colors.grey[600],
+                          fontSize: 14,
+                        ),
                       ),
                     ],
                   ),
@@ -235,13 +243,13 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       vertical: 8,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF1E2A3A),
+                      color: AppColors.primary.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
                       '$unlocked / $total',
-                      style: const TextStyle(
-                        color: Color(0xFFD4A017),
+                      style: GoogleFonts.outfit(
+                        color: AppColors.primary,
                         fontWeight: FontWeight.bold,
                         fontSize: 15,
                       ),
@@ -259,9 +267,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
                 child: LinearProgressIndicator(
                   value: total > 0 ? unlocked / total : 0,
                   minHeight: 6,
-                  backgroundColor: const Color(0xFF1E2A3A),
+                  backgroundColor: Colors.grey[200],
                   valueColor: const AlwaysStoppedAnimation<Color>(
-                    Color(0xFFD4A017),
+                    AppColors.primary,
                   ),
                 ),
               ),
@@ -276,15 +284,19 @@ class _AlbumScreenState extends State<AlbumScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFF152236),
-                    borderRadius: BorderRadius.circular(20),
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.4),
+                        color: Colors.black.withValues(alpha: 0.05),
                         blurRadius: 20,
-                        offset: const Offset(0, 8),
+                        offset: const Offset(0, 10),
                       ),
                     ],
+                    border: Border.all(
+                      color: Colors.grey.withValues(alpha: 0.1),
+                      width: 1,
+                    ),
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(20),
@@ -319,11 +331,13 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       ),
                       decoration: BoxDecoration(
                         color: c.isUnlocked
-                            ? c.color.withValues(alpha: 0.2)
-                            : const Color(0xFF1E2A3A),
+                            ? c.color.withValues(alpha: 0.1)
+                            : Colors.grey[100],
                         borderRadius: BorderRadius.circular(20),
                         border: Border.all(
-                          color: c.isUnlocked ? c.color : Colors.white12,
+                          color: c.isUnlocked
+                              ? c.color.withValues(alpha: 0.5)
+                              : Colors.transparent,
                           width: 1.5,
                         ),
                       ),
@@ -341,17 +355,17 @@ class _AlbumScreenState extends State<AlbumScreen> {
                               ),
                             ),
                           if (!c.isUnlocked)
-                            const Icon(
+                            Icon(
                               Icons.lock_rounded,
                               size: 12,
-                              color: Colors.white30,
+                              color: Colors.grey[400],
                             ),
                           const SizedBox(width: 4),
                           Text(
                             c.name,
-                            style: TextStyle(
+                            style: GoogleFonts.outfit(
                               fontSize: 12,
-                              color: c.isUnlocked ? c.color : Colors.white38,
+                              color: c.isUnlocked ? c.color : Colors.grey[600],
                               fontWeight: c.isUnlocked
                                   ? FontWeight.w600
                                   : FontWeight.normal,
