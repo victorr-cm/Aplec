@@ -54,26 +54,26 @@ jobs:
 
       - name: Deploy to EC2 via SSH
         uses: appleboy/ssh-action@v1.0.3
+        env:
+          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+          ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
+          envs: ECR_REGISTRY,ECR_REPOSITORY,AWS_REGION
           script: |
-            # Variables from secrets
-            ECR_REGISTRY="${{ secrets.ECR_REGISTRY }}"
-            ECR_REPOSITORY="${{ secrets.ECR_REPOSITORY }}"
-            AWS_REGION="${{ secrets.AWS_REGION }}"
-
             # Login EC2 → ECR
-            aws ecr get-login-password --region $AWS_REGION | \
-              docker login --username AWS --password-stdin $ECR_REGISTRY
+            aws ecr get-login-password --region "$AWS_REGION" | \
+              docker login --username AWS --password-stdin "$ECR_REGISTRY"
 
             # Pull latest image and restart
             cd ~/aplec
-            ECR_REGISTRY=$ECR_REGISTRY ECR_REPOSITORY=$ECR_REPOSITORY \
+            ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
               docker compose -f docker-compose.prod.yml pull web
 
-            ECR_REGISTRY=$ECR_REGISTRY ECR_REPOSITORY=$ECR_REPOSITORY \
+            ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
               docker compose -f docker-compose.prod.yml up -d
 
             # Migrations and static files
@@ -81,7 +81,7 @@ jobs:
               python manage.py migrate --noinput
 
             docker compose -f docker-compose.prod.yml exec -T web \
-              python manage.py collectstatic --noinput --clear
+              python manage.py collectstatic --noinput
 
             # Cleanup dangling images
             docker image prune -f
