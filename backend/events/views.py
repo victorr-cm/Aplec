@@ -1,5 +1,8 @@
+import hashlib
+
 from django_filters.rest_framework import DjangoFilterBackend
 
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -37,8 +40,20 @@ class CategoriaListView(generics.ListAPIView):
     def get_queryset(self):
         return Categoria.objects.filter(activa=True).order_by("nombre")
 
+    def list(self, request, *args, **kwargs):
+        cache_key = "categorias_list"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=3600)  # 1 hora
+        return response
+
 
 class EventoListView(generics.ListAPIView):
+
+    LIST_CACHE_TTL = 300  # 5 minutos
 
     serializer_class = EventoListSerializer
     permission_classes = [AllowAny]
@@ -52,6 +67,12 @@ class EventoListView(generics.ListAPIView):
     ordering_fields = ["fecha_inicio", "precio_entrada", "created_at"]
     ordering = ["fecha_inicio"]
 
+    def _get_cache_key(self, request):
+        params = sorted(request.query_params.items())
+        params_str = "&".join(f"{k}={v}" for k, v in params)
+        digest = hashlib.md5(params_str.encode()).hexdigest()  # noqa: S324
+        return f"eventos_list_{digest}"
+
     def get_queryset(self):
         return (
             Evento.objects.filter(activo=True)
@@ -59,6 +80,16 @@ class EventoListView(generics.ListAPIView):
             .prefetch_related("categorias")  # optimizaciones en la query para evitar n+1
             .distinct()
         )
+
+    def list(self, request, *args, **kwargs):
+        cache_key = self._get_cache_key(request)
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=self.LIST_CACHE_TTL)
+        return response
 
 
 class EventoDetailView(generics.RetrieveAPIView):
@@ -85,7 +116,11 @@ class EventoMapaView(generics.ListAPIView):
     GET /api/eventos/mapa/
     Devuelve eventos activos con datos mínimos para pintar marcadores en mapa.
     Acepta bounding box opcional con lat_min, lat_max, lon_min, lon_max.
+    Hard-cap de 300 eventos para evitar respuestas gigantes.
     """
+
+    MAP_CACHE_TTL = 300  # 5 minutos
+    MAP_HARD_CAP = 300
 
     pagination_class = None
     serializer_class = EventoMapaSerializer
@@ -100,6 +135,12 @@ class EventoMapaView(generics.ListAPIView):
     search_fields = ["titulo", "descripcion"]
     ordering_fields = ["fecha_inicio", "precio_entrada", "created_at"]
     ordering = ["fecha_inicio"]
+
+    def _get_cache_key(self, request):
+        params = sorted(request.query_params.items())
+        params_str = "&".join(f"{k}={v}" for k, v in params)
+        digest = hashlib.md5(params_str.encode()).hexdigest()  # noqa: S324
+        return f"eventos_mapa_{digest}"
 
     def get_queryset(self):
         queryset = Evento.objects.filter(activo=True, ubicacion__isnull=False).select_related(
@@ -127,7 +168,17 @@ class EventoMapaView(generics.ListAPIView):
                 ubicacion__longitud__lte=lon_max,
             )
 
-        return queryset.order_by("fecha_inicio", "id")
+        return queryset.order_by("fecha_inicio", "id")[: self.MAP_HARD_CAP]
+
+    def list(self, request, *args, **kwargs):
+        cache_key = self._get_cache_key(request)
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=self.MAP_CACHE_TTL)
+        return response
 
 
 class EventoUsuarioCreateView(generics.CreateAPIView):
