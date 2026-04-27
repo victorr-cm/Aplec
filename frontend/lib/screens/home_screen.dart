@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../services/api_service_filtros.dart';
@@ -344,14 +345,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  event.imageUrl.isNotEmpty
+                child: CachedNetworkImage(
+                  imageUrl: event.imageUrl.isNotEmpty
                       ? event.imageUrl
                       : 'https://via.placeholder.com/40',
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
+                  errorWidget: (context, url, error) =>
                       Container(width: 40, height: 40, color: Colors.grey[200]),
                 ),
               ),
@@ -400,7 +401,7 @@ class _HomeScreenState extends State<HomeScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 image: DecorationImage(
-                  image: NetworkImage(
+                  image: CachedNetworkImageProvider(
                     event.imageUrl.isNotEmpty
                         ? event.imageUrl
                         : 'https://via.placeholder.com/200x200',
@@ -471,7 +472,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(15),
                       image: DecorationImage(
-                        image: NetworkImage(
+                        image: CachedNetworkImageProvider(
                           event.imageUrl.isNotEmpty
                               ? event.imageUrl
                               : 'https://via.placeholder.com/200x200',
