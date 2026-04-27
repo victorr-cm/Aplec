@@ -74,16 +74,52 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (widget.event.subtitle != null &&
+                        widget.event.subtitle!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 15),
+                        child: Text(
+                          widget.event.subtitle!,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.black54,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
                     _buildInfoRow(
                       Icons.calendar_today,
-                      'Fecha',
+                      'Fecha inicio',
                       widget.event.date,
                     ),
+                    if (widget.event.endDate != null &&
+                        widget.event.endDate!.isNotEmpty) ...[
+                      const SizedBox(height: 15),
+                      _buildInfoRow(
+                        Icons.event,
+                        'Fecha fin',
+                        widget.event.endDate!,
+                      ),
+                    ],
+                    if (widget.event.schedule != null &&
+                        widget.event.schedule!.isNotEmpty) ...[
+                      const SizedBox(height: 15),
+                      _buildInfoRow(
+                        Icons.access_time,
+                        'Horario',
+                        widget.event.schedule!,
+                      ),
+                    ],
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
                       'Ubicación',
-                      widget.event.location,
+                      [
+                        if (widget.event.address != null &&
+                            widget.event.address!.isNotEmpty)
+                          widget.event.address!,
+                        widget.event.location,
+                      ].join(', '),
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
@@ -95,24 +131,41 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     _buildInfoRow(
                       Icons.euro,
                       'Precio',
-                      widget.event.price > 0
+                      widget.event.isFree
+                          ? 'Gratuito'
+                          : widget.event.price > 0
                           ? '${widget.event.price}€'
                           : 'Gratuito',
                     ),
-                    const SizedBox(height: 25),
-                    const Text(
-                      'Información del Evento',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+                    if (widget.event.urlWeb != null &&
+                        widget.event.urlWeb!.isNotEmpty) ...[
+                      const SizedBox(height: 15),
+                      _buildInfoRow(
+                        Icons.language,
+                        'Web',
+                        widget.event.urlWeb!,
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Este es un evento cargado desde la API real del backend. Aquí se mostrarían más detalles si el modelo incluyera la descripción completa.',
-                      style: TextStyle(fontSize: 16, color: Colors.black87),
-                    ),
+                    ],
+                    if (widget.event.description != null &&
+                        widget.event.description!.isNotEmpty) ...[
+                      const SizedBox(height: 25),
+                      const Text(
+                        'Información del Evento',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Outfit',
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        widget.event.description!,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 30),
                     SizedBox(
                       width: double.infinity,
@@ -138,7 +191,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             : Text(
                                 widget.isPrivate
                                     ? 'Solicitar unirse'
-                                    : 'Reservar / Entradas',
+                                    : (widget.event.ticketButtonLabel != null &&
+                                              widget
+                                                  .event
+                                                  .ticketButtonLabel!
+                                                  .isNotEmpty
+                                          ? widget.event.ticketButtonLabel!
+                                          : 'Reservar / Entradas'),
                                 style: const TextStyle(color: Colors.white),
                               ),
                       ),
