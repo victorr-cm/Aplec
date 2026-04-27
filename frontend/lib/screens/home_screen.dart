@@ -2,7 +2,6 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/api_service_filtros.dart';
 import '../providers/event_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
@@ -74,13 +73,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 500), () async {
-      setState(() {
-        _isSearching = true;
-      });
+      setState(() => _isSearching = true);
       try {
-        final results = await ApiServiceFiltros().getFilteredEvents(
-          search: value,
-        );
+        final results = await context.read<EventProvider>().searchEvents(value);
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -173,7 +168,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          _buildVerticalGrid(provider.eventsWeekly),
+          _buildVerticalGrid(provider),
           const SizedBox(height: 20),
         ],
       ),
@@ -447,59 +442,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildVerticalGrid(List<EventModel> events) {
+  Widget _buildVerticalGrid(EventProvider provider) {
+    final events = provider.eventsWeekly;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 15,
-          crossAxisSpacing: 15,
-          childAspectRatio: 0.8,
-        ),
-        itemCount: events.length,
-        itemBuilder: (context, index) {
-          final event = events[index];
-          return GestureDetector(
-            onTap: () => _navigateToDetail(event),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      image: DecorationImage(
-                        image: CachedNetworkImageProvider(
-                          event.imageUrl.isNotEmpty
-                              ? event.imageUrl
-                              : 'https://via.placeholder.com/200x200',
+      child: Column(
+        children: [
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 15,
+              crossAxisSpacing: 15,
+              childAspectRatio: 0.8,
+            ),
+            itemCount: events.length,
+            itemBuilder: (context, index) {
+              final event = events[index];
+              return GestureDetector(
+                onTap: () => _navigateToDetail(event),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          image: DecorationImage(
+                            image: CachedNetworkImageProvider(
+                              event.imageUrl.isNotEmpty
+                                  ? event.imageUrl
+                                  : 'https://via.placeholder.com/200x200',
+                            ),
+                            fit: BoxFit.cover,
+                          ),
                         ),
-                        fit: BoxFit.cover,
                       ),
                     ),
-                  ),
+                    const SizedBox(height: 8),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      event.date,
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
+                  ],
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  event.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  event.date,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                ),
-              ],
+              );
+            },
+          ),
+          if (provider.hasMore)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: provider.isLoadingMore
+                  ? const CircularProgressIndicator(color: AppColors.primary)
+                  : TextButton(
+                      onPressed: () =>
+                          context.read<EventProvider>().loadMoreEvents(),
+                      child: const Text('Cargar más eventos'),
+                    ),
             ),
-          );
-        },
+        ],
       ),
     );
   }
