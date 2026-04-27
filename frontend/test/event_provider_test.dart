@@ -115,25 +115,28 @@ void main() {
       expect(eventProvider.mapEvents.first.title, 'Map Event');
     });
 
-    test('loadEvents should use fallback when API returns empty', () async {
-      when(
-        () => mockFiltrosService.getFilteredEvents(
-          categorias: any(named: 'categorias'),
-          ciudad: any(named: 'ciudad'),
-          comarca: any(named: 'comarca'),
-          fechaDesde: any(named: 'fechaDesde'),
-          fechaHasta: any(named: 'fechaHasta'),
-          precioMax: any(named: 'precioMax'),
-          esGratuito: any(named: 'esGratuito'),
-          search: any(named: 'search'),
-        ),
-      ).thenAnswer((_) async => []);
+    test(
+      'loadEvents should leave events empty when API returns empty',
+      () async {
+        when(
+          () => mockFiltrosService.getFilteredEvents(
+            categorias: any(named: 'categorias'),
+            ciudad: any(named: 'ciudad'),
+            comarca: any(named: 'comarca'),
+            fechaDesde: any(named: 'fechaDesde'),
+            fechaHasta: any(named: 'fechaHasta'),
+            precioMax: any(named: 'precioMax'),
+            esGratuito: any(named: 'esGratuito'),
+            search: any(named: 'search'),
+          ),
+        ).thenAnswer((_) async => []);
 
-      await eventProvider.loadEvents();
+        await eventProvider.loadEvents();
 
-      expect(eventProvider.eventsWeekly.length, 2);
-      expect(eventProvider.eventsWeekly.first.id, contains('dummy'));
-    });
+        expect(eventProvider.eventsWeekly.length, 0);
+        expect(eventProvider.eventsToday.length, 0);
+      },
+    );
     group('EventProvider Error Handling', () {
       test('loadEvents should set error on failure', () async {
         when(
