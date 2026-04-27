@@ -45,6 +45,16 @@ class UserBadgeProgressView(APIView):
             # Usamos badge.category (que es un choice) para buscar en el diccionario
             current_count = category_counts.get(badge.category.lower(), 0)
 
+            is_earned = badge.id in earned_badges
+            earned_at = earned_badges.get(badge.id)
+
+            # --- LÓGICA DE DESBLOQUEO AUTOMÁTICO ---
+            # Otorga la insignia automáticamente si cumple requisitos
+            if not is_earned and current_count >= badge.required_events:
+                new_user_badge = UserBadge.objects.create(user=user, badge=badge)
+                is_earned = True
+                earned_at = new_user_badge.earned_at
+
             progress_data.append(
                 {
                     "id": badge.id,
@@ -54,8 +64,8 @@ class UserBadgeProgressView(APIView):
                     "level": badge.level,
                     "required_events": badge.required_events,
                     "current_events": current_count,
-                    "earned": badge.id in earned_badges,
-                    "earned_at": earned_badges.get(badge.id),
+                    "earned": is_earned,
+                    "earned_at": earned_at,
                 }
             )
 
