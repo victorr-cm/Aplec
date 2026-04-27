@@ -37,6 +37,29 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _navigateToDetail(EventModel event) async {
+    final eventProvider = context.read<EventProvider>();
+    final fullEvent = await eventProvider.getEventById(event.id);
+    if (!mounted) return;
+    if (fullEvent != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EventDetailScreen(
+            event: fullEvent,
+            isPrivate: fullEvent.isPrivate,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se han podido cargar los detalles de este evento'),
+        ),
+      );
+    }
+  }
+
   void _onSearchChanged(String value) {
     setState(() {
       _searchQuery = value;
@@ -348,18 +371,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => EventDetailScreen(
-                      event: event,
-                      isPrivate: event.isPrivate,
-                    ),
-                  ),
-                );
                 FocusScope.of(context).unfocus();
                 _searchController.text = event.title;
                 _onSearchChanged('');
+                _navigateToDetail(event);
               },
             );
           },
@@ -378,17 +393,7 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, index) {
           final event = events[index];
           return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(
-                    event: event,
-                    isPrivate: event.isPrivate,
-                  ),
-                ),
-              );
-            },
+            onTap: () => _navigateToDetail(event),
             child: Container(
               width: 160,
               margin: const EdgeInsets.only(right: 15),
@@ -457,17 +462,7 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, index) {
           final event = events[index];
           return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(
-                    event: event,
-                    isPrivate: event.isPrivate,
-                  ),
-                ),
-              );
-            },
+            onTap: () => _navigateToDetail(event),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
