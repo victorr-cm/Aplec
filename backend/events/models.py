@@ -188,3 +188,18 @@ class Asistencia(models.Model):
 
     def __str__(self):
         return f"{self.user.email} asistirá a {self.evento.titulo}"
+class EventoGuardado(models.Model):
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="eventos_guardados"
+    )
+    evento = models.ForeignKey(Evento, on_delete=models.CASCADE, related_name="guardado_por")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = (
+            "usuario",
+            "evento",
+        )  # un usuario no puede guardar el mismo evento dos veces
+
+    def __str__(self):
+        return f"{self.usuario} → {self.evento.titulo}"
