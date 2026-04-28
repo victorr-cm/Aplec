@@ -42,6 +42,7 @@ LOCAL_APPS = [
     "gamification",
     "moderation",
     "notifications",
+    "feed",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
