@@ -188,6 +188,8 @@ class Asistencia(models.Model):
 
     def __str__(self):
         return f"{self.user.email} asistirá a {self.evento.titulo}"
+
+
 class EventoGuardado(models.Model):
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="eventos_guardados"
