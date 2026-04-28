@@ -163,3 +163,24 @@ class SolicitudAcceso(models.Model):
 
     def __str__(self):
         return f"{self.solicitante} -> {self.evento_usuario.evento.titulo} ({self.estado})"
+
+
+class Asistencia(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="asistencias",
+    )
+    evento = models.ForeignKey(
+        Evento,
+        on_delete=models.CASCADE,
+        related_name="asistentes",
+    )
+    confirmed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ("user", "evento")
+        verbose_name_plural = "Asistencias"
+
+    def __str__(self):
+        return f"{self.user.email} asistirá a {self.evento.titulo}"

@@ -27,6 +27,33 @@ services:
     networks:
       - aplec-network
 
+  redis:
+    image: redis:7-alpine
+    networks:
+      - aplec-network
+
+  celery-worker:
+    build: .
+    command: celery -A config worker -l info
+    env_file:
+      - ./.env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - aplec-network
+
+  celery-beat:
+    build: .
+    command: celery -A config beat -l info
+    env_file:
+      - ./.env
+    depends_on:
+      - db
+      - redis
+    networks:
+      - aplec-network
+
 volumes:
   postgres_data:
 
