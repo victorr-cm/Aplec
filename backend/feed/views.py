@@ -38,11 +38,19 @@ class EventFeedView(generics.ListAPIView):
         user = self.request.user
         hoy = date.today()
 
-        # 1. Filtros básicos en DB
         # - Excluir eventos donde el usuario ya haya hecho swipe
         swiped_ids = SwipeEvent.objects.filter(user=user).values_list("event_id", flat=True)
 
-        queryset = Evento.objects.filter(activo=True).exclude(id__in=swiped_ids)
+        # - Excluir eventos donde el usuario ya haya asistido (SolicitudAcceso aceptada)
+        attended_ids = SolicitudAcceso.objects.filter(
+            solicitante=user, estado="aceptada"
+        ).values_list("evento_usuario__evento_id", flat=True)
+
+        queryset = (
+            Evento.objects.filter(activo=True)
+            .exclude(id__in=swiped_ids)
+            .exclude(id__in=attended_ids)
+        )
 
         # - Excluir eventos creados por el propio usuario
         queryset = queryset.exclude(evento_usuario__creador=user)
