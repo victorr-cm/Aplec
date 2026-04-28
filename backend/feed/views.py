@@ -26,6 +26,15 @@ class SwipeEventCreateView(generics.CreateAPIView):
     serializer_class = SwipeEventSerializer
     permission_classes = [IsAuthenticated]
 
+    def perform_create(self, serializer):
+        swipe = serializer.save(user=self.request.user)
+
+        # Sincronización: Si es un 'like', lo guardamos también en favoritos (EventoGuardado)
+        if swipe.direction == "like":
+            from events.models import EventoGuardado
+
+            EventoGuardado.objects.get_or_create(usuario=self.request.user, evento=swipe.event)
+
 
 class EventFeedView(generics.ListAPIView):
     serializer_class = FeedEventSerializer
@@ -46,10 +55,18 @@ class EventFeedView(generics.ListAPIView):
             solicitante=user, estado="aceptada"
         ).values_list("evento_usuario__evento_id", flat=True)
 
+        # - Excluir eventos que el usuario ya tiene guardados en favoritos
+        from events.models import EventoGuardado
+
+        guardados_ids = EventoGuardado.objects.filter(usuario=user).values_list(
+            "evento_id", flat=True
+        )
+
         queryset = (
             Evento.objects.filter(activo=True)
             .exclude(id__in=swiped_ids)
             .exclude(id__in=attended_ids)
+            .exclude(id__in=guardados_ids)
         )
 
         # - Excluir eventos creados por el propio usuario
@@ -93,6 +110,15 @@ class EventFeedView(generics.ListAPIView):
             )
         )
 
+        # Guardados: categorías de eventos que el usuario ha guardado (señal muy fuerte)
+        from events.models import EventoGuardado
+
+        saved_categories = set(
+            EventoGuardado.objects.filter(usuario=user).values_list(
+                "evento__categorias", flat=True
+            )
+        )
+
         # Swipes: categorías con "Like" en los últimos 30 días
         recent_likes_categories = set(
             SwipeEvent.objects.filter(
@@ -112,7 +138,11 @@ class EventFeedView(generics.ListAPIView):
             if event_categories.intersection(user_categories):
                 score += 50
 
-            # Historial (+30)
+            # Historial de Guardados (+40) - ¡NUEVO!
+            if event_categories.intersection(saved_categories):
+                score += 40
+
+            # Historial Asistencia (+30)
             if event_categories.intersection(attended_categories):
                 score += 30
 

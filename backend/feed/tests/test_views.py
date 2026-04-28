@@ -6,7 +6,14 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
-from events.models import Categoria, Evento, EventoUsuario, SolicitudAcceso, Ubicacion
+from events.models import (
+    Categoria,
+    Evento,
+    EventoGuardado,
+    EventoUsuario,
+    SolicitudAcceso,
+    Ubicacion,
+)
 from feed.models import SwipeEvent
 
 User = get_user_model()
@@ -147,9 +154,43 @@ class FeedViewsTest(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 0)
 
-    def test_create_swipe(self):
-        evento = Evento.objects.create(titulo="Swipe Me")
+    def test_feed_excludes_saved_events(self):
+        evento_guardado = Evento.objects.create(titulo="Guardado")
+        EventoGuardado.objects.create(usuario=self.user, evento=evento_guardado)
+
+        response = self.client.get(self.url_feed)
+        event_ids = [e["id"] for e in response.data]
+        self.assertNotIn(evento_guardado.id, event_ids)
+
+    def test_scoring_by_saved_events_history(self):
+        # El usuario guardó un evento de Teatre en el pasado
+        ev_viejo = Evento.objects.create(titulo="Teatro viejo")
+        ev_viejo.categorias.add(self.cat_teatre)
+        EventoGuardado.objects.create(usuario=self.user, evento=ev_viejo)
+
+        # Nuevo evento de Teatre
+        ev_nuevo = Evento.objects.create(titulo="Teatro nuevo")
+        ev_nuevo.categorias.add(self.cat_teatre)
+
+        response = self.client.get(self.url_feed)
+        # Score = +40 (saved history)
+        self.assertEqual(response.data[0]["id"], ev_nuevo.id)
+        self.assertEqual(response.data[0]["puntuacion"], 40)
+
+    def test_create_swipe_saves_event_on_like(self):
+        evento = Evento.objects.create(titulo="Swipe & Save")
         data = {"event": evento.id, "direction": "like"}
         response = self.client.post(self.url_swipe, data)
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(SwipeEvent.objects.filter(user=self.user, event=evento).exists())
+
+        # Verificar que se guardó en favoritos automáticamente
+        self.assertTrue(EventoGuardado.objects.filter(usuario=self.user, evento=evento).exists())
+
+    def test_create_swipe_does_not_save_on_dislike(self):
+        evento = Evento.objects.create(titulo="Swipe Dislike")
+        data = {"event": evento.id, "direction": "dislike"}
+        response = self.client.post(self.url_swipe, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        # NO debe guardarse en favoritos
+        self.assertFalse(EventoGuardado.objects.filter(usuario=self.user, evento=evento).exists())
