@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/saved_events_provider.dart';
@@ -154,12 +155,12 @@ class _SavedEventCard extends StatelessWidget {
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(16),
             ),
-            child: Image.network(
-              event.imageUrl,
+            child: CachedNetworkImage(
+              imageUrl: event.imageUrl,
               width: 100,
               height: 100,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(
+              errorWidget: (context, url, error) => Container(
                 width: 100,
                 height: 100,
                 color: Colors.grey.shade200,

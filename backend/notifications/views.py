@@ -3,7 +3,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Notification
+from .models import FCMDevice, Notification
 from .serializers import NotificationSerializer
 
 
@@ -47,4 +47,37 @@ class MarkAllAsReadView(APIView):
         return Response(
             {"status": "Todas las notificaciones marcadas como leídas."},
             status=status.HTTP_200_OK,
+        )
+
+
+class FCMDeviceRegisterView(APIView):
+    """
+    POST /api/notifications/dispositivo/
+    Registra o actualiza el token FCM del dispositivo del usuario autenticado.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        registration_id = request.data.get("registration_id")
+        device_id = request.data.get("device_id", "")
+
+        if not registration_id:
+            return Response(
+                {"error": "registration_id es obligatorio."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        device, created = FCMDevice.objects.update_or_create(
+            registration_id=registration_id,
+            defaults={
+                "user": request.user,
+                "device_id": device_id,
+                "active": True,
+            },
+        )
+
+        return Response(
+            {"status": "created" if created else "updated"},
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )

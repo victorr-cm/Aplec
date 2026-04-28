@@ -231,6 +231,13 @@ class EventoListViewTest(_EventsSetupMixin, APITestCase):
 
 class EventoMapaViewTest(_EventsSetupMixin, APITestCase):
 
+    def setUp(self):
+        super().setUp()
+        # Limpiar caché antes de cada test
+        from django.core.cache import cache
+
+        cache.clear()
+
     def test_mapa_basico_sin_filtros(self):
         response = self.client.get("/api/eventos/mapa/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)

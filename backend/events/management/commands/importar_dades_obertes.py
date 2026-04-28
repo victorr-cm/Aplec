@@ -186,7 +186,7 @@ class Command(BaseCommand):
                         evento = Evento.objects.create(
                             titulo=item.get("denominaci", "Sin título"),
                             subtitulo=item.get("subt_tol"),
-                            descripcion=item.get("descripci"),
+                            descripcion=item.get("descripcio") or item.get("descripci", ""),
                             fecha_inicio=parse_date(item.get("data_inici", "")[:10]),
                             fecha_fin=parse_date(item.get("data_fi", "")[:10]),
                             fecha_fin_aproximada=self._parse_bool(item.get("data_fi_aproximada")),

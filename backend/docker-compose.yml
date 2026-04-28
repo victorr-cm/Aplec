@@ -8,6 +8,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_started
     networks:
       - aplec-network
 
@@ -51,6 +53,8 @@ services:
     depends_on:
       - db
       - redis
+    ports:
+      - "6379:6379"
     networks:
       - aplec-network
 

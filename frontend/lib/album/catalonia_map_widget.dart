@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'package:xml/xml.dart';
 import 'package:path_drawing/path_drawing.dart';
+import 'package:aplec/utils/constants.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'comarca_model.dart';
 
 class CataloniaMapWidget extends StatefulWidget {
@@ -120,22 +122,25 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(color: Color(0xFFD4A017)),
-            SizedBox(height: 12),
-            Text('Carregant el mapa…', style: TextStyle(color: Colors.white70)),
+            const CircularProgressIndicator(color: AppColors.primary),
+            const SizedBox(height: 12),
+            Text(
+              'Carregant el mapa…',
+              style: GoogleFonts.outfit(color: Colors.black54),
+            ),
           ],
         ),
       );
     }
     if (_paths.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
           'No s\'ha pogut carregar el mapa.',
-          style: TextStyle(color: Colors.white70),
+          style: GoogleFonts.outfit(color: Colors.black54),
         ),
       );
     }
@@ -177,10 +182,10 @@ class _MapPainter extends CustomPainter {
   final String? hoveredId;
   final double pulse;
 
-  static final _lockedFill = const Color(0xFFB0B8C1);
-  static final _lockedStroke = const Color(0xFF7A8591);
+  static final _lockedFill = const Color(0xFFF8F9FA);
+  static final _lockedStroke = const Color(0xFFE9ECEF);
   static final _unlockedStroke = const Color(0xFFFFFFFF);
-  static final _hoverOverlay = Colors.white.withValues(alpha: 0.25);
+  static final _hoverOverlay = const Color(0xFFFF9F1C).withValues(alpha: 0.15);
 
   _MapPainter({
     required this.paths,
@@ -283,7 +288,7 @@ class _MapPainter extends CustomPainter {
           fontSize: 10.0 / scale,
           fontFamily: Icons.lock_rounded.fontFamily,
           package: Icons.lock_rounded.fontPackage,
-          color: Colors.white.withValues(alpha: 0.6),
+          color: Colors.black.withValues(alpha: 0.2),
         ),
       ),
       textDirection: TextDirection.ltr,

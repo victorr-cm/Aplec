@@ -102,6 +102,10 @@ class Evento(models.Model):
     class Meta:
         indexes = [
             models.Index(fields=["fecha_inicio"], name="events_evento_fecha_inicio_idx"),
+            models.Index(
+                fields=["activo", "fecha_inicio"],
+                name="events_evento_activo_fecha_idx",
+            ),
         ]
 
     def __str__(self):
