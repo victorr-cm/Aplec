@@ -248,8 +248,8 @@ class EventProvider extends ChangeNotifier {
 
   // ── Detalle de evento (con caché) ───────────────────────────────────
   Future<EventModel?> getEventById(String id) async {
-    // Consultar caché primero
-    if (_cache.containsKey(id)) {
+    // Consultar caché primero (solo si tiene descripcion completa)
+    if (_cache.containsKey(id) && _cache[id]?.description != null) {
       return _cache[id];
     }
 
