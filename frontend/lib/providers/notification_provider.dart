@@ -60,7 +60,7 @@ class NotificationProvider extends ChangeNotifier {
   int get totalPending => _pending.length;
 
   NotificationProvider({PrivateEventService? service})
-      : _service = service ?? PrivateEventService();
+    : _service = service ?? PrivateEventService();
 
   // ──────────────────────────────────────────────
   //  Ciclo de vida
@@ -113,19 +113,24 @@ class NotificationProvider extends ChangeNotifier {
         } catch (_) {}
 
         try {
-          final solicitudes = await _service.getReceivedRequests(eventoUsuarioId);
+          final solicitudes = await _service.getReceivedRequests(
+            eventoUsuarioId,
+          );
           for (final sol in solicitudes) {
-            allRequests.add(SolicitudNotificacion(
-              solicitudId: _toInt(sol['id']),
-              eventoUsuarioId: eventoUsuarioId,
-              eventTitle: eventTitle,
-              solicitanteId: _toInt(sol['solicitante']),
-              solicitanteUsername: sol['solicitante_username']?.toString() ??
-                  sol['username']?.toString(),
-              createdAt: sol['created_at'] != null
-                  ? DateTime.tryParse(sol['created_at'].toString())
-                  : null,
-            ));
+            allRequests.add(
+              SolicitudNotificacion(
+                solicitudId: _toInt(sol['id']),
+                eventoUsuarioId: eventoUsuarioId,
+                eventTitle: eventTitle,
+                solicitanteId: _toInt(sol['solicitante']),
+                solicitanteUsername:
+                    sol['solicitante_username']?.toString() ??
+                    sol['username']?.toString(),
+                createdAt: sol['created_at'] != null
+                    ? DateTime.tryParse(sol['created_at'].toString())
+                    : null,
+              ),
+            );
           }
         } catch (_) {
           // Si un evento falla, seguimos con los demás.

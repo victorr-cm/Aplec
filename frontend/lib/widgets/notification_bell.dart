@@ -27,13 +27,15 @@ class _NotificationBellState extends State<NotificationBell>
       vsync: this,
       duration: const Duration(milliseconds: 600),
     );
-    _shakeAnim = TweenSequence<double>([
-      TweenSequenceItem(tween: Tween(begin: 0, end: 0.12), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 0.12, end: -0.12), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -0.12, end: 0.10), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: 0.10, end: -0.08), weight: 1),
-      TweenSequenceItem(tween: Tween(begin: -0.08, end: 0), weight: 1),
-    ]).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
+    _shakeAnim = TweenSequence<double>(
+      [
+        TweenSequenceItem(tween: Tween(begin: 0, end: 0.12), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 0.12, end: -0.12), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -0.12, end: 0.10), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: 0.10, end: -0.08), weight: 1),
+        TweenSequenceItem(tween: Tween(begin: -0.08, end: 0), weight: 1),
+      ],
+    ).animate(CurvedAnimation(parent: _shakeController, curve: Curves.easeOut));
   }
 
   @override
@@ -71,10 +73,8 @@ class _NotificationBellState extends State<NotificationBell>
           onTap: () => _openPanel(context),
           child: AnimatedBuilder(
             animation: _shakeAnim,
-            builder: (_, child) => Transform.rotate(
-              angle: _shakeAnim.value,
-              child: child,
-            ),
+            builder: (_, child) =>
+                Transform.rotate(angle: _shakeAnim.value, child: child),
             child: Stack(
               clipBehavior: Clip.none,
               children: [
@@ -95,7 +95,9 @@ class _NotificationBellState extends State<NotificationBell>
                       curve: Curves.elasticOut,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 5, vertical: 2),
+                          horizontal: 5,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: provider.hasNew ? Colors.red : Colors.grey,
                           borderRadius: BorderRadius.circular(10),
@@ -132,7 +134,7 @@ class _NotificationBellState extends State<NotificationBell>
 // ─────────────────────────────────────────────────────────────────────────────
 
 class NotificationPanel extends StatelessWidget {
-  const NotificationPanel();
+  const NotificationPanel({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -164,8 +166,11 @@ class NotificationPanel extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
                 child: Row(
                   children: [
-                    const Icon(Icons.notifications,
-                        color: AppColors.primary, size: 22),
+                    const Icon(
+                      Icons.notifications,
+                      color: AppColors.primary,
+                      size: 22,
+                    ),
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
@@ -185,7 +190,9 @@ class NotificationPanel extends StatelessWidget {
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 4),
+                          horizontal: 8,
+                          vertical: 4,
+                        ),
                         textStyle: const TextStyle(fontSize: 13),
                       ),
                     ),
@@ -203,9 +210,12 @@ class NotificationPanel extends StatelessWidget {
                     return ListView.separated(
                       controller: scrollController,
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
+                        horizontal: 16,
+                        vertical: 12,
+                      ),
                       itemCount: provider.pendingRequests.length,
-                      separatorBuilder: (context, index) => const SizedBox(height: 10),
+                      separatorBuilder: (context, index) =>
+                          const SizedBox(height: 10),
                       itemBuilder: (context, index) {
                         final req = provider.pendingRequests[index];
                         return _RequestCard(solicitud: req);
@@ -311,9 +321,7 @@ class _RequestCardState extends State<_RequestCard> {
                   radius: 22,
                   backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                   child: Text(
-                    username.isNotEmpty
-                        ? username[0].toUpperCase()
-                        : '?',
+                    username.isNotEmpty ? username[0].toUpperCase() : '?',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: AppColors.primary,
@@ -336,14 +344,19 @@ class _RequestCardState extends State<_RequestCard> {
                       const SizedBox(height: 2),
                       Row(
                         children: [
-                          const Icon(Icons.lock_outline,
-                              size: 13, color: Colors.grey),
+                          const Icon(
+                            Icons.lock_outline,
+                            size: 13,
+                            color: Colors.grey,
+                          ),
                           const SizedBox(width: 4),
                           Expanded(
                             child: Text(
                               sol.eventTitle,
                               style: TextStyle(
-                                  color: Colors.grey.shade600, fontSize: 13),
+                                color: Colors.grey.shade600,
+                                fontSize: 13,
+                              ),
                               overflow: TextOverflow.ellipsis,
                             ),
                           ),
@@ -355,16 +368,14 @@ class _RequestCardState extends State<_RequestCard> {
                 if (sol.createdAt != null)
                   Text(
                     _formatTime(sol.createdAt),
-                    style:
-                        TextStyle(color: Colors.grey.shade400, fontSize: 11),
+                    style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
                   ),
               ],
             ),
             const SizedBox(height: 14),
             // Mensaje
             Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
               decoration: BoxDecoration(
                 color: AppColors.surface,
                 borderRadius: BorderRadius.circular(10),
@@ -372,9 +383,10 @@ class _RequestCardState extends State<_RequestCard> {
               child: Text(
                 '$username quiere unirse a "${sol.eventTitle}".',
                 style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontSize: 13,
-                    height: 1.4),
+                  color: Colors.grey.shade700,
+                  fontSize: 13,
+                  height: 1.4,
+                ),
               ),
             ),
             const SizedBox(height: 14),
@@ -446,8 +458,7 @@ class _EmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.notifications_none,
-              size: 64, color: Colors.grey.shade300),
+          Icon(Icons.notifications_none, size: 64, color: Colors.grey.shade300),
           const SizedBox(height: 12),
           Text(
             'Sin notificaciones',
