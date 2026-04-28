@@ -92,13 +92,13 @@ class NotificationEndpointTest(TestCase):
     def test_list_notifications(self):
         response = self.client.get("/api/notifications/")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data.get("results", response.data)), 2)
 
     def test_list_only_own_notifications(self):
         other_user = User.objects.create_user(email="other@test.com", password="pass123")
         Notification.objects.create(user=other_user, type="solicitud", message="Other")
         response = self.client.get("/api/notifications/")
-        self.assertEqual(len(response.data), 2)
+        self.assertEqual(len(response.data.get("results", response.data)), 2)
 
     def test_mark_notification_as_read(self):
         notif = Notification.objects.filter(user=self.user).first()
