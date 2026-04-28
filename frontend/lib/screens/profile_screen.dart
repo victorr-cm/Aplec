@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import 'my_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import '../utils/constants.dart';
+import '../widgets/notification_bell.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -23,6 +24,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
     });
+  }
+
+  void _showNotificationsPanel(BuildContext context) {
+    context.read<NotificationProvider>().markAllSeen();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const NotificationPanel(),
+    );
   }
 
   void _showComingSoon(BuildContext context) {
@@ -109,7 +120,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.notifications_outlined,
                 'Notificaciones',
-                () => _showComingSoon(context),
+                () => _showNotificationsPanel(context),
               ),
               _buildDivider(),
               _buildTile(

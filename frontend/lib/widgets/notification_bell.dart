@@ -57,7 +57,7 @@ class _NotificationBellState extends State<NotificationBell>
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const _NotificationPanel(),
+      builder: (_) => const NotificationPanel(),
     );
   }
 
@@ -131,8 +131,8 @@ class _NotificationBellState extends State<NotificationBell>
 //  Panel de notificaciones (BottomSheet)
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _NotificationPanel extends StatelessWidget {
-  const _NotificationPanel();
+class NotificationPanel extends StatelessWidget {
+  const NotificationPanel();
 
   @override
   Widget build(BuildContext context) {
@@ -169,7 +169,7 @@ class _NotificationPanel extends StatelessWidget {
                     const SizedBox(width: 8),
                     const Expanded(
                       child: Text(
-                        'Solicitudes de acceso',
+                        'Notificaciones',
                         style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
@@ -450,7 +450,7 @@ class _EmptyState extends StatelessWidget {
               size: 64, color: Colors.grey.shade300),
           const SizedBox(height: 12),
           Text(
-            'Sin solicitudes pendientes',
+            'Sin notificaciones',
             style: TextStyle(
               color: Colors.grey.shade500,
               fontSize: 16,
@@ -459,7 +459,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Aquí aparecerán las solicitudes\nde acceso a tus eventos privados.',
+            'Aquí aparecerán tus notificaciones.',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
           ),
