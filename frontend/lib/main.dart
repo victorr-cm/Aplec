@@ -11,10 +11,20 @@ import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
+  //inicializar firebase
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  //solicitar permisos de notificaciones y obtener el token
+  final messaging = FirebaseMessaging.instance;
+  await messaging.requestPermission();
+  final token = await messaging.getToken();
+  debugPrint('FCM Token: $token');
   runApp(
     MultiProvider(
       providers: [
