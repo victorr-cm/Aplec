@@ -53,7 +53,7 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
 
   void _onPanEnd(DragEndDetails _, double screenWidth) {
     final dx = _dragOffset.dx;
-    if (dx.abs() > screenWidth * 0.30) {
+    if (dx.abs() >= 350.0) {
       if (dx > 0) {
         widget.onSwipeRight?.call();
       } else {

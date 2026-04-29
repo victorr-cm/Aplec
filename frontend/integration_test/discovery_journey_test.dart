@@ -14,6 +14,7 @@ import 'package:aplec/screens/event_detail_screen.dart';
 import 'package:aplec/screens/swipe_feed/mock_events.dart';
 import 'package:aplec/screens/swipe_feed/swipe_feed_screen.dart';
 import 'package:aplec/utils/constants.dart';
+import 'package:aplec/widgets/swipe_card_draggable.dart';
 import 'package:aplec/widgets/swipe_card_stack.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -307,7 +308,7 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Fecha'), findsOneWidget);
+        expect(find.text('Fecha inicio'), findsOneWidget);
         expect(find.text(_publicEvent.date), findsOneWidget);
         expect(find.text('Ubicación'), findsOneWidget);
         expect(find.text(_publicEvent.location), findsOneWidget);
@@ -552,9 +553,16 @@ void main() {
         await gesture.moveBy(const Offset(150, 0));
         await tester.pump();
 
-        // Si el widget tiene Transform, el centro observado se desplaza
-        final newCenter = tester.getCenter(find.byType(SwipeCardStack));
-        expect(newCenter.dx, isNot(equals(cardCenter.dx)));
+        // Transform.translate no cambia el layout (getCenter devuelve siempre lo mismo),
+        // por eso comprobamos la traslación X directamente en la matrix del Transform.
+        // storage[12] es la componente X de traslación en una Matrix4 column-major.
+        final translateWidget = tester.firstWidget<Transform>(
+          find.descendant(
+            of: find.byType(SwipeCardDraggable),
+            matching: find.byType(Transform),
+          ),
+        );
+        expect(translateWidget.transform.storage[12], greaterThan(0));
 
         await gesture.up();
         await tester.pumpAndSettle();

@@ -8,7 +8,9 @@ import 'package:aplec/models/owned_event_model.dart';
 import 'package:aplec/models/user_model.dart';
 import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
+import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/screens/login_screen.dart';
 import 'package:aplec/screens/main_screen.dart';
 import 'package:aplec/screens/manage_requests_screen.dart';
@@ -17,6 +19,7 @@ import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/auth_service.dart';
 import 'package:aplec/services/private_event_service.dart';
 import 'package:aplec/services/saved_event_service.dart';
+import 'package:aplec/services/swipe_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mocktail/mocktail.dart';
@@ -31,6 +34,8 @@ class MockSavedEventService extends Mock implements SavedEventService {}
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
 
 class MockPrivateEventService extends Mock implements PrivateEventService {}
+
+class MockSwipeService extends Mock implements SwipeService {}
 
 // ─── Pantalla stub para rutas de navegación ───────────────────────────────────
 
@@ -199,12 +204,30 @@ Widget buildAppFromLogin(MockAuthService mockAuth) {
 
 /// App montada en [MainScreen] (estado autenticado).
 /// Requiere mocks preconfigurados: [mockAuth] → testUser, [mockFiltros] y [mockSaved]
-/// stubeados.
+/// stubeados. [mockPrivateEvent] es opcional; si no se pasa, se crea uno interno
+/// con respuesta vacía para que [NotificationProvider] no haga llamadas reales.
 Widget buildAppFromMain({
   required MockAuthService mockAuth,
   required MockSavedEventService mockSaved,
   required MockApiServiceFiltros mockFiltros,
+  MockPrivateEventService? mockPrivateEvent,
+  MockSwipeService? mockSwipe,
 }) {
+  // Llamado aquí (dentro del cuerpo del test) para envolver el handler del
+  // binding, que se instala al inicio de cada test body. Así el HandshakeException
+  // de CachedNetworkImageProvider queda suprimido sin necesitar anotarlo en cada test.
+  suppressNetworkImageErrors();
+
+  final privateService = mockPrivateEvent ?? MockPrivateEventService();
+  if (mockPrivateEvent == null) {
+    when(() => privateService.getMyEvents()).thenAnswer((_) async => []);
+  }
+
+  final swipeService = mockSwipe ?? MockSwipeService();
+  if (mockSwipe == null) {
+    when(() => swipeService.getFeed()).thenAnswer((_) async => []);
+  }
+
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>(
@@ -215,6 +238,12 @@ Widget buildAppFromMain({
       ),
       ChangeNotifierProvider<SavedEventsProvider>(
         create: (_) => SavedEventsProvider(service: mockSaved),
+      ),
+      ChangeNotifierProvider<NotificationProvider>(
+        create: (_) => NotificationProvider(service: privateService),
+      ),
+      ChangeNotifierProvider<SwipeProvider>(
+        create: (_) => SwipeProvider(service: swipeService),
       ),
     ],
     child: MaterialApp(
@@ -228,7 +257,7 @@ Widget buildAppFromMain({
 }
 
 /// Pantalla individual envuelta en los providers mínimos necesarios.
-/// Útil para tests de pantallas que solo requieren [AuthProvider].
+/// Útil para tests de pantallas que solo requieren [AuthProvider] y [EventProvider].
 Widget buildScreenWithAuth(
   Widget screen,
   MockAuthService mockAuth, {
@@ -237,6 +266,9 @@ Widget buildScreenWithAuth(
   final providers = <ChangeNotifierProvider>[
     ChangeNotifierProvider<AuthProvider>(
       create: (_) => AuthProvider(authService: mockAuth),
+    ),
+    ChangeNotifierProvider<EventProvider>(
+      create: (_) => EventProvider(),
     ),
   ];
 
@@ -286,7 +318,7 @@ void stubMyEvents(
     () => mockService.getEventDetail(any()),
   ).thenAnswer(
     (_) async => {
-      'titulo': 'Evento de test',
+      'titulo': testOwnedEvent.title,
       'descripcion': '',
       'fecha_inicio': '2026-06-01',
       'fecha_fin': null,
