@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:provider/provider.dart';
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:aplec/providers/badge_provider.dart';
+import 'badge_model.dart';
 import 'comarca_model.dart';
 import 'catalonia_map_widget.dart';
 
@@ -99,11 +103,21 @@ class AlbumScreen extends StatefulWidget {
 class _AlbumScreenState extends State<AlbumScreen> {
   final List<Comarca> _comarcas = _buildComarcas();
   late final PageController _pageController;
+  bool _badgesRequested = false;
 
   @override
   void initState() {
     super.initState();
     _pageController = PageController();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_badgesRequested) {
+      _badgesRequested = true;
+      context.read<BadgeProvider>().loadBadges();
+    }
   }
 
   @override
@@ -213,6 +227,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final badgeProvider = context.watch<BadgeProvider>();
     final unlocked = _comarcas.where((c) => c.isUnlocked).length;
     final total = _comarcas.length;
 
@@ -420,53 +435,73 @@ class _AlbumScreenState extends State<AlbumScreen> {
               ],
             ),
 
-            // ── CATEGORY PAGES ──────────────────────────────────────────────
-            const _CategoryPage(
-              title: 'Teatre',
-              subtitle: 'Arts escèniques i dramatúrgia',
-              accentColor: Color(0xFFE76F51),
-              icon: Icons.theater_comedy_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Música',
-              subtitle: 'Melodies i ritmes de la terra',
-              accentColor: Color(0xFF219EBC),
-              icon: Icons.music_note_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Literatura',
-              subtitle: 'Lletres i històries immortalitzades',
-              accentColor: Color(0xFF8AB17D),
-              icon: Icons.menu_book_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Dansa',
-              subtitle: 'Moviment i tradició en dansa',
-              accentColor: Color(0xFFD81159),
-              icon: Icons.accessibility_new_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Tradicions / Cultura',
-              subtitle: 'Festes i llegat popular',
-              accentColor: Color(0xFFEE9B00),
-              icon: Icons.festival_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Museus',
-              subtitle: 'Patrimoni i art compartit',
-              accentColor: Color(0xFF9B5DE5),
-              icon: Icons.museum_rounded,
-            ),
-            const _CategoryPage(
-              title: 'Categoria especial',
-              subtitle: 'Tresors únics de Catalunya',
-              accentColor: Color(0xFFF15BB5),
-              icon: Icons.auto_awesome_rounded,
-            ),
+            // ── CATEGORY PAGES (from API) ───────────────────────────────
+            ...badgeProvider.categories.map((cat) => _CategoryPage(
+              title: cat.displayName,
+              subtitle: '${cat.earnedBadges} de ${cat.totalBadges} insígnies',
+              accentColor: _categoryColor(cat.category),
+              icon: _categoryIcon(cat.category),
+              badgeCategory: cat,
+            )),
+
+            // Show a loading/empty page if no categories loaded yet
+            if (badgeProvider.categories.isEmpty)
+              Center(
+                child: badgeProvider.isLoading
+                    ? const CircularProgressIndicator(color: AppColors.primary)
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(Icons.emoji_events_outlined,
+                              size: 48, color: Colors.grey[300]),
+                          const SizedBox(height: 12),
+                          Text(
+                            badgeProvider.error ?? 'Llisca per veure les insígnies',
+                            style: GoogleFonts.outfit(color: Colors.grey[400]),
+                            textAlign: TextAlign.center,
+                          ),
+                          if (badgeProvider.error != null) ...[
+                            const SizedBox(height: 12),
+                            TextButton(
+                              onPressed: () => badgeProvider.refreshBadges(),
+                              child: Text('Reintentar',
+                                  style: GoogleFonts.outfit(
+                                      color: AppColors.primary,
+                                      fontWeight: FontWeight.bold)),
+                            ),
+                          ],
+                        ],
+                      ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  // ── Category visual mappings ─────────────────────────────────────────
+  static Color _categoryColor(String category) {
+    const map = {
+      'musica': Color(0xFF219EBC),
+      'deporte': Color(0xFF06D6A0),
+      'gastronomia': Color(0xFFE76F51),
+      'cultura': Color(0xFFEE9B00),
+      'fiesta': Color(0xFFD81159),
+      'otros': Color(0xFF9B5DE5),
+    };
+    return map[category] ?? const Color(0xFFF15BB5);
+  }
+
+  static IconData _categoryIcon(String category) {
+    const map = {
+      'musica': Icons.music_note_rounded,
+      'deporte': Icons.sports_soccer_rounded,
+      'gastronomia': Icons.restaurant_rounded,
+      'cultura': Icons.theater_comedy_rounded,
+      'fiesta': Icons.festival_rounded,
+      'otros': Icons.auto_awesome_rounded,
+    };
+    return map[category] ?? Icons.emoji_events_rounded;
   }
 }
 
@@ -477,12 +512,14 @@ class _CategoryPage extends StatelessWidget {
   final String subtitle;
   final Color accentColor;
   final IconData icon;
+  final BadgeCategory? badgeCategory;
 
   const _CategoryPage({
     required this.title,
     required this.subtitle,
     required this.accentColor,
     required this.icon,
+    this.badgeCategory,
   });
 
   @override
@@ -532,7 +569,7 @@ class _CategoryPage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  '0 / 12',
+                  '${badgeCategory?.earnedBadges ?? 0} / ${badgeCategory?.totalBadges ?? 0}',
                   style: GoogleFonts.outfit(
                     color: accentColor,
                     fontSize: 12,
@@ -575,14 +612,13 @@ class _CategoryPage extends StatelessWidget {
                     crossAxisSpacing: 16,
                     childAspectRatio: 0.85,
                   ),
-                  itemCount: 12,
+                  itemCount: badgeCategory?.badges.length ?? 0,
                   itemBuilder: (context, index) {
-                    // Demo: first two are unlocked
-                    final isUnlocked = index < 2;
+                    final badge = badgeCategory!.badges[index];
                     return _StickerWidget(
+                      badge: badge,
                       index: index,
                       color: accentColor,
-                      isUnlocked: isUnlocked,
                     );
                   },
                 ),
@@ -608,18 +644,22 @@ class _CategoryPage extends StatelessWidget {
 }
 
 class _StickerWidget extends StatelessWidget {
+  final BadgeItem badge;
   final int index;
   final Color color;
-  final bool isUnlocked;
 
   const _StickerWidget({
+    required this.badge,
     required this.index,
     required this.color,
-    required this.isUnlocked,
   });
 
   @override
   Widget build(BuildContext context) {
+    final isUnlocked = badge.earned;
+    final hasIcon = badge.displayIconUrl != null &&
+        badge.displayIconUrl!.isNotEmpty;
+
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
       curve: Curves.easeOut,
@@ -650,43 +690,110 @@ class _StickerWidget extends StatelessWidget {
               child: Icon(Icons.grid_3x3_rounded, size: 40, color: color),
             ),
 
+          // ── LOCKED state ──────────────────────────────────────────
           if (!isUnlocked)
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.lock_rounded, color: Colors.grey[300], size: 20),
+                if (hasIcon)
+                  Opacity(
+                    opacity: 0.3,
+                    child: CachedNetworkImage(
+                      imageUrl: badge.displayIconUrl!,
+                      width: 32, height: 32,
+                      color: Colors.grey[400],
+                      colorBlendMode: BlendMode.srcIn,
+                      placeholder: (_, __) => Icon(
+                          Icons.lock_rounded, color: Colors.grey[300], size: 20),
+                      errorWidget: (_, __, ___) => Icon(
+                          Icons.lock_rounded, color: Colors.grey[300], size: 20),
+                    ),
+                  )
+                else
+                  Icon(Icons.lock_rounded, color: Colors.grey[300], size: 20),
                 const SizedBox(height: 4),
-                Text(
-                  '${index + 1}',
-                  style: GoogleFonts.outfit(
-                    fontSize: 14,
-                    color: Colors.grey[300],
-                    fontWeight: FontWeight.w900,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    badge.name.isNotEmpty ? badge.name : '${index + 1}',
+                    style: GoogleFonts.outfit(
+                      fontSize: 8,
+                      color: Colors.grey[400],
+                      fontWeight: FontWeight.w600,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                // Progress indicator
+                if (badge.requiredProgress > 0) ...[
+                  const SizedBox(height: 4),
+                  SizedBox(
+                    width: 40,
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(2),
+                      child: LinearProgressIndicator(
+                        value: badge.progressFraction,
+                        minHeight: 3,
+                        backgroundColor: Colors.grey[200],
+                        valueColor: AlwaysStoppedAnimation(color.withValues(alpha: 0.5)),
+                      ),
+                    ),
+                  ),
+                ],
               ],
             ),
 
+          // ── UNLOCKED state ────────────────────────────────────────
           if (isUnlocked)
             Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                if (hasIcon)
+                  CachedNetworkImage(
+                    imageUrl: badge.displayIconUrl!,
+                    width: 36, height: 36,
+                    placeholder: (_, __) => Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.auto_awesome, color: color, size: 20),
+                    ),
+                    errorWidget: (_, __, ___) => Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.1),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(Icons.auto_awesome, color: color, size: 20),
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.1),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(Icons.auto_awesome, color: color, size: 24),
                   ),
-                  child: Icon(Icons.auto_awesome, color: color, size: 24),
-                ),
                 const SizedBox(height: 4),
-                Text(
-                  'TROBAT',
-                  style: GoogleFonts.outfit(
-                    fontSize: 9,
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.5,
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Text(
+                    badge.name.isNotEmpty ? badge.name : 'TROBAT',
+                    style: GoogleFonts.outfit(
+                      fontSize: 8,
+                      color: color,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.3,
+                    ),
+                    textAlign: TextAlign.center,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -702,9 +809,29 @@ class _StickerWidget extends StatelessWidget {
                 painter: _CornerPeelPainter(color: color),
               ),
             ),
+
+          // Level indicator (bronce/plata/oro)
+          if (badge.level.isNotEmpty)
+            Positioned(
+              bottom: 4,
+              right: 6,
+              child: Text(
+                _levelEmoji(badge.level),
+                style: const TextStyle(fontSize: 10),
+              ),
+            ),
         ],
       ),
     );
+  }
+
+  String _levelEmoji(String level) {
+    switch (level) {
+      case 'oro': return '🥇';
+      case 'plata': return '🥈';
+      case 'bronce': return '🥉';
+      default: return '';
+    }
   }
 }
 
