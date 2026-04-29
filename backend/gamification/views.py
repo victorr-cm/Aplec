@@ -67,11 +67,56 @@ class UserBadgeProgressView(APIView):
                     "description": badge.description,
                     "category": badge.category,
                     "level": badge.level,
-                    "required_events": badge.required_events,
-                    "current_events": current_count,
+                    "icon_url": badge.icon_url,
+                    "icon_locked_url": badge.icon_locked_url,
                     "earned": is_earned,
                     "earned_at": earned_at,
+                    "progress": {
+                        "current": current_count,
+                        "required": badge.required_events,
+                    },
                 }
             )
 
-        return Response(progress_data)
+        from collections import defaultdict
+
+        grouped = defaultdict(lambda: {"badges": [], "total": 0, "earned": 0})
+
+        for item in progress_data:
+            cat = item["category"]
+            grouped[cat]["badges"].append(item)
+            grouped[cat]["total"] += 1
+            if item["earned"]:
+                grouped[cat]["earned"] += 1
+
+        CATEGORY_DISPLAY = {
+            "musica": "Música",
+            "deporte": "Deporte",
+            "gastronomia": "Gastronomía",
+            "cultura": "Cultura",
+            "fiesta": "Fiesta",
+            "otros": "Altres",
+        }
+
+        categories = [
+            {
+                "category": cat,
+                "display_name": CATEGORY_DISPLAY.get(cat, cat.title()),
+                "badges": data["badges"],
+                "summary": {"total": data["total"], "earned": data["earned"]},
+            }
+            for cat, data in grouped.items()
+        ]
+
+        total_badges = sum(d["total"] for d in grouped.values())
+        earned_badges = sum(d["earned"] for d in grouped.values())
+
+        return Response(
+            {
+                "categories": categories,
+                "global_summary": {
+                    "total_badges": total_badges,
+                    "earned_badges": earned_badges,
+                },
+            }
+        )

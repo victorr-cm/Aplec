@@ -59,10 +59,11 @@ class UserBadgeProgressViewTest(TestCase):
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         data = response.json()
-        self.assertEqual(len(data), 2)
+        self.assertEqual(len(data["categories"]), 1)
 
-        bronce = next(b for b in data if b["name"] == "Música Bronce")
-        self.assertEqual(bronce["current_events"], 0)
+        musica_cat = next(c for c in data["categories"] if c["category"] == "musica")
+        bronce = next(b for b in musica_cat["badges"] if b["name"] == "Música Bronce")
+        self.assertEqual(bronce["progress"]["current"], 0)
         self.assertFalse(bronce["earned"])
         self.assertIsNone(bronce["earned_at"])
 
@@ -78,12 +79,13 @@ class UserBadgeProgressViewTest(TestCase):
 
         data = response.json()
 
-        bronce = next(b for b in data if b["name"] == "Música Bronce")
-        plata = next(b for b in data if b["name"] == "Música Plata")
+        musica_cat = next(c for c in data["categories"] if c["category"] == "musica")
+        bronce = next(b for b in musica_cat["badges"] if b["name"] == "Música Bronce")
+        plata = next(b for b in musica_cat["badges"] if b["name"] == "Música Plata")
 
         # User has 1 attendance
-        self.assertEqual(bronce["current_events"], 1)
-        self.assertEqual(plata["current_events"], 1)
+        self.assertEqual(bronce["progress"]["current"], 1)
+        self.assertEqual(plata["progress"]["current"], 1)
 
         # Bronce requires 1, so it should be earned now!
         self.assertTrue(bronce["earned"])
@@ -124,12 +126,13 @@ class UserBadgeProgressViewTest(TestCase):
 
         data = response.json()
 
-        bronce = next(b for b in data if b["name"] == "Música Bronce")
-        plata = next(b for b in data if b["name"] == "Música Plata")
+        musica_cat = next(c for c in data["categories"] if c["category"] == "musica")
+        bronce = next(b for b in musica_cat["badges"] if b["name"] == "Música Bronce")
+        plata = next(b for b in musica_cat["badges"] if b["name"] == "Música Plata")
 
         # Expect 3 attendances
-        self.assertEqual(bronce["current_events"], 3)
-        self.assertEqual(plata["current_events"], 3)
+        self.assertEqual(bronce["progress"]["current"], 3)
+        self.assertEqual(plata["progress"]["current"], 3)
 
         # Both acquired
         self.assertTrue(bronce["earned"])
@@ -159,8 +162,9 @@ class UserBadgeProgressViewTest(TestCase):
         response = self.client.get("/api/usuarios/me/insignias/")
         data = response.json()
 
-        gourmet = next(b for b in data if b["name"] == "Gourmet")
-        self.assertEqual(gourmet["current_events"], 1)
+        gastro_cat = next(c for c in data["categories"] if c["category"] == "gastronomia")
+        gourmet = next(b for b in gastro_cat["badges"] if b["name"] == "Gourmet")
+        self.assertEqual(gourmet["progress"]["current"], 1)
         self.assertTrue(gourmet["earned"])
 
     def test_progress_persistence_idempotent(self):
@@ -181,5 +185,6 @@ class UserBadgeProgressViewTest(TestCase):
         response2 = self.client.get("/api/usuarios/me/insignias/")
         self.assertEqual(response2.status_code, status.HTTP_200_OK)
         data2 = response2.json()
-        bronce = next(b for b in data2 if b["name"] == "Música Bronce")
+        musica_cat = next(c for c in data2["categories"] if c["category"] == "musica")
+        bronce = next(b for b in musica_cat["badges"] if b["name"] == "Música Bronce")
         self.assertTrue(bronce["earned"])
