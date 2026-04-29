@@ -14,15 +14,14 @@ class ManageRequestsScreen extends StatefulWidget {
     required this.eventoUsuarioId,
     required this.eventTitle,
     PrivateEventService? service,
-  })  : service = service ?? PrivateEventService(),
-        super(key: key);
+  }) : service = service ?? PrivateEventService(),
+       super(key: key);
 
   @override
   State<ManageRequestsScreen> createState() => _ManageRequestsScreenState();
 }
 
 class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
-
   bool _isLoading = true;
   String? _error;
   List<Map<String, dynamic>> _requests = const [];

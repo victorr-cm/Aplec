@@ -41,28 +41,27 @@ void main() {
   // ─────────────────────────────────────────────────────────────────
   // Tipo: Integration Test — Black-box
   // Equivalence Class válida: usuario autenticado → 5 tabs visibles
-  testWidgets(
-    'TC-IT-17: MainScreen muestra BottomNavigationBar con 5 ítems',
-    (tester) async {
-      await tester.pumpWidget(
-        buildAppFromMain(
-          mockAuth: mockAuth,
-          mockSaved: mockSaved,
-          mockFiltros: mockFiltros,
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('TC-IT-17: MainScreen muestra BottomNavigationBar con 5 ítems', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildAppFromMain(
+        mockAuth: mockAuth,
+        mockSaved: mockSaved,
+        mockFiltros: mockFiltros,
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      expect(find.byType(BottomNavigationBar), findsOneWidget);
+    expect(find.byType(BottomNavigationBar), findsOneWidget);
 
-      final navBar = tester.widget<BottomNavigationBar>(
-        find.byType(BottomNavigationBar),
-      );
-      expect(navBar.items.length, 5);
+    final navBar = tester.widget<BottomNavigationBar>(
+      find.byType(BottomNavigationBar),
+    );
+    expect(navBar.items.length, 5);
 
-      print('TC-IT-17 PASSED: BottomNavigationBar con 5 ítems visible');
-    },
-  );
+    print('TC-IT-17 PASSED: BottomNavigationBar con 5 ítems visible');
+  });
 
   // ─────────────────────────────────────────────────────────────────
   // TC-IT-18: Labels de los 5 tabs correctos
@@ -125,25 +124,24 @@ void main() {
   // ─────────────────────────────────────────────────────────────────
   // Tipo: Integration Test — Black-box (smoke test)
   // Verifica que SwipeFeedScreen se renderiza al seleccionar tab Descubrir
-  testWidgets(
-    'TC-IT-20: tap en tab "Descubrir" muestra SwipeFeedScreen',
-    (tester) async {
-      await tester.pumpWidget(
-        buildAppFromMain(
-          mockAuth: mockAuth,
-          mockSaved: mockSaved,
-          mockFiltros: mockFiltros,
-        ),
-      );
-      await tester.pumpAndSettle();
+  testWidgets('TC-IT-20: tap en tab "Descubrir" muestra SwipeFeedScreen', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildAppFromMain(
+        mockAuth: mockAuth,
+        mockSaved: mockSaved,
+        mockFiltros: mockFiltros,
+      ),
+    );
+    await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Descubrir').last);
-      await tester.pumpAndSettle();
+    await tester.tap(find.text('Descubrir').last);
+    await tester.pumpAndSettle();
 
-      // SwipeFeedScreen muestra un AppBar con título "Descubrir"
-      expect(find.byType(SwipeFeedScreen), findsOneWidget);
+    // SwipeFeedScreen muestra un AppBar con título "Descubrir"
+    expect(find.byType(SwipeFeedScreen), findsOneWidget);
 
-      print('TC-IT-20 PASSED: SwipeFeedScreen visible tras tap en Descubrir');
-    },
-  );
+    print('TC-IT-20 PASSED: SwipeFeedScreen visible tras tap en Descubrir');
+  });
 }

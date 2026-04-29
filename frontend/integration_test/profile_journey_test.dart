@@ -139,19 +139,18 @@ void main() {
     // TC-IT-PROF-05: Tap en "Mis eventos" navega a MyEventsScreen
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
-    testWidgets(
-      'TC-IT-PROF-05: tap en "Mis eventos" navega a MyEventsScreen',
-      (tester) async {
-        await goToProfile(tester);
+    testWidgets('TC-IT-PROF-05: tap en "Mis eventos" navega a MyEventsScreen', (
+      tester,
+    ) async {
+      await goToProfile(tester);
 
-        await tester.tap(find.text('Mis eventos'));
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Mis eventos'));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(MyEventsScreen), findsOneWidget);
+      expect(find.byType(MyEventsScreen), findsOneWidget);
 
-        print('TC-IT-PROF-05 PASSED: navegación a MyEventsScreen correcta');
-      },
-    );
+      print('TC-IT-PROF-05 PASSED: navegación a MyEventsScreen correcta');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-PROF-06: Tap en "Editar perfil" abre BottomSheet de edición
@@ -239,7 +238,9 @@ void main() {
         completer.complete([]);
         await tester.pumpAndSettle();
 
-        print('TC-IT-PROF-08 PASSED: spinner visible durante carga de guardados');
+        print(
+          'TC-IT-PROF-08 PASSED: spinner visible durante carga de guardados',
+        );
       },
     );
 
@@ -268,10 +269,7 @@ void main() {
     testWidgets(
       'TC-IT-PROF-10: tarjetas de eventos guardados muestran títulos',
       (tester) async {
-        stubSavedEvents(
-          mockSaved,
-          events: List<EventModel>.from(testEvents),
-        );
+        stubSavedEvents(mockSaved, events: List<EventModel>.from(testEvents));
 
         await tester.pumpWidget(buildSavedScreen(mockSaved));
         await tester.pumpAndSettle();
@@ -286,19 +284,20 @@ void main() {
     // TC-IT-PROF-11: Estado de error muestra botón "Reintentar"
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Equivalence Class inválida
-    testWidgets(
-      'TC-IT-PROF-11: estado de error muestra botón "Reintentar"',
-      (tester) async {
-        stubSavedEvents(mockSaved, throwError: true);
+    testWidgets('TC-IT-PROF-11: estado de error muestra botón "Reintentar"', (
+      tester,
+    ) async {
+      stubSavedEvents(mockSaved, throwError: true);
 
-        await tester.pumpWidget(buildSavedScreen(mockSaved));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(buildSavedScreen(mockSaved));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Reintentar'), findsOneWidget);
+      expect(find.text('Reintentar'), findsOneWidget);
 
-        print('TC-IT-PROF-11 PASSED: botón "Reintentar" visible en estado de error');
-      },
-    );
+      print(
+        'TC-IT-PROF-11 PASSED: botón "Reintentar" visible en estado de error',
+      );
+    });
   });
 
   // ══════════════════════════════════════════════════════════════════
@@ -351,7 +350,10 @@ void main() {
       (tester) async {
         await navigateToCreate(tester);
 
-        final submitBtn = find.widgetWithText(ElevatedButton, 'Crear evento privado');
+        final submitBtn = find.widgetWithText(
+          ElevatedButton,
+          'Crear evento privado',
+        );
         await tester.ensureVisible(submitBtn);
         await tester.pump();
         await tester.tap(submitBtn);
@@ -378,7 +380,10 @@ void main() {
         );
         await tester.pump();
 
-        final submitBtn = find.widgetWithText(ElevatedButton, 'Crear evento privado');
+        final submitBtn = find.widgetWithText(
+          ElevatedButton,
+          'Crear evento privado',
+        );
         await tester.ensureVisible(submitBtn);
         await tester.pump();
         await tester.tap(submitBtn);
@@ -408,7 +413,9 @@ void main() {
 
         expect(find.text('Crear evento privado'), findsNothing);
 
-        print('TC-IT-PROF-15 PASSED: botón back vuelve desde CreatePrivateEventScreen');
+        print(
+          'TC-IT-PROF-15 PASSED: botón back vuelve desde CreatePrivateEventScreen',
+        );
       },
     );
   });
@@ -422,18 +429,17 @@ void main() {
     // TC-IT-PROF-16: AppBar muestra "Mis eventos"
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
-    testWidgets(
-      'TC-IT-PROF-16: AppBar muestra el título "Mis eventos"',
-      (tester) async {
-        stubMyEvents(mockPrivate);
-        await tester.pumpWidget(buildMyEventsScreen(mockPrivate));
-        await tester.pump();
+    testWidgets('TC-IT-PROF-16: AppBar muestra el título "Mis eventos"', (
+      tester,
+    ) async {
+      stubMyEvents(mockPrivate);
+      await tester.pumpWidget(buildMyEventsScreen(mockPrivate));
+      await tester.pump();
 
-        expect(find.text('Mis eventos'), findsOneWidget);
+      expect(find.text('Mis eventos'), findsOneWidget);
 
-        print('TC-IT-PROF-16 PASSED: AppBar "Mis eventos" visible');
-      },
-    );
+      print('TC-IT-PROF-16 PASSED: AppBar "Mis eventos" visible');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-PROF-17: Spinner de carga visible al inicio
@@ -493,7 +499,9 @@ void main() {
 
         expect(find.byType(RefreshIndicator), findsOneWidget);
 
-        print('TC-IT-PROF-19 PASSED: RefreshIndicator presente en MyEventsScreen');
+        print(
+          'TC-IT-PROF-19 PASSED: RefreshIndicator presente en MyEventsScreen',
+        );
       },
     );
   });
@@ -580,7 +588,9 @@ void main() {
         expect(find.text('Gestion de solicitudes'), findsOneWidget);
         expect(find.byType(CircularProgressIndicator), findsNothing);
 
-        print('TC-IT-PROF-23 PASSED: ManageRequestsScreen estable tras error de red');
+        print(
+          'TC-IT-PROF-23 PASSED: ManageRequestsScreen estable tras error de red',
+        );
       },
     );
 
@@ -591,10 +601,13 @@ void main() {
     testWidgets(
       'TC-IT-PROF-24: ManageRequestsScreen muestra solicitudes recibidas del mock',
       (tester) async {
-        stubReceivedRequests(mockPrivate, requests: [
-          {'id': 10, 'solicitante': 5},
-          {'id': 11, 'solicitante': 6},
-        ]);
+        stubReceivedRequests(
+          mockPrivate,
+          requests: [
+            {'id': 10, 'solicitante': 5},
+            {'id': 11, 'solicitante': 6},
+          ],
+        );
         await tester.pumpWidget(buildManageRequestsScreen(mockPrivate));
         await tester.pumpAndSettle();
 
@@ -614,9 +627,12 @@ void main() {
     testWidgets(
       'TC-IT-PROF-25: aceptar solicitud llama a respondToRequest con estado="aceptada"',
       (tester) async {
-        stubReceivedRequests(mockPrivate, requests: [
-          {'id': 10, 'solicitante': 5},
-        ]);
+        stubReceivedRequests(
+          mockPrivate,
+          requests: [
+            {'id': 10, 'solicitante': 5},
+          ],
+        );
         when(
           () => mockPrivate.respondToRequest(
             eventoUsuarioId: any(named: 'eventoUsuarioId'),
@@ -652,9 +668,12 @@ void main() {
     testWidgets(
       'TC-IT-PROF-26: rechazar solicitud llama a respondToRequest con estado="rechazada"',
       (tester) async {
-        stubReceivedRequests(mockPrivate, requests: [
-          {'id': 10, 'solicitante': 5},
-        ]);
+        stubReceivedRequests(
+          mockPrivate,
+          requests: [
+            {'id': 10, 'solicitante': 5},
+          ],
+        );
         when(
           () => mockPrivate.respondToRequest(
             eventoUsuarioId: any(named: 'eventoUsuarioId'),

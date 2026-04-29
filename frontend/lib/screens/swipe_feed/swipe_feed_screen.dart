@@ -231,9 +231,10 @@ class _AnimatedActionButtonState extends State<_AnimatedActionButton>
       duration: const Duration(milliseconds: 100),
       reverseDuration: const Duration(milliseconds: 200),
     );
-    _scale = Tween<double>(begin: 1.0, end: 0.88).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOut),
-    );
+    _scale = Tween<double>(
+      begin: 1.0,
+      end: 0.88,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
   }
 
   @override
@@ -275,9 +276,10 @@ class _SwipeUpHintState extends State<_SwipeUpHint>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     )..repeat(reverse: true);
-    _offset = Tween<double>(begin: 0, end: -20).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
+    _offset = Tween<double>(
+      begin: 0,
+      end: -20,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
   @override
@@ -586,14 +588,13 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
       runSpacing: 8,
       children: [
         if (_displayEvent.category.isNotEmpty)
-          _DetailChip(
-            label: _displayEvent.category,
-            color: AppColors.primary,
-          ),
+          _DetailChip(label: _displayEvent.category, color: AppColors.primary),
         if (priceLabel != null)
           _DetailChip(
             label: priceLabel,
-            color: _displayEvent.isFree ? Colors.green.shade600 : AppColors.accent1,
+            color: _displayEvent.isFree
+                ? Colors.green.shade600
+                : AppColors.accent1,
           ),
       ],
     );

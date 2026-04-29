@@ -7,11 +7,9 @@ class CreatePrivateEventScreen extends StatefulWidget {
   final PrivateEventService service;
 
   // ignore: use_super_parameters
-  CreatePrivateEventScreen({
-    Key? key,
-    PrivateEventService? service,
-  })  : service = service ?? PrivateEventService(),
-        super(key: key);
+  CreatePrivateEventScreen({Key? key, PrivateEventService? service})
+    : service = service ?? PrivateEventService(),
+      super(key: key);
 
   @override
   State<CreatePrivateEventScreen> createState() =>

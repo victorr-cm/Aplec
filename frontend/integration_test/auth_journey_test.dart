@@ -70,9 +70,7 @@ void main() {
       'TC-IT-AUTH-02: login con credenciales incorrectas muestra error inline',
       (tester) async {
         setupUnauthenticated(mockAuth);
-        when(
-          () => mockAuth.login(any(), any()),
-        ).thenAnswer(
+        when(() => mockAuth.login(any(), any())).thenAnswer(
           (_) async => {
             'success': false,
             'message': 'Email/usuario o contraseña incorrectos.',
@@ -86,16 +84,15 @@ void main() {
           find.byType(TextFormField).first,
           'wrong@email.com',
         );
-        await tester.enterText(
-          find.byType(TextFormField).last,
-          'wrongpass1',
-        );
+        await tester.enterText(find.byType(TextFormField).last, 'wrongpass1');
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
         expect(find.textContaining('incorrectos'), findsOneWidget);
 
-        print('TC-IT-AUTH-02 PASSED: error de credenciales incorrectas visible');
+        print(
+          'TC-IT-AUTH-02 PASSED: error de credenciales incorrectas visible',
+        );
       },
     );
 
@@ -119,16 +116,15 @@ void main() {
           find.byType(TextFormField).first,
           'test@aplec.cat',
         );
-        await tester.enterText(
-          find.byType(TextFormField).last,
-          'Password1!',
-        );
+        await tester.enterText(find.byType(TextFormField).last, 'Password1!');
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
         expect(find.text('Permiso ubicación'), findsOneWidget);
 
-        print('TC-IT-AUTH-03 PASSED: login exitoso navega a permiso de ubicación');
+        print(
+          'TC-IT-AUTH-03 PASSED: login exitoso navega a permiso de ubicación',
+        );
       },
     );
 
@@ -148,21 +144,17 @@ void main() {
         await tester.pumpWidget(buildAppFromLogin(mockAuth));
         await tester.pumpAndSettle();
 
-        await tester.enterText(
-          find.byType(TextFormField).first,
-          'testuser',
-        );
-        await tester.enterText(
-          find.byType(TextFormField).last,
-          'Password1!',
-        );
+        await tester.enterText(find.byType(TextFormField).first, 'testuser');
+        await tester.enterText(find.byType(TextFormField).last, 'Password1!');
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
         expect(find.textContaining('Email inválido'), findsNothing);
         expect(find.text('Permiso ubicación'), findsOneWidget);
 
-        print('TC-IT-AUTH-04 PASSED: username sin "@" pasa la validación de cliente');
+        print(
+          'TC-IT-AUTH-04 PASSED: username sin "@" pasa la validación de cliente',
+        );
       },
     );
 
@@ -202,7 +194,9 @@ void main() {
 
         expect(find.text('Login'), findsOneWidget);
 
-        print('TC-IT-AUTH-05 PASSED: logout navega correctamente a LoginScreen');
+        print(
+          'TC-IT-AUTH-05 PASSED: logout navega correctamente a LoginScreen',
+        );
       },
     );
   });
@@ -223,9 +217,7 @@ void main() {
               body: Center(
                 child: ElevatedButton(
                   onPressed: () => Navigator.of(ctx).push(
-                    MaterialPageRoute(
-                      builder: (_) => const RegisterScreen(),
-                    ),
+                    MaterialPageRoute(builder: (_) => const RegisterScreen()),
                   ),
                   child: const Text('Ir a Registro'),
                 ),
@@ -256,7 +248,9 @@ void main() {
         expect(find.text('Confirmar contraseña'), findsOneWidget);
         expect(find.text('Crear cuenta'), findsOneWidget);
 
-        print('TC-IT-AUTH-06 PASSED: todos los campos visibles en RegisterScreen');
+        print(
+          'TC-IT-AUTH-06 PASSED: todos los campos visibles en RegisterScreen',
+        );
       },
     );
 
@@ -303,7 +297,9 @@ void main() {
           findsOneWidget,
         );
 
-        print('TC-IT-AUTH-08 PASSED: hint de formato visible para carácter inválido');
+        print(
+          'TC-IT-AUTH-08 PASSED: hint de formato visible para carácter inválido',
+        );
       },
     );
 
@@ -312,29 +308,30 @@ void main() {
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Equivalence Class inválida
     // Input: password ≠ confirmPassword → "Las contraseñas no coinciden"
-    testWidgets(
-      'TC-IT-AUTH-09: contraseñas que no coinciden muestran error',
-      (tester) async {
-        await navigateToRegister(tester);
+    testWidgets('TC-IT-AUTH-09: contraseñas que no coinciden muestran error', (
+      tester,
+    ) async {
+      await navigateToRegister(tester);
 
-        final fields = find.byType(TextFormField);
-        await tester.enterText(fields.at(0), 'test@aplec.cat');
-        await tester.enterText(fields.at(1), 'usuarioTest');
-        await tester.enterText(fields.at(2), 'Password1!');
-        await tester.enterText(fields.at(3), 'DifferentPass1!');
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'test@aplec.cat');
+      await tester.enterText(fields.at(1), 'usuarioTest');
+      await tester.enterText(fields.at(2), 'Password1!');
+      await tester.enterText(fields.at(3), 'DifferentPass1!');
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
 
-        await tester.ensureVisible(find.text('Crear cuenta'));
-        await tester.pumpAndSettle();
-        await tester.tap(find.text('Crear cuenta'));
-        await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Crear cuenta'));
+      await tester.pumpAndSettle();
 
-        expect(find.textContaining('no coinciden'), findsOneWidget);
+      expect(find.textContaining('no coinciden'), findsOneWidget);
 
-        print('TC-IT-AUTH-09 PASSED: error de contraseñas no coincidentes visible');
-      },
-    );
+      print(
+        'TC-IT-AUTH-09 PASSED: error de contraseñas no coincidentes visible',
+      );
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-AUTH-10: Indicador de fortaleza muestra "Débil" y "Fuerte"
@@ -362,7 +359,9 @@ void main() {
 
         expect(find.text('Fuerte'), findsOneWidget);
 
-        print('TC-IT-AUTH-10 PASSED: indicador de fortaleza funciona correctamente');
+        print(
+          'TC-IT-AUTH-10 PASSED: indicador de fortaleza funciona correctamente',
+        );
       },
     );
 

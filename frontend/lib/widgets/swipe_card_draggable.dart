@@ -92,7 +92,8 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
   }
 
   void _onPanEnd(DragEndDetails _, double screenWidth) {
-    if (_lockedAxis == _DragAxis.vertical && _dragOffset.dy <= -_verticalThreshold) {
+    if (_lockedAxis == _DragAxis.vertical &&
+        _dragOffset.dy <= -_verticalThreshold) {
       setState(() => _dragOffset = Offset.zero);
       widget.onSwipeUp?.call();
       return;
@@ -133,12 +134,8 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
         ? Colors.green.withValues(alpha: overlayOpacity)
         : Colors.red.withValues(alpha: overlayOpacity);
 
-    final likeOpacity = isHorizontal
-        ? ((dx - 50) / 150).clamp(0.0, 1.0)
-        : 0.0;
-    final nopeOpacity = isHorizontal
-        ? ((-dx - 50) / 150).clamp(0.0, 1.0)
-        : 0.0;
+    final likeOpacity = isHorizontal ? ((dx - 50) / 150).clamp(0.0, 1.0) : 0.0;
+    final nopeOpacity = isHorizontal ? ((-dx - 50) / 150).clamp(0.0, 1.0) : 0.0;
 
     return GestureDetector(
       onPanStart: _onPanStart,

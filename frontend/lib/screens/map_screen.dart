@@ -709,8 +709,11 @@ class _MapScreenState extends State<MapScreen> {
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            Container(width: 40, height: 40, color: Colors.grey[200]),
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 40,
+                          height: 40,
+                          color: Colors.grey[200],
+                        ),
                       )
                     : Container(width: 40, height: 40, color: Colors.grey[200]),
               ),

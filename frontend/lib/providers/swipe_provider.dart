@@ -15,8 +15,7 @@ class SwipeProvider extends ChangeNotifier {
 
   static const int _prefetchThreshold = 2;
 
-  SwipeProvider({SwipeService? service})
-      : _service = service ?? SwipeService();
+  SwipeProvider({SwipeService? service}) : _service = service ?? SwipeService();
 
   SwipeFeedState get state => _state;
   List<EventModel> get events => _events;
@@ -63,8 +62,9 @@ class SwipeProvider extends ChangeNotifier {
     try {
       final fresh = await _service.getFeed();
       final existingIds = _events.map((e) => e.id).toSet();
-      final newEvents =
-          fresh.where((e) => !existingIds.contains(e.id)).toList();
+      final newEvents = fresh
+          .where((e) => !existingIds.contains(e.id))
+          .toList();
       if (newEvents.isNotEmpty) {
         _events = [..._events, ...newEvents];
         _state = SwipeFeedState.loaded;

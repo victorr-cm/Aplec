@@ -40,9 +40,7 @@ void main() {
   setUp(() {
     mockApi = MockApiService();
     // Stub getCurrentUser (llamado en AuthProvider constructor vía checkAuthStatus)
-    when(
-      () => mockApi.getToken(),
-    ).thenAnswer((_) async => null);
+    when(() => mockApi.getToken()).thenAnswer((_) async => null);
 
     authService = AuthService(apiService: mockApi);
     authProvider = AuthProvider(authService: authService);
@@ -55,11 +53,8 @@ void main() {
     String username = 'testuser',
   }) {
     when(
-      () => mockApi.post(
-        any(),
-        any(),
-        requiresAuth: any(named: 'requiresAuth'),
-      ),
+      () =>
+          mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
     ).thenAnswer(
       (_) async => http.Response(
         jsonEncode({
@@ -76,9 +71,7 @@ void main() {
         refresh: any(named: 'refresh'),
       ),
     ).thenAnswer((_) async {});
-    when(
-      () => mockApi.getToken(),
-    ).thenAnswer((_) async => 'acc_tok');
+    when(() => mockApi.getToken()).thenAnswer((_) async => 'acc_tok');
     when(
       () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
     ).thenAnswer(
@@ -364,18 +357,20 @@ void main() {
           () => mockApi.getRefreshToken(),
         ).thenAnswer((_) async => 'my_refresh_token');
         when(
-          () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
         ).thenAnswer((_) async => http.Response('', 200));
         when(() => mockApi.clearTokens()).thenAnswer((_) async {});
 
         await authService.logout();
 
         verify(
-          () => mockApi.post(
-            '/auth/logout/',
-            {'refresh': 'my_refresh_token'},
-            requiresAuth: true,
-          ),
+          () => mockApi.post('/auth/logout/', {
+            'refresh': 'my_refresh_token',
+          }, requiresAuth: true),
         ).called(1);
 
         print(
@@ -395,7 +390,11 @@ void main() {
           () => mockApi.getRefreshToken(),
         ).thenAnswer((_) async => 'ref_tok');
         when(
-          () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
         ).thenAnswer((_) async => http.Response('', 200));
         when(() => mockApi.clearTokens()).thenAnswer((_) async {});
 
@@ -403,9 +402,7 @@ void main() {
 
         verify(() => mockApi.clearTokens()).called(1);
 
-        print(
-          'TC-INT-AUTH-10 PASSED: clearTokens() llamado tras logout',
-        );
+        print('TC-INT-AUTH-10 PASSED: clearTokens() llamado tras logout');
       },
     );
 
@@ -422,7 +419,11 @@ void main() {
           () => mockApi.getRefreshToken(),
         ).thenAnswer((_) async => 'ref_tok');
         when(
-          () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
         ).thenThrow(const SocketException('No connection'));
         when(() => mockApi.clearTokens()).thenAnswer((_) async {});
 
@@ -448,8 +449,7 @@ void main() {
         when(
           () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
         ).thenAnswer(
-          (_) async =>
-              http.Response(jsonEncode({'available': true}), 200),
+          (_) async => http.Response(jsonEncode({'available': true}), 200),
         );
 
         await authService.checkUsername('testuser');

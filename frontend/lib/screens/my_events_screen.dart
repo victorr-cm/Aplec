@@ -11,15 +11,14 @@ class MyEventsScreen extends StatefulWidget {
 
   // ignore: use_super_parameters
   MyEventsScreen({Key? key, PrivateEventService? service})
-      : service = service ?? PrivateEventService(),
-        super(key: key);
+    : service = service ?? PrivateEventService(),
+      super(key: key);
 
   @override
   State<MyEventsScreen> createState() => _MyEventsScreenState();
 }
 
 class _MyEventsScreenState extends State<MyEventsScreen> {
-
   bool _isLoading = true;
   String? _error;
   List<OwnedEventModel> _events = const [];

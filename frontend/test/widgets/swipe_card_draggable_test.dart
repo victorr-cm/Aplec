@@ -92,17 +92,11 @@ void main() {
     var upCalled = false;
     await tester.pumpWidget(
       _wrap(
-        SwipeCardDraggable(
-          event: _event,
-          onSwipeUp: () => upCalled = true,
-        ),
+        SwipeCardDraggable(event: _event, onSwipeUp: () => upCalled = true),
       ),
     );
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -200),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
     await tester.pumpAndSettle();
 
     expect(upCalled, isTrue);
@@ -115,17 +109,11 @@ void main() {
     var upCalled = false;
     await tester.pumpWidget(
       _wrap(
-        SwipeCardDraggable(
-          event: _event,
-          onSwipeUp: () => upCalled = true,
-        ),
+        SwipeCardDraggable(event: _event, onSwipeUp: () => upCalled = true),
       ),
     );
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -100),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -100));
     await tester.pumpAndSettle();
 
     expect(upCalled, isFalse);
@@ -147,10 +135,7 @@ void main() {
       ),
     );
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, 200),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, 200));
     await tester.pumpAndSettle();
 
     expect(called, isFalse);
@@ -163,10 +148,7 @@ void main() {
       var upCalled = false;
       await tester.pumpWidget(
         _wrap(
-          SwipeCardDraggable(
-            event: _event,
-            onSwipeUp: () => upCalled = true,
-          ),
+          SwipeCardDraggable(event: _event, onSwipeUp: () => upCalled = true),
         ),
       );
 
@@ -185,9 +167,7 @@ void main() {
   testWidgets("stamp M'AGRADA visible tras drag horizontal derecha > 50px", (
     tester,
   ) async {
-    await tester.pumpWidget(
-      _wrap(const SwipeCardDraggable(event: _event)),
-    );
+    await tester.pumpWidget(_wrap(const SwipeCardDraggable(event: _event)));
 
     final center = tester.getCenter(find.byType(SwipeCardDraggable));
     final gesture = await tester.startGesture(center);
@@ -201,12 +181,8 @@ void main() {
   });
 
   // TC-DRAG-13
-  testWidgets('stamp no visible cuando drag horizontal < 50px', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      _wrap(const SwipeCardDraggable(event: _event)),
-    );
+  testWidgets('stamp no visible cuando drag horizontal < 50px', (tester) async {
+    await tester.pumpWidget(_wrap(const SwipeCardDraggable(event: _event)));
 
     final center = tester.getCenter(find.byType(SwipeCardDraggable));
     final gesture = await tester.startGesture(center);

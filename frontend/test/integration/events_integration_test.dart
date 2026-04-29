@@ -34,14 +34,14 @@ class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
 // ── Helpers para generar fixtures de eventos ─────────────────────────────────
 
 EventModel _event(int i) => EventModel(
-      id: '$i',
-      title: 'Evento $i',
-      date: '2026-0${(i % 9) + 1}-01',
-      imageUrl: '',
-      location: 'Barcelona',
-      category: 'Festes',
-      price: 0.0,
-    );
+  id: '$i',
+  title: 'Evento $i',
+  date: '2026-0${(i % 9) + 1}-01',
+  imageUrl: '',
+  location: 'Barcelona',
+  category: 'Festes',
+  price: 0.0,
+);
 
 List<EventModel> _events(int count) =>
     List.generate(count, (i) => _event(i + 1));
@@ -67,9 +67,7 @@ void main() {
       // Respuesta por defecto: lista vacía
       when(
         () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
-      ).thenAnswer(
-        (_) async => http.Response(jsonEncode([]), 200),
-      );
+      ).thenAnswer((_) async => http.Response(jsonEncode([]), 200));
     });
 
     // ─────────────────────────────────────────────────────────────────
@@ -117,9 +115,7 @@ void main() {
 
         expect(captured.last as String, contains('ciudad=Barcelona'));
 
-        print(
-          'TC-INT-EVENTS-02 PASSED: URL contiene "ciudad=Barcelona"',
-        );
+        print('TC-INT-EVENTS-02 PASSED: URL contiene "ciudad=Barcelona"');
       },
     );
 
@@ -143,9 +139,7 @@ void main() {
 
         expect(captured.last as String, contains('precio_max=10'));
 
-        print(
-          'TC-INT-EVENTS-03 PASSED: URL contiene "precio_max=10"',
-        );
+        print('TC-INT-EVENTS-03 PASSED: URL contiene "precio_max=10"');
       },
     );
 
@@ -195,7 +189,11 @@ void main() {
           () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
         ).thenAnswer(
           (_) async => http.Response(
-            jsonEncode({'count': 1, 'next': null, 'results': [eventJson]}),
+            jsonEncode({
+              'count': 1,
+              'next': null,
+              'results': [eventJson],
+            }),
             200,
           ),
         );
@@ -229,9 +227,7 @@ void main() {
 
         expect(captured.last as String, startsWith('/eventos/'));
 
-        print(
-          'TC-INT-EVENTS-06 PASSED: endpoint base es /eventos/',
-        );
+        print('TC-INT-EVENTS-06 PASSED: endpoint base es /eventos/');
       },
     );
   });
@@ -281,9 +277,7 @@ void main() {
         expect(eventProvider.isLoading, false);
         expect(eventProvider.error, isNull);
 
-        print(
-          'TC-INT-EVENTS-07 PASSED: 4 eventos → 3 today, 1 weekly',
-        );
+        print('TC-INT-EVENTS-07 PASSED: 4 eventos → 3 today, 1 weekly');
       },
     );
 
@@ -321,9 +315,7 @@ void main() {
         expect(eventProvider.eventsToday.length, 2);
         expect(eventProvider.eventsWeekly.length, 0);
 
-        print(
-          'TC-INT-EVENTS-09 PASSED: 2 eventos → todos en eventsToday',
-        );
+        print('TC-INT-EVENTS-09 PASSED: 2 eventos → todos en eventsToday');
       },
     );
 
@@ -363,9 +355,7 @@ void main() {
         expect(eventProvider.eventsToday.length, 3);
         expect(eventProvider.eventsWeekly.length, 3);
 
-        print(
-          'TC-INT-EVENTS-11 PASSED: 6 eventos → 3 today, 3 weekly',
-        );
+        print('TC-INT-EVENTS-11 PASSED: 6 eventos → 3 today, 3 weekly');
       },
     );
 
@@ -411,18 +401,15 @@ void main() {
     // TC-INT-EVENTS-13: EventProvider.error es null tras carga exitosa
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — State machine
-    test(
-      'TC-INT-EVENTS-13: error=null tras carga exitosa',
-      () async {
-        stubEvents(_events(2));
+    test('TC-INT-EVENTS-13: error=null tras carga exitosa', () async {
+      stubEvents(_events(2));
 
-        await eventProvider.loadEvents();
+      await eventProvider.loadEvents();
 
-        expect(eventProvider.error, isNull);
+      expect(eventProvider.error, isNull);
 
-        print('TC-INT-EVENTS-13 PASSED: error=null tras carga exitosa');
-      },
-    );
+      print('TC-INT-EVENTS-13 PASSED: error=null tras carga exitosa');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-INT-EVENTS-14: Llamadas sucesivas a loadEvents reemplazan los datos

@@ -45,7 +45,9 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: SwipeCard(event: event))),
+      const MaterialApp(
+        home: Scaffold(body: SwipeCard(event: event)),
+      ),
     );
 
     expect(find.text('Més detalls'), findsOneWidget);
@@ -67,7 +69,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: SwipeCard(event: freeEvent))),
+      const MaterialApp(
+        home: Scaffold(body: SwipeCard(event: freeEvent)),
+      ),
     );
 
     expect(find.text('Gratuït'), findsOneWidget);
@@ -87,7 +91,9 @@ void main() {
     );
 
     await tester.pumpWidget(
-      const MaterialApp(home: Scaffold(body: SwipeCard(event: paidEvent))),
+      const MaterialApp(
+        home: Scaffold(body: SwipeCard(event: paidEvent)),
+      ),
     );
 
     expect(find.text('15€'), findsOneWidget);

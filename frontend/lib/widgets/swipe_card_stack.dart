@@ -98,7 +98,10 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     }
 
     final screenSize = MediaQuery.of(context).size;
-    final end = min(widget.topIndex + widget.visibleCount, widget.events.length);
+    final end = min(
+      widget.topIndex + widget.visibleCount,
+      widget.events.length,
+    );
     final visibleCards = <Widget>[];
 
     for (int i = end - 1; i >= widget.topIndex; i--) {
@@ -123,9 +126,7 @@ class _SwipeCardStackState extends State<SwipeCardStack>
         );
       }
 
-      final cardWidget = pos == 0
-          ? child
-          : _buildAnimatedBackCard(pos, child);
+      final cardWidget = pos == 0 ? child : _buildAnimatedBackCard(pos, child);
 
       visibleCards.add(cardWidget);
     }
@@ -153,10 +154,7 @@ class _SwipeCardStackState extends State<SwipeCardStack>
         ).value;
         return Transform.translate(
           offset: Offset(endDx * t, endDy * t),
-          child: Transform.rotate(
-            angle: endAngle * t,
-            child: child,
-          ),
+          child: Transform.rotate(angle: endAngle * t, child: child),
         );
       },
       child: SwipeCard(event: widget.events[widget.topIndex]),
@@ -178,9 +176,7 @@ class _SwipeCardStackState extends State<SwipeCardStack>
           parent: _deckController,
           curve: Curves.easeOut,
         ).value;
-        final scale = _isCommitting
-            ? _lerp(fromScale, toScale, t)
-            : fromScale;
+        final scale = _isCommitting ? _lerp(fromScale, toScale, t) : fromScale;
         final translateY = _isCommitting
             ? _lerp(fromTranslateY, toTranslateY, t)
             : fromTranslateY;

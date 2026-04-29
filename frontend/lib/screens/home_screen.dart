@@ -102,9 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => CreatePrivateEventScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => CreatePrivateEventScreen()),
           );
         },
         backgroundColor: AppColors.primary,
@@ -332,8 +330,11 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: 40,
                         height: 40,
                         fit: BoxFit.cover,
-                        errorWidget: (context, url, error) =>
-                            Container(width: 40, height: 40, color: Colors.grey[200]),
+                        errorWidget: (context, url, error) => Container(
+                          width: 40,
+                          height: 40,
+                          color: Colors.grey[200],
+                        ),
                       )
                     : Container(width: 40, height: 40, color: Colors.grey[200]),
               ),
@@ -458,7 +459,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           color: Colors.grey[300],
                           image: event.imageUrl.isNotEmpty
                               ? DecorationImage(
-                                  image: CachedNetworkImageProvider(event.imageUrl),
+                                  image: CachedNetworkImageProvider(
+                                    event.imageUrl,
+                                  ),
                                   fit: BoxFit.cover,
                                 )
                               : null,

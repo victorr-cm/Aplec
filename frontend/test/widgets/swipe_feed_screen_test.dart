@@ -62,16 +62,14 @@ Widget _buildTestApp({
 
   final a = api ?? _MockApiService();
   if (api == null) {
-    when(() => a.get(any())).thenAnswer(
-      (_) async => http.Response('{"detail":"Not found"}', 404),
-    );
+    when(
+      () => a.get(any()),
+    ).thenAnswer((_) async => http.Response('{"detail":"Not found"}', 404));
   }
 
   return MultiProvider(
     providers: [
-      ChangeNotifierProvider(
-        create: (_) => SwipeProvider(service: swipe),
-      ),
+      ChangeNotifierProvider(create: (_) => SwipeProvider(service: swipe)),
       ChangeNotifierProvider(
         create: (_) => EventProvider(filtrosService: f, apiService: a),
       ),
@@ -143,10 +141,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    expect(
-      find.text('No hi ha més esdeveniments per ara'),
-      findsOneWidget,
-    );
+    expect(find.text('No hi ha més esdeveniments per ara'), findsOneWidget);
     expect(find.text('Actualitzar'), findsOneWidget);
   });
 
@@ -159,10 +154,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -200),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
     await tester.pumpAndSettle();
 
     expect(find.text('Descarta'), findsOneWidget);
@@ -177,10 +169,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -200),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('Descarta'), findsOneWidget);
 
@@ -213,10 +202,7 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -200),
-    );
+    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text("M'agrada"));
@@ -228,25 +214,23 @@ void main() {
   });
 
   // TC-IT-DISC-21
-  testWidgets('TC-IT-DISC-21: botón Dislike del overlay llama a swipe dislike', (
-    tester,
-  ) async {
-    when(() => mockSwipe.getFeed()).thenAnswer((_) async => _events);
+  testWidgets(
+    'TC-IT-DISC-21: botón Dislike del overlay llama a swipe dislike',
+    (tester) async {
+      when(() => mockSwipe.getFeed()).thenAnswer((_) async => _events);
 
-    await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
+      await tester.pumpAndSettle();
 
-    await tester.drag(
-      find.byType(SwipeCardDraggable),
-      const Offset(0, -200),
-    );
-    await tester.pumpAndSettle();
+      await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Descarta'));
-    await tester.pump();
+      await tester.tap(find.text('Descarta'));
+      await tester.pump();
 
-    verify(
-      () => mockSwipe.postSwipe(eventId: '1', direction: 'dislike'),
-    ).called(1);
-  });
+      verify(
+        () => mockSwipe.postSwipe(eventId: '1', direction: 'dislike'),
+      ).called(1);
+    },
+  );
 }

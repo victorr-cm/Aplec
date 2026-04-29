@@ -80,31 +80,30 @@ void main() {
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
     // Equivalence Class válida: HomeScreen cargada → barra de búsqueda visible
-    testWidgets(
-      'TC-IT-DISC-01: HomeScreen tiene campo de búsqueda',
-      (tester) async {
-        await tester.pumpWidget(
-          buildAppFromMain(
-            mockAuth: mockAuth,
-            mockSaved: mockSaved,
-            mockFiltros: mockFiltros,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('TC-IT-DISC-01: HomeScreen tiene campo de búsqueda', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildAppFromMain(
+          mockAuth: mockAuth,
+          mockSaved: mockSaved,
+          mockFiltros: mockFiltros,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(
-          find.byWidgetPredicate(
-            (w) =>
-                w is TextField &&
-                (w.decoration?.hintText?.toLowerCase().contains('buscar') ??
-                    false),
-          ),
-          findsOneWidget,
-        );
+      expect(
+        find.byWidgetPredicate(
+          (w) =>
+              w is TextField &&
+              (w.decoration?.hintText?.toLowerCase().contains('buscar') ??
+                  false),
+        ),
+        findsOneWidget,
+      );
 
-        print('TC-IT-DISC-01 PASSED: campo de búsqueda visible en HomeScreen');
-      },
-    );
+      print('TC-IT-DISC-01 PASSED: campo de búsqueda visible en HomeScreen');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-DISC-02: Loading indicator visible mientras los eventos cargan
@@ -177,23 +176,22 @@ void main() {
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
     // Verifica presencia del FloatingActionButton de creación de evento
-    testWidgets(
-      'TC-IT-DISC-04: FAB "Crear evento" visible en HomeScreen',
-      (tester) async {
-        await tester.pumpWidget(
-          buildAppFromMain(
-            mockAuth: mockAuth,
-            mockSaved: mockSaved,
-            mockFiltros: mockFiltros,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('TC-IT-DISC-04: FAB "Crear evento" visible en HomeScreen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildAppFromMain(
+          mockAuth: mockAuth,
+          mockSaved: mockSaved,
+          mockFiltros: mockFiltros,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        expect(find.text('Crear evento'), findsOneWidget);
+      expect(find.text('Crear evento'), findsOneWidget);
 
-        print('TC-IT-DISC-04 PASSED: FAB "Crear evento" visible');
-      },
-    );
+      print('TC-IT-DISC-04 PASSED: FAB "Crear evento" visible');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-DISC-05: Tap en FAB navega a CreatePrivateEventScreen
@@ -280,10 +278,7 @@ void main() {
       'TC-IT-DISC-07: EventDetailScreen muestra el título del evento',
       (tester) async {
         await tester.pumpWidget(
-          buildScreenWithAuth(
-            EventDetailScreen(event: _publicEvent),
-            mockAuth,
-          ),
+          buildScreenWithAuth(EventDetailScreen(event: _publicEvent), mockAuth),
         );
         await tester.pumpAndSettle();
 
@@ -301,10 +296,7 @@ void main() {
       'TC-IT-DISC-08: EventDetailScreen muestra fecha, ubicación y categoría',
       (tester) async {
         await tester.pumpWidget(
-          buildScreenWithAuth(
-            EventDetailScreen(event: _publicEvent),
-            mockAuth,
-          ),
+          buildScreenWithAuth(EventDetailScreen(event: _publicEvent), mockAuth),
         );
         await tester.pumpAndSettle();
 
@@ -338,7 +330,9 @@ void main() {
         expect(find.text('Reservar / Entradas'), findsOneWidget);
         expect(find.text('Solicitar unirse'), findsNothing);
 
-        print('TC-IT-DISC-09 PASSED: botón de reserva visible para evento público');
+        print(
+          'TC-IT-DISC-09 PASSED: botón de reserva visible para evento público',
+        );
       },
     );
 
@@ -361,7 +355,9 @@ void main() {
         expect(find.text('Solicitar unirse'), findsOneWidget);
         expect(find.text('Reservar / Entradas'), findsNothing);
 
-        print('TC-IT-DISC-10 PASSED: botón de solicitud visible para evento privado');
+        print(
+          'TC-IT-DISC-10 PASSED: botón de solicitud visible para evento privado',
+        );
       },
     );
   });
@@ -376,19 +372,16 @@ void main() {
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
     // Equivalence Class válida: pantalla cargada → stack de cards visible
-    testWidgets(
-      'TC-IT-DISC-11: SwipeFeedScreen renderiza un SwipeCardStack',
-      (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(home: SwipeFeedScreen()),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('TC-IT-DISC-11: SwipeFeedScreen renderiza un SwipeCardStack', (
+      tester,
+    ) async {
+      await tester.pumpWidget(const MaterialApp(home: SwipeFeedScreen()));
+      await tester.pumpAndSettle();
 
-        expect(find.byType(SwipeCardStack), findsOneWidget);
+      expect(find.byType(SwipeCardStack), findsOneWidget);
 
-        print('TC-IT-DISC-11 PASSED: SwipeCardStack visible en SwipeFeedScreen');
-      },
-    );
+      print('TC-IT-DISC-11 PASSED: SwipeCardStack visible en SwipeFeedScreen');
+    });
 
     // ─────────────────────────────────────────────────────────────────
     // TC-IT-DISC-12: Card superior muestra el título del primer evento
@@ -397,16 +390,12 @@ void main() {
     testWidgets(
       'TC-IT-DISC-12: card superior muestra título del primer evento de mockSwipeEvents',
       (tester) async {
-        await tester.pumpWidget(
-          const MaterialApp(home: SwipeFeedScreen()),
-        );
+        await tester.pumpWidget(const MaterialApp(home: SwipeFeedScreen()));
         await tester.pumpAndSettle();
 
         expect(find.text(mockSwipeEvents.first.title), findsWidgets);
 
-        print(
-          'TC-IT-DISC-12 PASSED: título del primer evento visible en card',
-        );
+        print('TC-IT-DISC-12 PASSED: título del primer evento visible en card');
       },
     );
 
@@ -567,7 +556,9 @@ void main() {
         await gesture.up();
         await tester.pumpAndSettle();
 
-        print('TC-IT-DISC-16 PASSED: card se desplaza visualmente durante el drag');
+        print(
+          'TC-IT-DISC-16 PASSED: card se desplaza visualmente durante el drag',
+        );
       },
     );
 
@@ -576,27 +567,26 @@ void main() {
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Black-box
     // Verifica la integración BottomNavigationBar → SwipeFeedScreen
-    testWidgets(
-      'TC-IT-DISC-17: tab "Descubrir" muestra SwipeFeedScreen',
-      (tester) async {
-        await tester.pumpWidget(
-          buildAppFromMain(
-            mockAuth: mockAuth,
-            mockSaved: mockSaved,
-            mockFiltros: mockFiltros,
-          ),
-        );
-        await tester.pumpAndSettle();
+    testWidgets('TC-IT-DISC-17: tab "Descubrir" muestra SwipeFeedScreen', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        buildAppFromMain(
+          mockAuth: mockAuth,
+          mockSaved: mockSaved,
+          mockFiltros: mockFiltros,
+        ),
+      );
+      await tester.pumpAndSettle();
 
-        await tester.tap(find.text('Descubrir').last);
-        await tester.pumpAndSettle();
+      await tester.tap(find.text('Descubrir').last);
+      await tester.pumpAndSettle();
 
-        expect(find.byType(SwipeFeedScreen), findsOneWidget);
+      expect(find.byType(SwipeFeedScreen), findsOneWidget);
 
-        print(
-          'TC-IT-DISC-17 PASSED: SwipeFeedScreen accesible desde tab Descubrir',
-        );
-      },
-    );
+      print(
+        'TC-IT-DISC-17 PASSED: SwipeFeedScreen accesible desde tab Descubrir',
+      );
+    });
   });
 }

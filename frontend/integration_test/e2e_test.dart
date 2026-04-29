@@ -238,9 +238,7 @@ void main() {
         // El error de username duplicado debe aparecer en la UI
         expect(find.byType(SnackBar), findsOneWidget);
 
-        print(
-          'TC-E2E-04 PASSED: error de username duplicado visible en UI',
-        );
+        print('TC-E2E-04 PASSED: error de username duplicado visible en UI');
       },
     );
   });

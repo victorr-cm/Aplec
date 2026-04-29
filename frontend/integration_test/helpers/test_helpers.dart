@@ -267,9 +267,7 @@ Widget buildScreenWithAuth(
     ChangeNotifierProvider<AuthProvider>(
       create: (_) => AuthProvider(authService: mockAuth),
     ),
-    ChangeNotifierProvider<EventProvider>(
-      create: (_) => EventProvider(),
-    ),
+    ChangeNotifierProvider<EventProvider>(create: (_) => EventProvider()),
   ];
 
   if (mockSaved != null) {
@@ -292,9 +290,7 @@ Widget buildSavedEventsScreen(MockSavedEventService mockSaved) {
   return ChangeNotifierProvider<SavedEventsProvider>(
     create: (_) => SavedEventsProvider(service: mockSaved),
     child: const MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('dummy')),
-      ),
+      home: Scaffold(body: Center(child: Text('dummy'))),
     ),
   );
 }
@@ -310,13 +306,9 @@ void stubMyEvents(
   if (throwError) {
     when(() => mockService.getMyEvents()).thenThrow(Exception('Error de red'));
   } else {
-    when(
-      () => mockService.getMyEvents(),
-    ).thenAnswer((_) async => events ?? []);
+    when(() => mockService.getMyEvents()).thenAnswer((_) async => events ?? []);
   }
-  when(
-    () => mockService.getEventDetail(any()),
-  ).thenAnswer(
+  when(() => mockService.getEventDetail(any())).thenAnswer(
     (_) async => {
       'titulo': testOwnedEvent.title,
       'descripcion': '',

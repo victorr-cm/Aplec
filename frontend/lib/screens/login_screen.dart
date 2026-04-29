@@ -221,7 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
         prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600]),
         suffixIcon: IconButton(
           icon: Icon(
-            _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            _obscurePassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.grey[600],
           ),
           onPressed: () {

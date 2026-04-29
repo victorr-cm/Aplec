@@ -131,7 +131,8 @@ class _SwipeCardState extends State<SwipeCard>
       label = 'Gratuït';
       color = Colors.green.shade600;
     } else if (widget.event.price > 0) {
-      final priceStr = widget.event.price == widget.event.price.truncateToDouble()
+      final priceStr =
+          widget.event.price == widget.event.price.truncateToDouble()
           ? '${widget.event.price.toInt()}€'
           : '${widget.event.price.toStringAsFixed(1)}€';
       label = priceStr;
