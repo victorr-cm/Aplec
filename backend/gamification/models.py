@@ -24,6 +24,7 @@ class Badge(models.Model):
     level = models.CharField(max_length=10, choices=LEVEL_CHOICES)
     required_events = models.PositiveIntegerField()
     icon_url = models.URLField(max_length=500, blank=True, null=True)
+    icon_locked_url = models.URLField(max_length=500, blank=True, null=True)
 
     users = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="UserBadge", related_name="badges"
