@@ -84,4 +84,139 @@ void main() {
     await tester.drag(find.byType(SwipeCardDraggable), const Offset(350, 0));
     await tester.pumpAndSettle();
   });
+
+  // TC-DRAG-08
+  testWidgets('drag vertical hacia arriba ≥ 200px dispara onSwipeUp', (
+    tester,
+  ) async {
+    var upCalled = false;
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeUp: () => upCalled = true,
+        ),
+      ),
+    );
+
+    await tester.drag(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -200),
+    );
+    await tester.pumpAndSettle();
+
+    expect(upCalled, isTrue);
+  });
+
+  // TC-DRAG-09
+  testWidgets('drag vertical hacia arriba < 200px no dispara onSwipeUp', (
+    tester,
+  ) async {
+    var upCalled = false;
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeUp: () => upCalled = true,
+        ),
+      ),
+    );
+
+    await tester.drag(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -100),
+    );
+    await tester.pumpAndSettle();
+
+    expect(upCalled, isFalse);
+  });
+
+  // TC-DRAG-10
+  testWidgets('drag vertical hacia abajo no dispara ningún callback', (
+    tester,
+  ) async {
+    var called = false;
+    await tester.pumpWidget(
+      _wrap(
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeUp: () => called = true,
+          onSwipeLeft: () => called = true,
+          onSwipeRight: () => called = true,
+        ),
+      ),
+    );
+
+    await tester.drag(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, 200),
+    );
+    await tester.pumpAndSettle();
+
+    expect(called, isFalse);
+  });
+
+  // TC-DRAG-11
+  testWidgets(
+    'drag horizontal no dispara onSwipeUp aunque tenga componente vertical',
+    (tester) async {
+      var upCalled = false;
+      await tester.pumpWidget(
+        _wrap(
+          SwipeCardDraggable(
+            event: _event,
+            onSwipeUp: () => upCalled = true,
+          ),
+        ),
+      );
+
+      // Drag principalmente horizontal con pequeña componente vertical
+      await tester.drag(
+        find.byType(SwipeCardDraggable),
+        const Offset(350, -50),
+      );
+      await tester.pumpAndSettle();
+
+      expect(upCalled, isFalse);
+    },
+  );
+
+  // TC-DRAG-12
+  testWidgets("stamp M'AGRADA visible tras drag horizontal derecha > 50px", (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const SwipeCardDraggable(event: _event)),
+    );
+
+    final center = tester.getCenter(find.byType(SwipeCardDraggable));
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(200, 0));
+    await tester.pump();
+
+    expect(find.text("M'AGRADA"), findsOneWidget);
+
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+  });
+
+  // TC-DRAG-13
+  testWidgets('stamp no visible cuando drag horizontal < 50px', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _wrap(const SwipeCardDraggable(event: _event)),
+    );
+
+    final center = tester.getCenter(find.byType(SwipeCardDraggable));
+    final gesture = await tester.startGesture(center);
+    await gesture.moveBy(const Offset(30, 0));
+    await tester.pump();
+
+    expect(find.text("M'AGRADA"), findsNothing);
+    expect(find.text('PASSA'), findsNothing);
+
+    await gesture.cancel();
+    await tester.pumpAndSettle();
+  });
 }

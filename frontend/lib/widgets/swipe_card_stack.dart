@@ -10,6 +10,7 @@ class SwipeCardStack extends StatelessWidget {
   final int visibleCount;
   final VoidCallback? onSwipeLeft;
   final VoidCallback? onSwipeRight;
+  final void Function(EventModel event)? onSwipeUp;
 
   const SwipeCardStack({
     super.key,
@@ -18,6 +19,7 @@ class SwipeCardStack extends StatelessWidget {
     this.visibleCount = 3,
     this.onSwipeLeft,
     this.onSwipeRight,
+    this.onSwipeUp,
   });
 
   @override
@@ -31,16 +33,19 @@ class SwipeCardStack extends StatelessWidget {
 
     for (int i = end - 1; i >= topIndex; i--) {
       final pos = i - topIndex;
-      final scale = 1.0 - pos * 0.04;
-      final translateY = pos * 40.0;
+      final scale = 1.0 - pos * 0.035;
+      final translateY = pos * 14.0;
 
       final child = pos == 0
           ? SwipeCardDraggable(
               event: events[i],
               onSwipeLeft: onSwipeLeft,
               onSwipeRight: onSwipeRight,
+              onSwipeUp: onSwipeUp != null ? () => onSwipeUp!(events[i]) : null,
             )
-          : IgnorePointer(child: SwipeCard(event: events[i]));
+          : RepaintBoundary(
+              child: IgnorePointer(child: SwipeCard(event: events[i])),
+            );
 
       visibleCards.add(
         Transform.scale(
