@@ -20,6 +20,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
   OverlayEntry? _detailOverlay;
   bool _hintShown = false;
   Timer? _hintTimer;
+  final GlobalKey _topCardKey = GlobalKey();
 
   @override
   void initState() {
@@ -39,11 +40,20 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
     super.dispose();
   }
 
+  Rect? _getCardRect() {
+    final box = _topCardKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null) return null;
+    final pos = box.localToGlobal(Offset.zero);
+    return Rect.fromLTWH(pos.dx, pos.dy, box.size.width, box.size.height);
+  }
+
   void _openDetail(EventModel event) {
     _detailOverlay?.remove();
+    final cardRect = _getCardRect();
     _detailOverlay = OverlayEntry(
       builder: (_) => _SwipeDetailOverlay(
         event: event,
+        initialCardRect: cardRect,
         onClose: _closeDetail,
         onLike: () {
           _closeDetail();
@@ -128,6 +138,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SwipeCardStack(
               events: provider.events,
+              topCardKey: _topCardKey,
               onSwipeLeft: () => provider.swipe('dislike'),
               onSwipeRight: () => provider.swipe('like'),
               onSwipeUp: _openDetail,
@@ -318,12 +329,14 @@ class _SwipeUpHintState extends State<_SwipeUpHint>
 
 class _SwipeDetailOverlay extends StatefulWidget {
   final EventModel event;
+  final Rect? initialCardRect;
   final VoidCallback onClose;
   final VoidCallback onLike;
   final VoidCallback onDislike;
 
   const _SwipeDetailOverlay({
     required this.event,
+    this.initialCardRect,
     required this.onClose,
     required this.onLike,
     required this.onDislike,
@@ -334,23 +347,36 @@ class _SwipeDetailOverlay extends StatefulWidget {
 }
 
 class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<Offset> _slideAnimation;
+    with TickerProviderStateMixin {
+  late final AnimationController _expandController;
+  late final AnimationController _contentController;
   EventModel? _fullEvent;
+
+  late Animation<double> _expandProgress;
+  late Animation<double> _contentFade;
 
   @override
   void initState() {
     super.initState();
-    _controller = AnimationController(
+    _expandController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 300),
-    )..forward();
-    _slideAnimation = Tween<Offset>(
-      begin: const Offset(0, 1),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    );
+    _contentController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 200),
+    );
 
+    _expandProgress = CurvedAnimation(
+      parent: _expandController,
+      curve: Curves.easeInOut,
+    );
+    _contentFade = CurvedAnimation(
+      parent: _contentController,
+      curve: Curves.easeIn,
+    );
+
+    _expandController.forward().then((_) => _contentController.forward());
     _fetchFullEvent();
   }
 
@@ -363,13 +389,15 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
   }
 
   Future<void> _dismiss() async {
-    await _controller.reverse();
+    _contentController.reverse();
+    await _expandController.reverse();
     widget.onClose();
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _expandController.dispose();
+    _contentController.dispose();
     super.dispose();
   }
 
@@ -378,97 +406,120 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
-    final topImageHeight = screenSize.height * 0.40;
+    final fullRect = Rect.fromLTWH(0, 0, screenSize.width, screenSize.height);
+    final cardRect = widget.initialCardRect ?? fullRect;
 
-    return Material(
-      color: Colors.transparent,
-      child: SlideTransition(
-        position: _slideAnimation,
-        child: Semantics(
-          container: true,
-          label: "Detall de l'event",
-          child: Stack(
-            children: [
-              // Background image
-              Positioned(
-                top: 0,
-                left: 0,
-                right: 0,
-                height: topImageHeight,
-                child: _buildTopImage(),
+    return AnimatedBuilder(
+      animation: _expandProgress,
+      builder: (context, child) {
+        final t = _expandProgress.value;
+        final left = _lerp(cardRect.left, fullRect.left, t);
+        final top = _lerp(cardRect.top, fullRect.top, t);
+        final width = _lerp(cardRect.width, fullRect.width, t);
+        final height = _lerp(cardRect.height, fullRect.height, t);
+        final radius = _lerp(20.0, 0.0, t);
+
+        return Positioned(
+          left: left,
+          top: top,
+          width: width,
+          height: height,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(radius),
+            child: Material(
+              color: Colors.white,
+              child: Semantics(
+                container: true,
+                label: "Detall de l'event",
+                child: child,
               ),
-              // Sheet
-              Positioned.fill(
-                child: DraggableScrollableSheet(
-                  initialChildSize: 0.58,
-                  minChildSize: 0.45,
-                  maxChildSize: 1.0,
-                  snap: true,
-                  snapSizes: const [0.58, 1.0],
-                  builder: (context, scrollController) {
-                    return NotificationListener<
-                      DraggableScrollableNotification
-                    >(
-                      onNotification: (notification) {
-                        if (notification.extent <= 0.46) {
-                          _dismiss();
-                        }
-                        return true;
-                      },
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(20),
-                          ),
-                        ),
-                        child: ListView(
-                          controller: scrollController,
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
-                          children: [
-                            _buildSheetHandle(),
-                            const SizedBox(height: 16),
-                            _buildTitle(),
-                            const SizedBox(height: 12),
-                            _buildBadgeRow(),
-                            const SizedBox(height: 20),
-                            _buildInfoRows(),
-                            const SizedBox(height: 20),
-                            _buildDescription(),
-                            const SizedBox(height: 28),
-                            _buildFooterButtons(),
-                          ],
+            ),
+          ),
+        );
+      },
+      child: FadeTransition(
+        opacity: _contentFade,
+        child: Stack(
+          children: [
+            // Background image
+            Positioned(
+              top: 0,
+              left: 0,
+              right: 0,
+              height: MediaQuery.of(context).size.height * 0.40,
+              child: _buildTopImage(),
+            ),
+            // Sheet
+            Positioned.fill(
+              child: DraggableScrollableSheet(
+                initialChildSize: 0.58,
+                minChildSize: 0.45,
+                maxChildSize: 1.0,
+                snap: true,
+                snapSizes: const [0.58, 1.0],
+                builder: (context, scrollController) {
+                  return NotificationListener<DraggableScrollableNotification>(
+                    onNotification: (notification) {
+                      if (notification.extent <= 0.46) {
+                        _dismiss();
+                      }
+                      return true;
+                    },
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(20),
                         ),
                       ),
-                    );
-                  },
-                ),
+                      child: ListView(
+                        controller: scrollController,
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+                        children: [
+                          _buildSheetHandle(),
+                          const SizedBox(height: 16),
+                          _buildTitle(),
+                          const SizedBox(height: 12),
+                          _buildBadgeRow(),
+                          const SizedBox(height: 20),
+                          _buildInfoRows(),
+                          const SizedBox(height: 20),
+                          _buildDescription(),
+                          const SizedBox(height: 28),
+                          _buildFooterButtons(),
+                        ],
+                      ),
+                    ),
+                  );
+                },
               ),
-              // Close button
-              Positioned(
-                top: MediaQuery.of(context).padding.top + 8,
-                right: 12,
-                child: SafeArea(
-                  child: Material(
-                    color: Colors.black45,
+            ),
+            // Close button
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              right: 12,
+              child: SafeArea(
+                child: Material(
+                  color: Colors.black45,
+                  borderRadius: BorderRadius.circular(20),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(20),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: _dismiss,
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.close, color: Colors.white, size: 22),
-                      ),
+                    onTap: _dismiss,
+                    child: const Padding(
+                      padding: EdgeInsets.all(8),
+                      child: Icon(Icons.close, color: Colors.white, size: 22),
                     ),
                   ),
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
+
+  double _lerp(double a, double b, double t) => a + (b - a) * t;
 
   Widget _buildTopImage() {
     final imageUrl = widget.event.imageUrl;
