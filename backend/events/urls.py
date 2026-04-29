@@ -11,6 +11,7 @@ from .views import (
     EventoMapaView,
     EventoPrivadoCreateView,
     EventoPrivadoUpdateView,
+    EventoRechazarView,
     EventoUsuarioCreateView,
     HistorialEventosView,
     MisEventosListView,
@@ -39,6 +40,7 @@ urlpatterns = [
     ),
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
     path("eventos/<int:id>/aceptar/", EventoAceptarView.as_view(), name="evento-aceptar"),
+    path("eventos/<int:id>/rechazar/", EventoRechazarView.as_view(), name="evento-rechazar"),
     path("eventos-privados/", EventoPrivadoCreateView.as_view(), name="evento-privado-create"),
     path(
         "eventos-privados/<int:id>/solicitar/",
