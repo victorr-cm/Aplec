@@ -29,6 +29,7 @@ THIRD_PARTY_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "rest_framework_simplejwt.token_blacklist",
+    "rest_framework.authtoken",
     "django_filters",
     "corsheaders",
     "storages",
@@ -41,6 +42,7 @@ LOCAL_APPS = [
     "gamification",
     "moderation",
     "notifications",
+    "feed",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -148,6 +150,21 @@ REST_FRAMEWORK = {
 }
 
 
+# ---------- Cache (Redis) ----------
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": env("REDIS_URL", "redis://redis:6379/1"),
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+            "IGNORE_EXCEPTIONS": True,  # fallback silencioso a DB si Redis no está disponible
+        },
+        "TIMEOUT": 300,  # 5 minutos por defecto
+    }
+}
+
+
 # ---------- Simple JWT ----------
 
 SIMPLE_JWT = {
@@ -208,5 +225,22 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+    },
+}
+
+
+# ---------- Celery ----------
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULE = {
+    "send-event-reminders-every-hour": {
+        "task": "notifications.tasks.check_upcoming_events_reminders",
+        "schedule": 3600.0,  # Cada hora
     },
 }

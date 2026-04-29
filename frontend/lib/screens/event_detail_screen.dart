@@ -1,7 +1,10 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
 import '../services/event_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/event_provider.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
@@ -20,15 +23,29 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late EventService _eventService;
   bool _isLoading = false;
+  EventModel? _detailedEvent;
 
   @override
   void initState() {
     super.initState();
     _eventService = EventService();
+    _fetchDetails();
+  }
+
+  Future<void> _fetchDetails() async {
+    final provider = Provider.of<EventProvider>(context, listen: false);
+    final evt = await provider.getEventById(widget.event.id);
+    if (mounted && evt != null) {
+      setState(() {
+        _detailedEvent = evt;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final eventToShow = _detailedEvent ?? widget.event;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
@@ -48,8 +65,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  Image.network(
-                    widget.event.imageUrl.isNotEmpty
+                  CachedNetworkImage(
+                    imageUrl: widget.event.imageUrl.isNotEmpty
                         ? widget.event.imageUrl
                         : 'https://via.placeholder.com/400x300',
                     fit: BoxFit.cover,
@@ -74,45 +91,73 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (eventToShow.subtitle != null &&
+                        eventToShow.subtitle!.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 15),
+                        child: Text(
+                          eventToShow.subtitle!,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            color: Colors.black54,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ),
                     _buildInfoRow(
                       Icons.calendar_today,
-                      'Fecha',
-                      widget.event.date,
+                      'Fecha inicio',
+                      eventToShow.date,
                     ),
+
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
                       'Ubicación',
-                      widget.event.location,
+                      [
+                        if (eventToShow.address != null &&
+                            eventToShow.address!.isNotEmpty)
+                          eventToShow.address!,
+                        eventToShow.location,
+                      ].join(', '),
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.category,
                       'Categoría',
-                      widget.event.category,
+                      eventToShow.category,
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.euro,
                       'Precio',
-                      widget.event.price > 0
-                          ? '${widget.event.price}€'
+                      eventToShow.isFree
+                          ? 'Gratuito'
+                          : eventToShow.price > 0
+                          ? '${eventToShow.price}€'
                           : 'Gratuito',
                     ),
-                    const SizedBox(height: 25),
-                    const Text(
-                      'Información del Evento',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        fontFamily: 'Outfit',
+
+                    if (eventToShow.description != null &&
+                        eventToShow.description!.isNotEmpty) ...[
+                      const SizedBox(height: 25),
+                      const Text(
+                        'Información del Evento',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          fontFamily: 'Outfit',
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    const Text(
-                      'Este es un evento cargado desde la API real del backend. Aquí se mostrarían más detalles si el modelo incluyera la descripción completa.',
-                      style: TextStyle(fontSize: 16, color: Colors.black87),
-                    ),
+                      const SizedBox(height: 10),
+                      Text(
+                        eventToShow.description!,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          color: Colors.black87,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 30),
                     SizedBox(
                       width: double.infinity,
@@ -138,7 +183,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             : Text(
                                 widget.isPrivate
                                     ? 'Solicitar unirse'
-                                    : 'Reservar / Entradas',
+                                    : (eventToShow.ticketButtonLabel != null &&
+                                              eventToShow
+                                                  .ticketButtonLabel!
+                                                  .isNotEmpty
+                                          ? eventToShow.ticketButtonLabel!
+                                          : 'Reservar / Entradas'),
                                 style: const TextStyle(color: Colors.white),
                               ),
                       ),

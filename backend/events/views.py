@@ -1,5 +1,8 @@
+import hashlib
+
 from django_filters.rest_framework import DjangoFilterBackend
 
+from django.core.cache import cache
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 
@@ -8,16 +11,20 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from feed.models import SwipeEvent
+
 from .filters import EventoFilter
-from .models import Categoria, Evento, EventoUsuario, SolicitudAcceso
+from .models import Categoria, Evento, EventoGuardado, EventoUsuario, SolicitudAcceso
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
     CategoriaSerializer,
     EventoDetailSerializer,
+    EventoGuardadoSerializer,
     EventoListSerializer,
     EventoMapaSerializer,
     EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
+    MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
@@ -37,8 +44,20 @@ class CategoriaListView(generics.ListAPIView):
     def get_queryset(self):
         return Categoria.objects.filter(activa=True).order_by("nombre")
 
+    def list(self, request, *args, **kwargs):
+        cache_key = "categorias_list"
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=3600)  # 1 hora
+        return response
+
 
 class EventoListView(generics.ListAPIView):
+
+    LIST_CACHE_TTL = 300  # 5 minutos
 
     serializer_class = EventoListSerializer
     permission_classes = [AllowAny]
@@ -52,6 +71,12 @@ class EventoListView(generics.ListAPIView):
     ordering_fields = ["fecha_inicio", "precio_entrada", "created_at"]
     ordering = ["fecha_inicio"]
 
+    def _get_cache_key(self, request):
+        params = sorted(request.query_params.items())
+        params_str = "&".join(f"{k}={v}" for k, v in params)
+        digest = hashlib.md5(params_str.encode()).hexdigest()  # noqa: S324
+        return f"eventos_list_{digest}"
+
     def get_queryset(self):
         return (
             Evento.objects.filter(activo=True)
@@ -59,6 +84,16 @@ class EventoListView(generics.ListAPIView):
             .prefetch_related("categorias")  # optimizaciones en la query para evitar n+1
             .distinct()
         )
+
+    def list(self, request, *args, **kwargs):
+        cache_key = self._get_cache_key(request)
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=self.LIST_CACHE_TTL)
+        return response
 
 
 class EventoDetailView(generics.RetrieveAPIView):
@@ -85,7 +120,11 @@ class EventoMapaView(generics.ListAPIView):
     GET /api/eventos/mapa/
     Devuelve eventos activos con datos mínimos para pintar marcadores en mapa.
     Acepta bounding box opcional con lat_min, lat_max, lon_min, lon_max.
+    Hard-cap de 300 eventos para evitar respuestas gigantes.
     """
+
+    MAP_CACHE_TTL = 300  # 5 minutos
+    MAP_HARD_CAP = 300
 
     pagination_class = None
     serializer_class = EventoMapaSerializer
@@ -100,6 +139,12 @@ class EventoMapaView(generics.ListAPIView):
     search_fields = ["titulo", "descripcion"]
     ordering_fields = ["fecha_inicio", "precio_entrada", "created_at"]
     ordering = ["fecha_inicio"]
+
+    def _get_cache_key(self, request):
+        params = sorted(request.query_params.items())
+        params_str = "&".join(f"{k}={v}" for k, v in params)
+        digest = hashlib.md5(params_str.encode()).hexdigest()  # noqa: S324
+        return f"eventos_mapa_{digest}"
 
     def get_queryset(self):
         queryset = Evento.objects.filter(activo=True, ubicacion__isnull=False).select_related(
@@ -127,7 +172,22 @@ class EventoMapaView(generics.ListAPIView):
                 ubicacion__longitud__lte=lon_max,
             )
 
-        return queryset.order_by("fecha_inicio", "id")
+        return queryset
+
+    def filter_queryset(self, queryset):
+        """Aplica filtros de DRF y luego el hard-cap de 300 eventos."""
+        queryset = super().filter_queryset(queryset)
+        return queryset[: self.MAP_HARD_CAP]
+
+    def list(self, request, *args, **kwargs):
+        cache_key = self._get_cache_key(request)
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return Response(cached)
+
+        response = super().list(request, *args, **kwargs)
+        cache.set(cache_key, response.data, timeout=self.MAP_CACHE_TTL)
+        return response
 
 
 class EventoUsuarioCreateView(generics.CreateAPIView):
@@ -151,11 +211,16 @@ class MisEventosListView(generics.ListAPIView):
     Lista todos los eventos creados por el usuario autenticado.
     """
 
-    serializer_class = EventoUsuarioSerializer
+    serializer_class = MisEventosSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return EventoUsuario.objects.filter(creador=self.request.user)
+        return (
+            EventoUsuario.objects.filter(creador=self.request.user)
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-evento__fecha_fin")
+        )
 
 
 class SolicitudAccesoCreateView(generics.CreateAPIView):
@@ -245,12 +310,16 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
 
 
 class EventoPrivadoCreateView(generics.CreateAPIView):
-    """
-    POST /api/eventos-privados/
-    """
-
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        evento = serializer.save()
+        data = MisEventosSerializer(evento.evento_usuario).data
+        data["id"] = evento.id
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class EventoPrivadoUpdateView(generics.UpdateAPIView):
@@ -275,3 +344,97 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response({"status": "Evento actualizado correctamente"}, status=status.HTTP_200_OK)
+
+
+class EventoGuardadoListView(generics.ListAPIView):
+    """
+    GET /api/eventos/guardados/
+    Devuelve todos los eventos guardados (favoritos) del usuario autenticado.
+    """
+
+    serializer_class = EventoGuardadoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            EventoGuardado.objects.filter(usuario=self.request.user)
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-created_at")
+        )
+
+
+class EventoGuardadoCreateView(generics.CreateAPIView):
+    """
+    POST /api/eventos/guardados/
+    Guarda un evento en favoritos del usuario autenticado.
+    Body: { "evento_id": 42 }
+    """
+
+    serializer_class = EventoGuardadoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(usuario=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        # Si ya existe, devuelve 200 en vez de error
+        evento = request.data.get("evento_id")
+        existente = EventoGuardado.objects.filter(usuario=request.user, evento_id=evento).first()
+        if existente:
+            return Response(EventoGuardadoSerializer(existente).data, status=status.HTTP_200_OK)
+        return super().create(request, *args, **kwargs)
+
+
+class EventoGuardadoDeleteView(generics.DestroyAPIView):
+    """
+    DELETE /api/eventos/guardados/{evento_id}/
+    Elimina un evento de favoritos del usuario autenticado.
+    """
+
+    permission_classes = [IsAuthenticated]
+    lookup_url_kwarg = "evento_id"
+
+    def get_object(self):
+        return get_object_or_404(
+            EventoGuardado, usuario=self.request.user, evento_id=self.kwargs["evento_id"]
+        )
+
+
+class HistorialEventosView(generics.ListAPIView):
+    serializer_class = MisEventosSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            EventoUsuario.objects.filter(
+                creador=self.request.user, evento__fecha_fin__lt=timezone.now().date()
+            )
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-evento__fecha_fin")
+        )
+
+
+class EventoAceptarView(generics.GenericAPIView):
+    """
+    POST /api/eventos/{id}/aceptar/
+    Registra el swipe como 'like' y guarda el evento en favoritos (SavedEvent).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        evento = get_object_or_404(Evento, id=self.kwargs.get("id"), activo=True)
+        user = request.user
+
+        # 1. Registrar en SwipeEvent (direction 'like')
+        SwipeEvent.objects.update_or_create(
+            user=user, event=evento, defaults={"direction": "like"}
+        )
+
+        # 2. Registrar en EventoGuardado (SavedEvent)
+        guardado, created = EventoGuardado.objects.get_or_create(usuario=user, evento=evento)
+
+        serializer = EventoGuardadoSerializer(guardado)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

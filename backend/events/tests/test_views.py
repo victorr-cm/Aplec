@@ -9,6 +9,7 @@ from events.models import (
     Categoria,
     Evento,
     EventoDataset,
+    EventoGuardado,
     EventoUsuario,
     SolicitudAcceso,
     Ubicacion,
@@ -230,6 +231,13 @@ class EventoListViewTest(_EventsSetupMixin, APITestCase):
 
 
 class EventoMapaViewTest(_EventsSetupMixin, APITestCase):
+
+    def setUp(self):
+        super().setUp()
+        # Limpiar caché antes de cada test
+        from django.core.cache import cache
+
+        cache.clear()
 
     def test_mapa_basico_sin_filtros(self):
         response = self.client.get("/api/eventos/mapa/")
@@ -541,3 +549,36 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         data_update = {"titulo": "Hack", "fecha_inicio": "2030-10-10"}
         response_update = self.client.put(url_update, data_update, format="json")
         self.assertEqual(response_update.status_code, status.HTTP_403_FORBIDDEN)
+
+
+class EventoAceptarViewTest(_EventsSetupMixin, APITestCase):
+    def test_aceptar_evento_registra_swipe_y_guarda(self):
+        from django.urls import reverse
+
+        from feed.models import SwipeEvent
+
+        self.client.force_authenticate(user=self.user)
+        url = reverse("evento-aceptar", kwargs={"id": self.evento_b.id})
+
+        response = self.client.post(url)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        # Verificar SwipeEvent
+        self.assertTrue(
+            SwipeEvent.objects.filter(
+                user=self.user, event=self.evento_b, direction="like"
+            ).exists()
+        )
+
+        # Verificar EventoGuardado
+        self.assertTrue(
+            EventoGuardado.objects.filter(usuario=self.user, evento=self.evento_b).exists()
+        )
+
+    def test_aceptar_evento_anonimo_falla(self):
+        from django.urls import reverse
+
+        url = reverse("evento-aceptar", kwargs={"id": self.evento_b.id})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

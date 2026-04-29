@@ -1,10 +1,11 @@
 import 'dart:async';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import '../services/api_service_filtros.dart';
 import '../providers/event_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
+import '../widgets/notification_bell.dart';
 import 'event_detail_screen.dart';
 import 'create_private_event_screen.dart';
 
@@ -37,6 +38,29 @@ class _HomeScreenState extends State<HomeScreen> {
     super.dispose();
   }
 
+  Future<void> _navigateToDetail(EventModel event) async {
+    final eventProvider = context.read<EventProvider>();
+    final fullEvent = await eventProvider.getEventById(event.id);
+    if (!mounted) return;
+    if (fullEvent != null) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EventDetailScreen(
+            event: fullEvent,
+            isPrivate: fullEvent.isPrivate,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No se han podido cargar los detalles de este evento'),
+        ),
+      );
+    }
+  }
+
   void _onSearchChanged(String value) {
     setState(() {
       _searchQuery = value;
@@ -50,13 +74,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return;
     }
     _debounce = Timer(const Duration(milliseconds: 500), () async {
-      setState(() {
-        _isSearching = true;
-      });
+      setState(() => _isSearching = true);
       try {
-        final results = await ApiServiceFiltros().getFilteredEvents(
-          search: value,
-        );
+        final results = await context.read<EventProvider>().searchEvents(value);
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -149,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          _buildVerticalGrid(provider.eventsWeekly),
+          _buildVerticalGrid(provider),
           const SizedBox(height: 20),
         ],
       ),
@@ -172,22 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fontFamily: 'Outfit',
             ),
           ),
-          Stack(
-            children: [
-              const Icon(Icons.notifications_none_outlined, size: 28),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          const NotificationBell(),
         ],
       ),
     );
@@ -321,14 +326,14 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  event.imageUrl.isNotEmpty
+                child: CachedNetworkImage(
+                  imageUrl: event.imageUrl.isNotEmpty
                       ? event.imageUrl
                       : 'https://via.placeholder.com/40',
                   width: 40,
                   height: 40,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) =>
+                  errorWidget: (context, url, error) =>
                       Container(width: 40, height: 40, color: Colors.grey[200]),
                 ),
               ),
@@ -348,18 +353,10 @@ class _HomeScreenState extends State<HomeScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (context) => EventDetailScreen(
-                      event: event,
-                      isPrivate: event.isPrivate,
-                    ),
-                  ),
-                );
                 FocusScope.of(context).unfocus();
                 _searchController.text = event.title;
                 _onSearchChanged('');
+                _navigateToDetail(event);
               },
             );
           },
@@ -378,24 +375,14 @@ class _HomeScreenState extends State<HomeScreen> {
         itemBuilder: (context, index) {
           final event = events[index];
           return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(
-                    event: event,
-                    isPrivate: event.isPrivate,
-                  ),
-                ),
-              );
-            },
+            onTap: () => _navigateToDetail(event),
             child: Container(
               width: 160,
               margin: const EdgeInsets.only(right: 15),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 image: DecorationImage(
-                  image: NetworkImage(
+                  image: CachedNetworkImageProvider(
                     event.imageUrl.isNotEmpty
                         ? event.imageUrl
                         : 'https://via.placeholder.com/200x200',
@@ -441,69 +428,76 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildVerticalGrid(List<EventModel> events) {
+  Widget _buildVerticalGrid(EventProvider provider) {
+    final events = provider.eventsWeekly;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 15,
-          crossAxisSpacing: 15,
-          childAspectRatio: 0.8,
-        ),
-        itemCount: events.length,
-        itemBuilder: (context, index) {
-          final event = events[index];
-          return GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => EventDetailScreen(
-                    event: event,
-                    isPrivate: event.isPrivate,
-                  ),
+      child: Column(
+        children: [
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              mainAxisSpacing: 15,
+              crossAxisSpacing: 15,
+              childAspectRatio: 0.8,
+            ),
+            itemCount: events.length,
+            itemBuilder: (context, index) {
+              final event = events[index];
+              return GestureDetector(
+                onTap: () => _navigateToDetail(event),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(15),
+                          image: DecorationImage(
+                            image: CachedNetworkImageProvider(
+                              event.imageUrl.isNotEmpty
+                                  ? event.imageUrl
+                                  : 'https://via.placeholder.com/200x200',
+                            ),
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      event.title,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 14,
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    Text(
+                      event.date,
+                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                    ),
+                  ],
                 ),
               );
             },
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(15),
-                      image: DecorationImage(
-                        image: NetworkImage(
-                          event.imageUrl.isNotEmpty
-                              ? event.imageUrl
-                              : 'https://via.placeholder.com/200x200',
-                        ),
-                        fit: BoxFit.cover,
-                      ),
+          ),
+          if (provider.hasMore)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: provider.isLoadingMore
+                  ? const CircularProgressIndicator(color: AppColors.primary)
+                  : TextButton(
+                      onPressed: () =>
+                          context.read<EventProvider>().loadMoreEvents(),
+                      child: const Text('Cargar más eventos'),
                     ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  event.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 14,
-                  ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                Text(
-                  event.date,
-                  style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                ),
-              ],
             ),
-          );
-        },
+        ],
       ),
     );
   }

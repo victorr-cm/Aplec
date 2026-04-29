@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/models/event_model.dart';
@@ -46,10 +47,10 @@ class SwipeCard extends StatelessWidget {
         ),
       );
     }
-    return Image.network(
-      event.imageUrl,
+    return CachedNetworkImage(
+      imageUrl: event.imageUrl,
       fit: BoxFit.cover,
-      errorBuilder: (context, error, stackTrace) => Container(
+      errorWidget: (context, url, error) => Container(
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
         child: const Center(
           child: Icon(

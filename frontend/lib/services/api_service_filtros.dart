@@ -8,6 +8,8 @@ class ApiServiceFiltros {
   ApiServiceFiltros({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
 
+  Map<String, dynamic>? lastPaginationInfo;
+
   /// Fetches the dynamically available categories from the backend.
   Future<List<Map<String, dynamic>>> getCategorias() async {
     try {
@@ -97,10 +99,17 @@ class ApiServiceFiltros {
 
         List<dynamic> eventsJson;
         if (decoded is Map<String, dynamic> && decoded.containsKey('results')) {
+          lastPaginationInfo = {
+            'next': decoded['next'],
+            'count': decoded['count'],
+            'previous': decoded['previous'],
+          };
           eventsJson = decoded['results'];
         } else if (decoded is List) {
+          lastPaginationInfo = null;
           eventsJson = decoded;
         } else {
+          lastPaginationInfo = null;
           eventsJson = [];
         }
 

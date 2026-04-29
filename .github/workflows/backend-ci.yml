@@ -1,8 +1,12 @@
 name: Backend CI
 
 on:
+  push:
+    branches: [main, develop]
+    paths:
+      - "backend/**"
   pull_request:
-    branches: [develop, main, feature/**]
+    branches: [main, develop]
     paths:
       - "backend/**"
 
