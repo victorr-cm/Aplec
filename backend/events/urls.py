@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     CategoriaListView,
+    EventoAceptarView,
     EventoDetailView,
     EventoGuardadoCreateView,
     EventoGuardadoDeleteView,
@@ -37,6 +38,7 @@ urlpatterns = [
         name="eventos-guardados-delete",
     ),
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
+    path("eventos/<int:id>/aceptar/", EventoAceptarView.as_view(), name="evento-aceptar"),
     path("eventos-privados/", EventoPrivadoCreateView.as_view(), name="evento-privado-create"),
     path(
         "eventos-privados/<int:id>/solicitar/",
