@@ -90,8 +90,6 @@ void main() {
           find.byType(TextFormField).last,
           'wrongpass1',
         );
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
@@ -158,8 +156,6 @@ void main() {
           find.byType(TextFormField).last,
           'Password1!',
         );
-        FocusManager.instance.primaryFocus?.unfocus();
-        await tester.pumpAndSettle();
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
@@ -218,6 +214,7 @@ void main() {
   group('Registro', () {
     /// Navega a RegisterScreen desde una pantalla stub con botón.
     Future<void> navigateToRegister(WidgetTester tester) async {
+      suppressNetworkImageErrors(); // Llamado aquí para envolver el handler del binding
       setupUnauthenticated(mockAuth);
       await tester.pumpWidget(
         buildScreenWithAuth(
