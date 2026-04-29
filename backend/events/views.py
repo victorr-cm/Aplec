@@ -11,6 +11,8 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from feed.models import SwipeEvent
+
 from .filters import EventoFilter
 from .models import Categoria, Evento, EventoGuardado, EventoUsuario, SolicitudAcceso
 from .permissions import IsEventOwner, IsOwnerPermission
@@ -412,3 +414,27 @@ class HistorialEventosView(generics.ListAPIView):
             .prefetch_related("evento__categorias")
             .order_by("-evento__fecha_fin")
         )
+
+
+class EventoAceptarView(generics.GenericAPIView):
+    """
+    POST /api/eventos/{id}/aceptar/
+    Registra el swipe como 'like' y guarda el evento en favoritos (SavedEvent).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        evento = get_object_or_404(Evento, id=self.kwargs.get("id"), activo=True)
+        user = request.user
+
+        # 1. Registrar en SwipeEvent (direction 'like')
+        SwipeEvent.objects.update_or_create(
+            user=user, event=evento, defaults={"direction": "like"}
+        )
+
+        # 2. Registrar en EventoGuardado (SavedEvent)
+        guardado, created = EventoGuardado.objects.get_or_create(usuario=user, evento=evento)
+
+        serializer = EventoGuardadoSerializer(guardado)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)
