@@ -226,3 +226,20 @@ LOGGING = {
         },
     },
 }
+
+
+# ---------- Celery ----------
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULE = {
+    "send-event-reminders-every-hour": {
+        "task": "notifications.tasks.check_upcoming_events_reminders",
+        "schedule": 3600.0,  # Cada hora
+    },
+}
