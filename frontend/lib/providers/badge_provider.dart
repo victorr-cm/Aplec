@@ -16,7 +16,7 @@ class BadgeProvider extends ChangeNotifier {
   String? _error;
 
   BadgeProvider({BadgeService? badgeService})
-      : _badgeService = badgeService ?? BadgeService();
+    : _badgeService = badgeService ?? BadgeService();
 
   // ── Getters ─────────────────────────────────────────────────────────
 

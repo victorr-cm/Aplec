@@ -243,8 +243,10 @@ class _AlbumScreenState extends State<AlbumScreen> {
               children: [
                 // ── Header ──────────────────────────────────────────────────
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 16,
+                  ),
                   child: Row(
                     children: [
                       Column(
@@ -399,8 +401,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
                                 c.name,
                                 style: GoogleFonts.outfit(
                                   fontSize: 12,
-                                  color:
-                                      c.isUnlocked ? c.color : Colors.grey[600],
+                                  color: c.isUnlocked
+                                      ? c.color
+                                      : Colors.grey[600],
                                   fontWeight: c.isUnlocked
                                       ? FontWeight.w600
                                       : FontWeight.normal,
@@ -415,7 +418,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                 ),
 
                 const SizedBox(height: 14),
-                
+
                 // ── Swipe Indicator ──────────────────────────────────────────
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -428,7 +431,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       ),
                     ),
                     const SizedBox(width: 4),
-                    Icon(Icons.arrow_forward_ios, size: 10, color: Colors.grey[400]),
+                    Icon(
+                      Icons.arrow_forward_ios,
+                      size: 10,
+                      color: Colors.grey[400],
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),
@@ -436,13 +443,15 @@ class _AlbumScreenState extends State<AlbumScreen> {
             ),
 
             // ── CATEGORY PAGES (from API) ───────────────────────────────
-            ...badgeProvider.categories.map((cat) => _CategoryPage(
-              title: cat.displayName,
-              subtitle: '${cat.earnedBadges} de ${cat.totalBadges} insígnies',
-              accentColor: _categoryColor(cat.category),
-              icon: _categoryIcon(cat.category),
-              badgeCategory: cat,
-            )),
+            ...badgeProvider.categories.map(
+              (cat) => _CategoryPage(
+                title: cat.displayName,
+                subtitle: '${cat.earnedBadges} de ${cat.totalBadges} insígnies',
+                accentColor: _categoryColor(cat.category),
+                icon: _categoryIcon(cat.category),
+                badgeCategory: cat,
+              ),
+            ),
 
             // Show a loading/empty page if no categories loaded yet
             if (badgeProvider.categories.isEmpty)
@@ -452,11 +461,15 @@ class _AlbumScreenState extends State<AlbumScreen> {
                     : Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.emoji_events_outlined,
-                              size: 48, color: Colors.grey[300]),
+                          Icon(
+                            Icons.emoji_events_outlined,
+                            size: 48,
+                            color: Colors.grey[300],
+                          ),
                           const SizedBox(height: 12),
                           Text(
-                            badgeProvider.error ?? 'Llisca per veure les insígnies',
+                            badgeProvider.error ??
+                                'Llisca per veure les insígnies',
                             style: GoogleFonts.outfit(color: Colors.grey[400]),
                             textAlign: TextAlign.center,
                           ),
@@ -464,10 +477,13 @@ class _AlbumScreenState extends State<AlbumScreen> {
                             const SizedBox(height: 12),
                             TextButton(
                               onPressed: () => badgeProvider.refreshBadges(),
-                              child: Text('Reintentar',
-                                  style: GoogleFonts.outfit(
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.bold)),
+                              child: Text(
+                                'Reintentar',
+                                style: GoogleFonts.outfit(
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
                             ),
                           ],
                         ],
@@ -563,7 +579,10 @@ class _CategoryPage extends StatelessWidget {
               const Spacer(),
               // Mini progress for this category
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 decoration: BoxDecoration(
                   border: Border.all(color: accentColor.withValues(alpha: 0.3)),
                   borderRadius: BorderRadius.circular(12),
@@ -632,10 +651,7 @@ class _CategoryPage extends StatelessWidget {
           padding: const EdgeInsets.only(bottom: 20),
           child: Text(
             'Llisca per canviar de categoria',
-            style: GoogleFonts.outfit(
-              color: Colors.grey[400],
-              fontSize: 11,
-            ),
+            style: GoogleFonts.outfit(color: Colors.grey[400], fontSize: 11),
           ),
         ),
       ],
@@ -657,8 +673,8 @@ class _StickerWidget extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isUnlocked = badge.earned;
-    final hasIcon = badge.displayIconUrl != null &&
-        badge.displayIconUrl!.isNotEmpty;
+    final hasIcon =
+        badge.displayIconUrl != null && badge.displayIconUrl!.isNotEmpty;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 400),
@@ -700,13 +716,20 @@ class _StickerWidget extends StatelessWidget {
                     opacity: 0.3,
                     child: CachedNetworkImage(
                       imageUrl: badge.displayIconUrl!,
-                      width: 32, height: 32,
+                      width: 32,
+                      height: 32,
                       color: Colors.grey[400],
                       colorBlendMode: BlendMode.srcIn,
                       placeholder: (_, __) => Icon(
-                          Icons.lock_rounded, color: Colors.grey[300], size: 20),
+                        Icons.lock_rounded,
+                        color: Colors.grey[300],
+                        size: 20,
+                      ),
                       errorWidget: (_, __, ___) => Icon(
-                          Icons.lock_rounded, color: Colors.grey[300], size: 20),
+                        Icons.lock_rounded,
+                        color: Colors.grey[300],
+                        size: 20,
+                      ),
                     ),
                   )
                 else
@@ -737,7 +760,9 @@ class _StickerWidget extends StatelessWidget {
                         value: badge.progressFraction,
                         minHeight: 3,
                         backgroundColor: Colors.grey[200],
-                        valueColor: AlwaysStoppedAnimation(color.withValues(alpha: 0.5)),
+                        valueColor: AlwaysStoppedAnimation(
+                          color.withValues(alpha: 0.5),
+                        ),
                       ),
                     ),
                   ),
@@ -753,7 +778,8 @@ class _StickerWidget extends StatelessWidget {
                 if (hasIcon)
                   CachedNetworkImage(
                     imageUrl: badge.displayIconUrl!,
-                    width: 36, height: 36,
+                    width: 36,
+                    height: 36,
                     placeholder: (_, __) => Container(
                       padding: const EdgeInsets.all(8),
                       decoration: BoxDecoration(
@@ -827,10 +853,14 @@ class _StickerWidget extends StatelessWidget {
 
   String _levelEmoji(String level) {
     switch (level) {
-      case 'oro': return '🥇';
-      case 'plata': return '🥈';
-      case 'bronce': return '🥉';
-      default: return '';
+      case 'oro':
+        return '🥇';
+      case 'plata':
+        return '🥈';
+      case 'bronce':
+        return '🥉';
+      default:
+        return '';
     }
   }
 }

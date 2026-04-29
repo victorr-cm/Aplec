@@ -69,8 +69,9 @@ class BadgeItem {
   String? get displayIconUrl => earned ? iconUrl : iconLockedUrl;
 
   /// Progress as a 0.0–1.0 fraction for progress bars.
-  double get progressFraction =>
-      requiredProgress > 0 ? (currentProgress / requiredProgress).clamp(0.0, 1.0) : 0.0;
+  double get progressFraction => requiredProgress > 0
+      ? (currentProgress / requiredProgress).clamp(0.0, 1.0)
+      : 0.0;
 
   /// Human-readable progress text, e.g. "3 / 5".
   String get progressText => '$currentProgress / $requiredProgress';
