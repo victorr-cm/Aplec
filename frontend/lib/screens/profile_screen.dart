@@ -85,7 +85,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.grid_view_rounded,
                 'Mis eventos',
                 () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const MyEventsScreen()),
+                  MaterialPageRoute(builder: (_) => MyEventsScreen()),
                 ),
               ),
               _buildDivider(),

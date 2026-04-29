@@ -6,19 +6,22 @@ import '../utils/constants.dart';
 class ManageRequestsScreen extends StatefulWidget {
   final int eventoUsuarioId;
   final String eventTitle;
+  final PrivateEventService service;
 
-  const ManageRequestsScreen({
-    super.key,
+  // ignore: use_super_parameters
+  ManageRequestsScreen({
+    Key? key,
     required this.eventoUsuarioId,
     required this.eventTitle,
-  });
+    PrivateEventService? service,
+  })  : service = service ?? PrivateEventService(),
+        super(key: key);
 
   @override
   State<ManageRequestsScreen> createState() => _ManageRequestsScreenState();
 }
 
 class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
-  final PrivateEventService _service = PrivateEventService();
 
   bool _isLoading = true;
   String? _error;
@@ -37,7 +40,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
     });
 
     try {
-      final requests = await _service.getReceivedRequests(
+      final requests = await widget.service.getReceivedRequests(
         widget.eventoUsuarioId,
       );
       if (!mounted) return;
@@ -67,7 +70,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
     required int solicitudId,
     required String estado,
   }) async {
-    final result = await _service.respondToRequest(
+    final result = await widget.service.respondToRequest(
       eventoUsuarioId: widget.eventoUsuarioId,
       solicitudId: solicitudId,
       estado: estado,
