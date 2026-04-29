@@ -11,16 +11,20 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
+from feed.models import SwipeEvent
+
 from .filters import EventoFilter
-from .models import Categoria, Evento, EventoUsuario, SolicitudAcceso
+from .models import Categoria, Evento, EventoGuardado, EventoUsuario, SolicitudAcceso
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
     CategoriaSerializer,
     EventoDetailSerializer,
+    EventoGuardadoSerializer,
     EventoListSerializer,
     EventoMapaSerializer,
     EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
+    MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
@@ -207,11 +211,16 @@ class MisEventosListView(generics.ListAPIView):
     Lista todos los eventos creados por el usuario autenticado.
     """
 
-    serializer_class = EventoUsuarioSerializer
+    serializer_class = MisEventosSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return EventoUsuario.objects.filter(creador=self.request.user)
+        return (
+            EventoUsuario.objects.filter(creador=self.request.user)
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-evento__fecha_fin")
+        )
 
 
 class SolicitudAccesoCreateView(generics.CreateAPIView):
@@ -301,12 +310,16 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
 
 
 class EventoPrivadoCreateView(generics.CreateAPIView):
-    """
-    POST /api/eventos-privados/
-    """
-
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        evento = serializer.save()
+        data = MisEventosSerializer(evento.evento_usuario).data
+        data["id"] = evento.id
+        return Response(data, status=status.HTTP_201_CREATED)
 
 
 class EventoPrivadoUpdateView(generics.UpdateAPIView):
@@ -331,3 +344,97 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response({"status": "Evento actualizado correctamente"}, status=status.HTTP_200_OK)
+
+
+class EventoGuardadoListView(generics.ListAPIView):
+    """
+    GET /api/eventos/guardados/
+    Devuelve todos los eventos guardados (favoritos) del usuario autenticado.
+    """
+
+    serializer_class = EventoGuardadoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            EventoGuardado.objects.filter(usuario=self.request.user)
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-created_at")
+        )
+
+
+class EventoGuardadoCreateView(generics.CreateAPIView):
+    """
+    POST /api/eventos/guardados/
+    Guarda un evento en favoritos del usuario autenticado.
+    Body: { "evento_id": 42 }
+    """
+
+    serializer_class = EventoGuardadoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def perform_create(self, serializer):
+        serializer.save(usuario=self.request.user)
+
+    def create(self, request, *args, **kwargs):
+        # Si ya existe, devuelve 200 en vez de error
+        evento = request.data.get("evento_id")
+        existente = EventoGuardado.objects.filter(usuario=request.user, evento_id=evento).first()
+        if existente:
+            return Response(EventoGuardadoSerializer(existente).data, status=status.HTTP_200_OK)
+        return super().create(request, *args, **kwargs)
+
+
+class EventoGuardadoDeleteView(generics.DestroyAPIView):
+    """
+    DELETE /api/eventos/guardados/{evento_id}/
+    Elimina un evento de favoritos del usuario autenticado.
+    """
+
+    permission_classes = [IsAuthenticated]
+    lookup_url_kwarg = "evento_id"
+
+    def get_object(self):
+        return get_object_or_404(
+            EventoGuardado, usuario=self.request.user, evento_id=self.kwargs["evento_id"]
+        )
+
+
+class HistorialEventosView(generics.ListAPIView):
+    serializer_class = MisEventosSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            EventoUsuario.objects.filter(
+                creador=self.request.user, evento__fecha_fin__lt=timezone.now().date()
+            )
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("-evento__fecha_fin")
+        )
+
+
+class EventoAceptarView(generics.GenericAPIView):
+    """
+    POST /api/eventos/{id}/aceptar/
+    Registra el swipe como 'like' y guarda el evento en favoritos (SavedEvent).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        evento = get_object_or_404(Evento, id=self.kwargs.get("id"), activo=True)
+        user = request.user
+
+        # 1. Registrar en SwipeEvent (direction 'like')
+        SwipeEvent.objects.update_or_create(
+            user=user, event=evento, defaults={"direction": "like"}
+        )
+
+        # 2. Registrar en EventoGuardado (SavedEvent)
+        guardado, created = EventoGuardado.objects.get_or_create(usuario=user, evento=evento)
+
+        serializer = EventoGuardadoSerializer(guardado)
+        return Response(serializer.data, status=status.HTTP_201_CREATED)

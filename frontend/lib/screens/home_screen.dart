@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
+import '../widgets/notification_bell.dart';
 import 'event_detail_screen.dart';
 import 'create_private_event_screen.dart';
 
@@ -191,22 +192,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fontFamily: 'Outfit',
             ),
           ),
-          Stack(
-            children: [
-              const Icon(Icons.notifications_none_outlined, size: 28),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          const NotificationBell(),
         ],
       ),
     );
