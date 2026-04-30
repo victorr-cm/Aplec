@@ -18,13 +18,26 @@ class Badge(models.Model):
         ("oro", "Oro"),
     ]
 
+    CONDITION_TYPE_CHOICES = [
+        ("racha_fines_semana", "Racha de fines de semana"),
+        ("evento_madrugada", "Evento de madrugada"),
+        ("n_comarcas", "Número de comarcas"),
+    ]
+
     name = models.CharField(max_length=100)
     description = models.TextField()
     category = models.CharField(max_length=50, choices=CATEGORY_CHOICES)
     level = models.CharField(max_length=10, choices=LEVEL_CHOICES)
-    required_events = models.PositiveIntegerField()
+    required_events = models.PositiveIntegerField(default=0)
     icon_url = models.URLField(max_length=500, blank=True, null=True)
     icon_locked_url = models.URLField(max_length=500, blank=True, null=True)
+
+    # Campos para insignias especiales
+    is_special = models.BooleanField(default=False)
+    condition_type = models.CharField(
+        max_length=50, choices=CONDITION_TYPE_CHOICES, blank=True, null=True
+    )
+    condition_value = models.JSONField(default=dict, blank=True)
 
     users = models.ManyToManyField(
         settings.AUTH_USER_MODEL, through="UserBadge", related_name="badges"
