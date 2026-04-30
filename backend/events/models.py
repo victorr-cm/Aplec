@@ -205,3 +205,31 @@ class EventoGuardado(models.Model):
 
     def __str__(self):
         return f"{self.usuario} → {self.evento.titulo}"
+
+
+class GoogleCalendarToken(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="google_calendar_token",
+    )
+    access_token = models.TextField()
+    refresh_token = models.TextField(blank=True, null=True)
+    token_uri = models.CharField(
+        max_length=255,
+        default="https://oauth2.googleapis.com/token",
+    )
+    client_id = models.CharField(max_length=255)
+    client_secret = models.CharField(max_length=255)
+    scopes = models.TextField()  # JSON list of scopes
+    expiry = models.DateTimeField(blank=True, null=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Google Calendar Token"
+        verbose_name_plural = "Google Calendar Tokens"
+
+    def __str__(self):
+        return f"GoogleCalendarToken({self.user})"

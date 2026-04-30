@@ -1,12 +1,24 @@
+import base64
 import hashlib
+import json
+from datetime import date
 
 from django_filters.rest_framework import DjangoFilterBackend
+from google.auth.transport.requests import Request
+from google.oauth2.credentials import Credentials
+from googleapiclient.discovery import build
+from googleapiclient.errors import HttpError
+from requests_oauthlib import OAuth2Session
 
+from django.conf import settings
 from django.core.cache import cache
-from django.shortcuts import get_object_or_404
+from django.http import JsonResponse
+from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 
 from rest_framework import filters, generics, status
+from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
@@ -15,7 +27,14 @@ from feed.models import SwipeEvent
 from notifications.services import send_push_notification
 
 from .filters import EventoFilter
-from .models import Categoria, Evento, EventoGuardado, EventoUsuario, SolicitudAcceso
+from .models import (
+    Categoria,
+    Evento,
+    EventoGuardado,
+    EventoUsuario,
+    GoogleCalendarToken,
+    SolicitudAcceso,
+)
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
     CategoriaSerializer,
@@ -29,6 +48,8 @@ from .serializers import (
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
+
+GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 
 
 class CategoriaListView(generics.ListAPIView):
@@ -474,3 +495,201 @@ class EventoRechazarView(generics.GenericAPIView):
         )
 
         return Response({"status": "Evento rechazado"}, status=status.HTTP_201_CREATED)
+
+
+def _save_credentials(user, creds):
+
+    expiry = creds.expiry
+    if expiry and expiry.tzinfo is not None:
+        expiry = expiry.replace(tzinfo=None)  # quitar timezone
+
+    GoogleCalendarToken.objects.update_or_create(
+        user=user,
+        defaults={
+            "access_token": creds.token,
+            "refresh_token": creds.refresh_token or "",
+            "token_uri": creds.token_uri,
+            "client_id": creds.client_id,
+            "client_secret": creds.client_secret,
+            "scopes": json.dumps(list(creds.scopes or [])),
+            "expiry": expiry,
+        },
+    )
+
+
+def _get_valid_credentials(user):
+    try:
+        token_obj = GoogleCalendarToken.objects.get(user=user)
+    except GoogleCalendarToken.DoesNotExist:
+        return None
+
+    creds = Credentials(
+        token=token_obj.access_token,
+        refresh_token=token_obj.refresh_token,
+        token_uri=token_obj.token_uri,
+        client_id=token_obj.client_id,
+        client_secret=token_obj.client_secret,
+        scopes=json.loads(token_obj.scopes),
+    )
+    # No tocamos expiry, dejamos que google-auth haga refresh si falla
+    return creds
+
+
+@csrf_exempt
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def google_oauth_start(request):
+    from rest_framework_simplejwt.tokens import AccessToken
+
+    token = request.query_params.get("token")
+    try:
+        decoded = AccessToken(token)
+        user_id = decoded["user_id"]
+    except Exception:
+        return JsonResponse({"error": "Token inválido."}, status=401)
+
+    state_data = base64.urlsafe_b64encode(json.dumps({"user_id": user_id}).encode()).decode()
+
+    oauth = OAuth2Session(
+        client_id=settings.GOOGLE_CLIENT_ID,
+        redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        scope=GOOGLE_SCOPES,
+    )
+    auth_url, state = oauth.authorization_url(
+        "https://accounts.google.com/o/oauth2/auth",
+        access_type="offline",
+        prompt="consent",
+        state=state_data,
+    )
+    return redirect(auth_url)
+
+
+@csrf_exempt
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def google_oauth_callback(request):
+    state_encoded = request.query_params.get("state")
+
+    try:
+        state_data = json.loads(base64.urlsafe_b64decode(state_encoded).decode())
+        user_id = state_data["user_id"]
+    except Exception:
+        return JsonResponse({"error": "Invalid state."}, status=400)
+
+    from datetime import datetime, timezone
+
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    user = get_object_or_404(User, id=user_id)
+
+    oauth = OAuth2Session(
+        client_id=settings.GOOGLE_CLIENT_ID,
+        redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        state=state_encoded,
+    )
+    token = oauth.fetch_token(
+        "https://oauth2.googleapis.com/token",
+        authorization_response=request.build_absolute_uri(),
+        client_secret=settings.GOOGLE_CLIENT_SECRET,
+    )
+
+    # Extraer expiry del token de requests_oauthlib
+    expiry = None
+    if token.get("expires_at"):
+        expiry = datetime.fromtimestamp(token["expires_at"], tz=timezone.utc)
+
+    creds = Credentials(
+        token=token["access_token"],
+        refresh_token=token.get("refresh_token", ""),
+        token_uri="https://oauth2.googleapis.com/token",
+        client_id=settings.GOOGLE_CLIENT_ID,
+        client_secret=settings.GOOGLE_CLIENT_SECRET,
+        scopes=GOOGLE_SCOPES,
+    )
+    creds.expiry = expiry  # <- asignamos el expiry correctamente
+
+    _save_credentials(user, creds)
+    return redirect(settings.GOOGLE_OAUTH_SUCCESS_REDIRECT)
+
+
+def _is_fecha_valida(fecha):
+    if fecha is None:
+        return False
+    if fecha.year > 2100:  # cubre 9999, 2222, etc
+        return False
+    if fecha < date.today():
+        return False
+    return True
+
+
+@api_view(["POST"])
+@permission_classes([IsAuthenticated])
+def add_event_to_calendar(request, evento_id):
+    try:
+        evento = Evento.objects.get(pk=evento_id)
+    except Evento.DoesNotExist:
+        return JsonResponse({"error": "Evento no encontrado."}, status=404)
+
+    if not _is_fecha_valida(evento.fecha_inicio):
+        return JsonResponse(
+            {"error": "El evento no tiene fecha válida o ya ha pasado."}, status=400
+        )
+
+    creds = _get_valid_credentials(request.user)
+    if creds is None:
+        return JsonResponse(
+            {"error": "No tienes Google Calendar conectado.", "auth_url": "/api/google/auth/"},
+            status=401,
+        )
+
+    ubicacion = ""
+    if evento.ubicacion:
+        parts = filter(
+            None, [evento.ubicacion.venue, evento.ubicacion.direccion, evento.ubicacion.ciudad]
+        )
+        ubicacion = ", ".join(parts)
+
+    event_body = {
+        "summary": evento.titulo,
+        "description": evento.descripcion or "",
+        "location": ubicacion,
+        "start": {"date": str(evento.fecha_inicio)},
+        "end": {"date": str(evento.fecha_fin or evento.fecha_inicio)},
+        "reminders": {"useDefault": True},
+    }
+
+    try:
+        service = build("calendar", "v3", credentials=creds)
+        created = service.events().insert(calendarId="primary", body=event_body).execute()
+    except HttpError as exc:
+        print(f"HttpError status: {exc.resp.status}")
+        print(f"HttpError content: {exc.content}")
+        if exc.resp.status == 401:
+            try:
+                creds.refresh(Request())
+                _save_credentials(request.user, creds)
+                service = build("calendar", "v3", credentials=creds)
+                created = service.events().insert(calendarId="primary", body=event_body).execute()
+            except Exception as e:
+                print(f"Refresh error: {e}")
+                GoogleCalendarToken.objects.filter(user=request.user).delete()
+                return JsonResponse(
+                    {"error": "Token revocado.", "auth_url": "/api/google/auth/"}, status=401
+                )
+        elif exc.resp.status == 403:
+            return JsonResponse({"error": "Sin permisos para acceder al calendario."}, status=403)
+        else:
+            return JsonResponse({"error": f"Error de la API de Google: {exc}"}, status=502)
+    except Exception as e:
+        print(f"Error inesperado: {type(e).__name__}: {e}")
+        return JsonResponse({"error": str(e)}, status=500)
+
+    return JsonResponse(
+        {
+            "message": "Evento añadido al calendario.",
+            "calendar_event_id": created.get("id"),
+            "calendar_link": created.get("htmlLink"),
+        },
+        status=201,
+    )

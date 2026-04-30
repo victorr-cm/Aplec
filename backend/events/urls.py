@@ -18,6 +18,9 @@ from .views import (
     SolicitudAccesoCreateView,
     SolicitudAccesoUpdateView,
     SolicitudesRecibidasListView,
+    add_event_to_calendar,
+    google_oauth_callback,
+    google_oauth_start,
 )
 
 urlpatterns = [
@@ -62,4 +65,9 @@ urlpatterns = [
         EventoPrivadoUpdateView.as_view(),
         name="evento-privado-update",
     ),
+    path(
+        "eventos/<int:evento_id>/calendario/", add_event_to_calendar, name="add-event-to-calendar"
+    ),
+    path("google/auth/", google_oauth_start, name="google-oauth-start"),
+    path("google/callback/", google_oauth_callback, name="google-oauth-callback"),
 ]
