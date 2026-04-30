@@ -26,5 +26,9 @@
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
 	<string>1:000000000000:ios:0000000000000000000000</string>
+	<key>CLIENT_ID</key>
+	<string>000000000000-vja0nioad71ft25nob9d7itg22fssabf.apps.googleusercontent.com</string>
+	<key>REVERSED_CLIENT_ID</key>
+	<string>com.googleusercontent.apps.000000000000-vja0nioad71ft25nob9d7itg22fssabf</string>
 </dict>
 </plist>

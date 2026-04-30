@@ -320,10 +320,9 @@ void main() {
     );
 
     // ─────────────────────────────────────────────────────────────────
-    // TC-INT-EVENTS-10: 0 eventos → eventsToday vacío, eventsWeekly con dummies
+    // TC-INT-EVENTS-10: 0 eventos → eventsToday vacío, eventsWeekly vacío
     // ─────────────────────────────────────────────────────────────────
     // Tipo: Integration Test — Boundary Value (lista vacía)
-    // El Provider añade datos dummy en weekly cuando la BD está vacía.
     test(
       'TC-INT-EVENTS-10: lista vacía → eventsToday=[], eventsWeekly tiene datos dummy',
       () async {
@@ -332,11 +331,11 @@ void main() {
         await eventProvider.loadEvents();
 
         expect(eventProvider.eventsToday.isEmpty, true);
-        expect(eventProvider.eventsWeekly.isNotEmpty, true);
+        expect(eventProvider.eventsWeekly.isEmpty, true);
         expect(eventProvider.isLoading, false);
 
         print(
-          'TC-INT-EVENTS-10 PASSED: lista vacía → dummy data en eventsWeekly',
+          'TC-INT-EVENTS-10 PASSED: lista vacía → ambas listas vacías',
         );
       },
     );

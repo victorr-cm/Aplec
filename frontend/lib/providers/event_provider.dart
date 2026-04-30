@@ -36,7 +36,7 @@ class EventProvider extends ChangeNotifier {
   }
 
   void _notify() {
-    if (!_disposed) _notify();
+    if (!_disposed) notifyListeners();
   }
 
   EventProvider({ApiService? apiService, ApiServiceFiltros? filtrosService})
