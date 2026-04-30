@@ -121,7 +121,68 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
             itemCount: provider.savedEvents.length,
             separatorBuilder: (_, _) => const SizedBox(height: 12),
             itemBuilder: (context, index) {
-              return _SavedEventCard(event: provider.savedEvents[index]);
+              final event = provider.savedEvents[index];
+              return Dismissible(
+                key: ValueKey(event.id),
+                direction: DismissDirection.endToStart,
+                background: Container(
+                  alignment: Alignment.centerRight,
+                  padding: const EdgeInsets.only(right: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Icon(
+                    Icons.bookmark_remove_outlined,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                confirmDismiss: (_) async {
+                  return await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text(
+                            'Eliminar evento',
+                            style: TextStyle(fontFamily: 'Outfit'),
+                          ),
+                          content: const Text(
+                            '¿Quieres eliminar este evento de tus guardados?',
+                            style: TextStyle(fontFamily: 'Outfit'),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(false),
+                              child: const Text(
+                                'Cancelar',
+                                style: TextStyle(fontFamily: 'Outfit'),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(ctx).pop(true),
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.primary,
+                              ),
+                              child: const Text(
+                                'Eliminar',
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ) ??
+                      false;
+                },
+                onDismissed: (_) {
+                  context.read<SavedEventsProvider>().removeSavedEvent(
+                    event.id,
+                  );
+                },
+                child: _SavedEventCard(event: event),
+              );
             },
           );
         },
