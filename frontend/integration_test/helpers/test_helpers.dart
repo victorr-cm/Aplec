@@ -7,6 +7,7 @@ import 'package:aplec/models/event_model.dart';
 import 'package:aplec/models/owned_event_model.dart';
 import 'package:aplec/models/user_model.dart';
 import 'package:aplec/providers/auth_provider.dart';
+import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
@@ -17,6 +18,7 @@ import 'package:aplec/screens/manage_requests_screen.dart';
 import 'package:aplec/screens/my_events_screen.dart';
 import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/auth_service.dart';
+import 'package:aplec/services/badge_service.dart';
 import 'package:aplec/services/private_event_service.dart';
 import 'package:aplec/services/saved_event_service.dart';
 import 'package:aplec/services/swipe_service.dart';
@@ -36,6 +38,8 @@ class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
 class MockPrivateEventService extends Mock implements PrivateEventService {}
 
 class MockSwipeService extends Mock implements SwipeService {}
+
+class MockBadgeService extends Mock implements BadgeService {}
 
 // ─── Pantalla stub para rutas de navegación ───────────────────────────────────
 
@@ -228,6 +232,9 @@ Widget buildAppFromMain({
     when(() => swipeService.getFeed()).thenAnswer((_) async => []);
   }
 
+  final badgeService = MockBadgeService();
+  when(() => badgeService.fetchBadges()).thenAnswer((_) async => null);
+
   return MultiProvider(
     providers: [
       ChangeNotifierProvider<AuthProvider>(
@@ -244,6 +251,9 @@ Widget buildAppFromMain({
       ),
       ChangeNotifierProvider<SwipeProvider>(
         create: (_) => SwipeProvider(service: swipeService),
+      ),
+      ChangeNotifierProvider<BadgeProvider>(
+        create: (_) => BadgeProvider(badgeService: badgeService),
       ),
     ],
     child: MaterialApp(
