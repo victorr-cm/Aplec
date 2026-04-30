@@ -16,6 +16,7 @@ class Notification(models.Model):
     )
     type = models.CharField(max_length=20, choices=TYPE_CHOICES)
     message = models.TextField()
+    event = models.ForeignKey("events.Evento", on_delete=models.SET_NULL, null=True, blank=True)
     is_read = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
