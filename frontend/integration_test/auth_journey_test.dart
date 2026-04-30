@@ -117,6 +117,10 @@ void main() {
           'test@aplec.cat',
         );
         await tester.enterText(find.byType(TextFormField).last, 'Password1!');
+        FocusManager.instance.primaryFocus?.unfocus();
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text(AppStrings.loginButton));
+        await tester.pumpAndSettle();
         await tester.tap(find.text(AppStrings.loginButton));
         await tester.pumpAndSettle();
 
@@ -319,6 +323,10 @@ void main() {
       await tester.enterText(fields.at(2), 'Password1!');
       await tester.enterText(fields.at(3), 'DifferentPass1!');
       FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      // Extra pump to let the Android IME finish dismissing (platform channel,
+      // not tracked by Flutter's animation system).
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.pumpAndSettle();
 
       await tester.ensureVisible(find.text('Crear cuenta'));

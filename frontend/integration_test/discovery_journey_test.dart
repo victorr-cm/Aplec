@@ -9,6 +9,7 @@
 import 'dart:async';
 
 import 'package:aplec/models/event_model.dart';
+import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/screens/create_private_event_screen.dart';
 import 'package:aplec/screens/event_detail_screen.dart';
 import 'package:aplec/screens/swipe_feed/mock_events.dart';
@@ -21,6 +22,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mocktail/mocktail.dart';
+import 'package:provider/provider.dart';
 
 import 'helpers/test_helpers.dart';
 
@@ -375,7 +377,15 @@ void main() {
     testWidgets('TC-IT-DISC-11: SwipeFeedScreen renderiza un SwipeCardStack', (
       tester,
     ) async {
-      await tester.pumpWidget(const MaterialApp(home: SwipeFeedScreen()));
+      final mockSwipe = MockSwipeService();
+      when(() => mockSwipe.getFeed()).thenAnswer((_) async => mockSwipeEvents);
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<SwipeProvider>(
+          create: (_) => SwipeProvider(service: mockSwipe),
+          child: const MaterialApp(home: SwipeFeedScreen()),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(SwipeCardStack), findsOneWidget);
@@ -390,7 +400,15 @@ void main() {
     testWidgets(
       'TC-IT-DISC-12: card superior muestra título del primer evento de mockSwipeEvents',
       (tester) async {
-        await tester.pumpWidget(const MaterialApp(home: SwipeFeedScreen()));
+        final mockSwipe = MockSwipeService();
+        when(() => mockSwipe.getFeed()).thenAnswer((_) async => mockSwipeEvents);
+
+        await tester.pumpWidget(
+          ChangeNotifierProvider<SwipeProvider>(
+            create: (_) => SwipeProvider(service: mockSwipe),
+            child: const MaterialApp(home: SwipeFeedScreen()),
+          ),
+        );
         await tester.pumpAndSettle();
 
         expect(find.text(mockSwipeEvents.first.title), findsWidgets);

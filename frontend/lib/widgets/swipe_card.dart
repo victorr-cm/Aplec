@@ -60,7 +60,6 @@ class _SwipeCardState extends State<SwipeCard>
             _buildGradientOverlay(),
             _buildCategoryChip(),
             _buildPriceBadge(),
-            _buildHandlePill(),
             _buildEventInfo(),
           ],
         ),
@@ -192,6 +191,13 @@ class _SwipeCardState extends State<SwipeCard>
   }
 
   Widget _buildEventInfo() {
+    final locationText = [
+      if (widget.event.address != null && widget.event.address!.isNotEmpty)
+        widget.event.address!,
+      if (widget.event.location.isNotEmpty)
+        widget.event.location,
+    ].join(', ');
+
     return Positioned(
       bottom: 24,
       left: 20,
@@ -200,6 +206,8 @@ class _SwipeCardState extends State<SwipeCard>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
+          Center(child: _buildHandlePill()),
+          const SizedBox(height: 10),
           Text(
             widget.event.title,
             style: GoogleFonts.outfit(
@@ -228,23 +236,25 @@ class _SwipeCardState extends State<SwipeCard>
               ),
             ],
           ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              const Icon(Icons.location_on, color: Colors.white70, size: 16),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  widget.event.location,
-                  style: GoogleFonts.outfit(
-                    color: Colors.white70,
-                    fontSize: 14,
+          if (locationText.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                const Icon(Icons.location_on, color: Colors.white70, size: 16),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    locationText,
+                    style: GoogleFonts.outfit(
+                      color: Colors.white70,
+                      fontSize: 14,
+                    ),
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
         ],
       ),
     );

@@ -30,6 +30,7 @@ class SwipeProvider extends ChangeNotifier {
       _events = await _service.getFeed();
       _state = _events.isEmpty ? SwipeFeedState.empty : SwipeFeedState.loaded;
     } catch (e) {
+      if (kDebugMode) debugPrint('SwipeProvider.loadFeed() error: $e');
       _error = e.toString();
       _state = SwipeFeedState.error;
     }
@@ -73,7 +74,8 @@ class SwipeProvider extends ChangeNotifier {
         _state = SwipeFeedState.empty;
         notifyListeners();
       }
-    } catch (_) {
+    } catch (e) {
+      if (kDebugMode) debugPrint('SwipeProvider._loadMore() error: $e');
       if (_events.isEmpty) {
         _state = SwipeFeedState.empty;
         notifyListeners();

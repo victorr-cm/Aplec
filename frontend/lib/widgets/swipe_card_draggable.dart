@@ -30,7 +30,7 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
   Offset _dragOffset = Offset.zero;
   _DragAxis? _lockedAxis;
 
-  static const double _horizontalThreshold = 350.0;
+  static const double _horizontalThreshold = 100.0;
   static const double _verticalThreshold = 200.0;
   static const double _axisLockThreshold = 6.0;
 
@@ -106,6 +106,7 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
       } else {
         widget.onSwipeLeft?.call();
       }
+      return;
     }
 
     _snapBack();

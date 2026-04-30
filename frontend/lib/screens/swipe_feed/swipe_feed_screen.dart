@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -18,8 +17,6 @@ class SwipeFeedScreen extends StatefulWidget {
 
 class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
   OverlayEntry? _detailOverlay;
-  bool _hintShown = false;
-  Timer? _hintTimer;
   final GlobalKey _topCardKey = GlobalKey();
 
   @override
@@ -35,7 +32,6 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
 
   @override
   void dispose() {
-    _hintTimer?.cancel();
     _detailOverlay?.remove();
     super.dispose();
   }
@@ -73,20 +69,6 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
     _detailOverlay = null;
   }
 
-  void _maybeShowHint() {
-    if (_hintShown) return;
-    _hintShown = true;
-    _hintTimer = Timer(const Duration(milliseconds: 1500), () {
-      if (!mounted || _detailOverlay != null) return;
-      OverlayEntry? hint;
-      hint = OverlayEntry(builder: (_) => _SwipeUpHint());
-      Overlay.of(context).insert(hint);
-      Timer(const Duration(milliseconds: 2500), () {
-        hint?.remove();
-      });
-    });
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -109,6 +91,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
             case SwipeFeedState.error:
               return Center(
                 child: _ErrorView(
+                  message: provider.error,
                   onRetry: () => context.read<SwipeProvider>().loadFeed(),
                 ),
               );
@@ -119,9 +102,6 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
                 ),
               );
             default:
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                _maybeShowHint();
-              });
               return _buildLoadedLayout(context, provider);
           }
         },
@@ -253,76 +233,6 @@ class _AnimatedActionButtonState extends State<_AnimatedActionButton>
       },
       onTapCancel: () => _controller.reverse(),
       child: ScaleTransition(scale: _scale, child: widget.child),
-    );
-  }
-}
-
-// ── Swipe-Up Hint ─────────────────────────────────────────────────────────────
-
-class _SwipeUpHint extends StatefulWidget {
-  @override
-  State<_SwipeUpHint> createState() => _SwipeUpHintState();
-}
-
-class _SwipeUpHintState extends State<_SwipeUpHint>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-  late final Animation<double> _offset;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 800),
-    )..repeat(reverse: true);
-    _offset = Tween<double>(
-      begin: 0,
-      end: -20,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: Container(
-        color: Colors.black54,
-        child: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: _offset,
-                builder: (context, child) => Transform.translate(
-                  offset: Offset(0, _offset.value),
-                  child: child,
-                ),
-                child: const Icon(
-                  Icons.keyboard_arrow_up,
-                  color: Colors.white,
-                  size: 56,
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'Llisca cap amunt per veure els detalls',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
@@ -851,42 +761,61 @@ class _EmptyView extends StatelessWidget {
 
 class _ErrorView extends StatelessWidget {
   final VoidCallback onRetry;
+  final String? message;
 
-  const _ErrorView({required this.onRetry});
+  const _ErrorView({required this.onRetry, this.message});
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(Icons.wifi_off_outlined, size: 72, color: Colors.grey[400]),
-        const SizedBox(height: 16),
-        Text(
-          "No s'han pogut carregar els esdeveniments",
-          style: GoogleFonts.outfit(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: Colors.grey[600],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.wifi_off_outlined, size: 72, color: Colors.grey[400]),
+          const SizedBox(height: 16),
+          Text(
+            "No s'han pogut carregar els esdeveniments",
+            style: GoogleFonts.outfit(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey[600],
+            ),
+            textAlign: TextAlign.center,
           ),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 8),
-        Text(
-          "Comprova la connexió i torna-ho a intentar",
-          style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[400]),
-          textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: 24),
-        FilledButton.icon(
-          onPressed: onRetry,
-          icon: const Icon(Icons.refresh),
-          label: const Text('Reintenta'),
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.primary,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+          const SizedBox(height: 8),
+          Text(
+            "Comprova la connexió i torna-ho a intentar",
+            style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[400]),
+            textAlign: TextAlign.center,
           ),
-        ),
-      ],
+          if (message != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey[100],
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                message!,
+                style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[700]),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
+          const SizedBox(height: 24),
+          FilledButton.icon(
+            onPressed: onRetry,
+            icon: const Icon(Icons.refresh),
+            label: const Text('Reintenta'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

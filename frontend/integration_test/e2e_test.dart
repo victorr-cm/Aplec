@@ -233,7 +233,9 @@ void main() {
         await tester.ensureVisible(find.text('Crear cuenta'));
         await tester.pumpAndSettle();
         await tester.tap(find.text('Crear cuenta'));
-        await tester.pumpAndSettle(const Duration(seconds: 10));
+        // Pump a couple frames so the SnackBar renders without waiting for it to dismiss.
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
 
         // El error de username duplicado debe aparecer en la UI
         expect(find.byType(SnackBar), findsOneWidget);
