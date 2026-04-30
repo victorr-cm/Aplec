@@ -12,6 +12,7 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 
 from feed.models import SwipeEvent
+from notifications.services import send_push_notification
 
 from .filters import EventoFilter
 from .models import Categoria, Evento, EventoGuardado, EventoUsuario, SolicitudAcceso
@@ -300,6 +301,21 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
         solicitud.estado = nuevo_estado
         solicitud.responded_at = timezone.now()
         solicitud.save()
+
+        # Notificar al solicitante
+        try:
+            evento = solicitud.evento_usuario.evento
+            estado_texto = "Aceptada" if nuevo_estado == "aceptada" else "Rechazada"
+            send_push_notification(
+                user=solicitud.solicitante,
+                title="Decisión sobre tu solicitud",
+                body=f"Tu solicitud para {evento.titulo} ha sido {estado_texto}",
+                n_type="decision",
+                event=evento,
+            )
+        except Exception as e:
+            # No bloqueamos la respuesta si falla el envío de la notificación
+            print(f"Error enviando notificación: {e}")
 
         return Response(
             SolicitudAccesoSerializer(

@@ -8,16 +8,17 @@ from .models import FCMDevice, Notification
 logger = logging.getLogger(__name__)
 
 
-def send_push_notification(user, title, body, data=None):
+def send_push_notification(user, title, body, data=None, n_type="recordatorio", event=None):
     """
     Envía una notificación push a todos los dispositivos activos de un usuario.
     También registra la notificación en la base de datos interna.
     """
-    # 1. Registrar en la base de datos interna (opcional, pero recomendado según requerimientos)
+    # 1. Registrar en la base de datos interna
     Notification.objects.create(
         user=user,
-        type="recordatorio",  # Por defecto para este servicio, o pasar por parámetro
+        type=n_type,
         message=f"{title}: {body}",
+        event=event,
     )
 
     # 2. Obtener tokens de dispositivos
@@ -36,12 +37,16 @@ def send_push_notification(user, title, body, data=None):
 
     # 4. Construir y enviar mensaje
     try:
+        fcm_data = data or {}
+        if event:
+            fcm_data["event_id"] = str(event.id)
+
         message = messaging.MulticastMessage(
             notification=messaging.Notification(
                 title=title,
                 body=body,
             ),
-            data=data or {},
+            data=fcm_data,
             tokens=tokens,
         )
         response = messaging.send_multicast(message)

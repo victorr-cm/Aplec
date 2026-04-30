@@ -17,4 +17,5 @@ def create_notification_on_request(sender, instance, created, **kwargs):
             user=organizador,
             type="solicitud",
             message=f"Nueva solicitud de unión a {evento_titulo}",
+            event=instance.evento_usuario.evento,
         )
