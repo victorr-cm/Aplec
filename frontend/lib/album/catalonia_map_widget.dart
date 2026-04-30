@@ -70,6 +70,7 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
         loaded.add(_ComarcaPath(id: id, path: path, bounds: b));
       }
 
+      if (!mounted) return;
       setState(() {
         _paths = loaded;
         if (total != null) _bounds = total;
@@ -77,6 +78,7 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
       });
     } catch (e) {
       debugPrint('Error loading SVG: $e');
+      if (!mounted) return;
       setState(() => _isLoading = false);
     }
   }

@@ -70,6 +70,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         ? widget.event.imageUrl
                         : 'https://via.placeholder.com/400x300',
                     fit: BoxFit.cover,
+                    errorWidget: (context, url, error) => Container(
+                      color: Colors.grey[300],
+                      child: const Center(
+                        child: Icon(
+                          Icons.image_not_supported,
+                          size: 48,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
                   ),
                   const DecoratedBox(
                     decoration: BoxDecoration(

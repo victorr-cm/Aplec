@@ -7,15 +7,18 @@ import 'edit_private_event_screen.dart';
 import 'manage_requests_screen.dart';
 
 class MyEventsScreen extends StatefulWidget {
-  const MyEventsScreen({super.key});
+  final PrivateEventService service;
+
+  // ignore: use_super_parameters
+  MyEventsScreen({Key? key, PrivateEventService? service})
+    : service = service ?? PrivateEventService(),
+      super(key: key);
 
   @override
   State<MyEventsScreen> createState() => _MyEventsScreenState();
 }
 
 class _MyEventsScreenState extends State<MyEventsScreen> {
-  final PrivateEventService _service = PrivateEventService();
-
   bool _isLoading = true;
   String? _error;
   List<OwnedEventModel> _events = const [];
@@ -33,7 +36,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     });
 
     try {
-      final rawItems = await _service.getMyEvents();
+      final rawItems = await widget.service.getMyEvents();
       final events = await Future.wait(rawItems.map(_buildOwnedEvent));
 
       if (!mounted) return;
@@ -66,7 +69,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     DateTime? fechaFin;
 
     try {
-      final detail = await _service.getEventDetail(eventoId);
+      final detail = await widget.service.getEventDetail(eventoId);
       title = (detail['titulo'] ?? title).toString();
       description = (detail['descripcion'] ?? '').toString();
       fechaInicio = _parseDate(detail['fecha_inicio']);
