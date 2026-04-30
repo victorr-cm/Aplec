@@ -401,7 +401,9 @@ void main() {
       'TC-IT-DISC-12: card superior muestra título del primer evento de mockSwipeEvents',
       (tester) async {
         final mockSwipe = MockSwipeService();
-        when(() => mockSwipe.getFeed()).thenAnswer((_) async => mockSwipeEvents);
+        when(
+          () => mockSwipe.getFeed(),
+        ).thenAnswer((_) async => mockSwipeEvents);
 
         await tester.pumpWidget(
           ChangeNotifierProvider<SwipeProvider>(

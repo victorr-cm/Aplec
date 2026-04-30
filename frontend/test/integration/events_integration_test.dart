@@ -334,9 +334,7 @@ void main() {
         expect(eventProvider.eventsWeekly.isEmpty, true);
         expect(eventProvider.isLoading, false);
 
-        print(
-          'TC-INT-EVENTS-10 PASSED: lista vacía → ambas listas vacías',
-        );
+        print('TC-INT-EVENTS-10 PASSED: lista vacía → ambas listas vacías');
       },
     );
 

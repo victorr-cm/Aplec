@@ -799,7 +799,10 @@ class _ErrorView extends StatelessWidget {
               ),
               child: Text(
                 message!,
-                style: GoogleFonts.outfit(fontSize: 12, color: Colors.grey[700]),
+                style: GoogleFonts.outfit(
+                  fontSize: 12,
+                  color: Colors.grey[700],
+                ),
                 textAlign: TextAlign.center,
               ),
             ),

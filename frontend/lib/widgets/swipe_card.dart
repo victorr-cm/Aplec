@@ -60,6 +60,7 @@ class _SwipeCardState extends State<SwipeCard>
             _buildGradientOverlay(),
             _buildCategoryChip(),
             _buildPriceBadge(),
+            _buildHandlePill(),
             _buildEventInfo(),
           ],
         ),
@@ -194,8 +195,7 @@ class _SwipeCardState extends State<SwipeCard>
     final locationText = [
       if (widget.event.address != null && widget.event.address!.isNotEmpty)
         widget.event.address!,
-      if (widget.event.location.isNotEmpty)
-        widget.event.location,
+      if (widget.event.location.isNotEmpty) widget.event.location,
     ].join(', ');
 
     return Positioned(
@@ -206,7 +206,6 @@ class _SwipeCardState extends State<SwipeCard>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Center(child: _buildHandlePill()),
           const SizedBox(height: 10),
           Text(
             widget.event.title,
