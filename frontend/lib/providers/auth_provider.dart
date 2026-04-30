@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService;
@@ -24,6 +25,7 @@ class AuthProvider extends ChangeNotifier {
   Future<void> checkAuthStatus() async {
     _setLoading(true);
     _currentUser = await _authService.getCurrentUser();
+    _syncFCMToken();
     _setLoading(false);
   }
 
@@ -35,6 +37,7 @@ class AuthProvider extends ChangeNotifier {
       final result = await _authService.login(identifier, password);
       if (result['success']) {
         _currentUser = await _authService.getCurrentUser();
+        _syncFCMToken();
         notifyListeners();
         return true;
       } else {
@@ -69,6 +72,7 @@ class AuthProvider extends ChangeNotifier {
 
       if (result['success']) {
         _currentUser = await _authService.getCurrentUser();
+        _syncFCMToken();
         notifyListeners();
         return true;
       } else {
@@ -107,6 +111,7 @@ class AuthProvider extends ChangeNotifier {
       );
       if (result['success']) {
         _currentUser = await _authService.getCurrentUser();
+        _syncFCMToken();
         notifyListeners();
         return true;
       } else {
@@ -139,6 +144,22 @@ class AuthProvider extends ChangeNotifier {
     if (updated != null) {
       _currentUser = updated;
       notifyListeners();
+    }
+  }
+
+  Future<void> _syncFCMToken() async {
+    try {
+      final token = await FirebaseMessaging.instance.getToken();
+      if (token != null) {
+        // ignore: avoid_print
+        print('FCM Token: $token');
+        if (_currentUser != null) {
+          await _authService.registerFCMToken(token);
+        }
+      }
+    } catch (e) {
+      // ignore: avoid_print
+      print('Error obteniendo FCM Token: $e');
     }
   }
 
