@@ -120,3 +120,108 @@ class UserBadgeProgressView(APIView):
                 },
             }
         )
+
+
+class UserComarcasProgressView(APIView):
+    """
+    GET /api/usuarios/me/comarcas/
+    Devuelve el estado de las 43 comarcas de Cataluña para el usuario.
+    Cruza el historial de asistencias aceptadas con la comarca del evento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        user = request.user
+
+        # 1. Obtener todas las asistencias aceptadas del usuario (historial de eventos completados)
+        # Traemos la comarca de la ubicación para evitar múltiples queries
+        attendances = (
+            SolicitudAcceso.objects.filter(solicitante=user, estado="aceptada")
+            .select_related("evento_usuario__evento__ubicacion")
+            .order_by("created_at")
+        )
+
+        # 2. Registrar la primera vez que se visitó cada comarca
+        # Usamos un diccionario para guardar {nombre_comarca: primera_fecha}
+        visited_comarcas = {}
+        for att in attendances:
+            comarca = att.evento_usuario.evento.ubicacion.comarca
+            if comarca:
+                # Normalización básica para matching (quitar espacios laterales)
+                c_name = comarca.strip()
+                if c_name not in visited_comarcas:
+                    visited_comarcas[c_name] = att.created_at
+
+        # 3. Lista oficial de las 43 comarcas de Cataluña (incluyendo Aran)
+        # Basada en la división territorial actual utilizada en el frontend.
+        COMARCAS_CATALUNYA = [
+            "Alt Camp",
+            "Alt Empordà",
+            "Alt Penedès",
+            "Alt Urgell",
+            "Alta Ribagorça",
+            "Anoia",
+            "Bages",
+            "Baix Camp",
+            "Baix Ebre",
+            "Baix Empordà",
+            "Baix Llobregat",
+            "Baix Penedès",
+            "Barcelonès",
+            "Berguedà",
+            "Cerdanya",
+            "Conca de Barberà",
+            "Garraf",
+            "Garrigues",
+            "Garrotxa",
+            "Gironès",
+            "Lluçanès",
+            "Maresme",
+            "Moianès",
+            "Montsià",
+            "Noguera",
+            "Osona",
+            "Pallars Jussà",
+            "Pallars Sobirà",
+            "Pla de l'Estany",
+            "Pla d'Urgell",
+            "Priorat",
+            "Ribera d'Ebre",
+            "Ripollès",
+            "Segarra",
+            "Segrià",
+            "Selva",
+            "Solsonès",
+            "Tarragonès",
+            "Terra Alta",
+            "Urgell",
+            "Val d'Aran",
+            "Vallès Occidental",
+            "Vallès Oriental",
+        ]
+
+        # 4. Construir la respuesta
+        # Para cada comarca oficial, verificamos si está en las visitadas
+        data = []
+        for name in COMARCAS_CATALUNYA:
+            # Intentamos matching exacto
+            first_visit = visited_comarcas.get(name)
+
+            # Si no hay match exacto, intentamos matching ignorando mayúsculas/minúsculas
+            # o variaciones comunes (ej: "Aran" vs "Val d'Aran")
+            if not first_visit:
+                for v_name, v_date in visited_comarcas.items():
+                    if v_name.lower() == name.lower():
+                        first_visit = v_date
+                        break
+
+            data.append(
+                {
+                    "nombre": name,
+                    "desbloqueada": first_visit is not None,
+                    "fecha_descubrimiento": first_visit if first_visit else None,
+                }
+            )
+
+        return Response({"comarcas": data})
