@@ -438,3 +438,23 @@ class EventoAceptarView(generics.GenericAPIView):
 
         serializer = EventoGuardadoSerializer(guardado)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+class EventoRechazarView(generics.GenericAPIView):
+    """
+    POST /api/eventos/{id}/rechazar/
+    Registra el swipe como 'dislike'.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, *args, **kwargs):
+        evento = get_object_or_404(Evento, id=self.kwargs.get("id"), activo=True)
+        user = request.user
+
+        # 1. Registrar en SwipeEvent (direction 'dislike')
+        SwipeEvent.objects.update_or_create(
+            user=user, event=evento, defaults={"direction": "dislike"}
+        )
+
+        return Response({"status": "Evento rechazado"}, status=status.HTTP_201_CREATED)

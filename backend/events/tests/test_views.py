@@ -582,3 +582,31 @@ class EventoAceptarViewTest(_EventsSetupMixin, APITestCase):
         url = reverse("evento-aceptar", kwargs={"id": self.evento_b.id})
         response = self.client.post(url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class EventoRechazarViewTest(_EventsSetupMixin, APITestCase):
+    def test_rechazar_evento_registra_swipe_dislike(self):
+        from django.urls import reverse
+
+        from feed.models import SwipeEvent
+
+        self.client.force_authenticate(user=self.user)
+        url = reverse("evento-rechazar", kwargs={"id": self.evento_b.id})
+
+        response = self.client.post(url)
+
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+        # Verificar SwipeEvent
+        self.assertTrue(
+            SwipeEvent.objects.filter(
+                user=self.user, event=self.evento_b, direction="dislike"
+            ).exists()
+        )
+
+    def test_rechazar_evento_anonimo_falla(self):
+        from django.urls import reverse
+
+        url = reverse("evento-rechazar", kwargs={"id": self.evento_b.id})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

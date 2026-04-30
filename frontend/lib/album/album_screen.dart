@@ -116,7 +116,9 @@ class _AlbumScreenState extends State<AlbumScreen> {
     super.didChangeDependencies();
     if (!_badgesRequested) {
       _badgesRequested = true;
-      context.read<BadgeProvider>().loadBadges();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) context.read<BadgeProvider>().loadBadges();
+      });
     }
   }
 

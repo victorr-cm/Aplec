@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:async';
 import 'dart:io';
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'api_service.dart';
 
 class EventService {
@@ -10,9 +11,12 @@ class EventService {
     return _instance;
   }
 
-  EventService._internal();
+  EventService._internal() : _apiService = ApiService();
 
-  final ApiService _apiService = ApiService();
+  @visibleForTesting
+  EventService.forTesting(this._apiService);
+
+  final ApiService _apiService;
 
   /// Send a request to join a private event.
   /// POST /eventos-privados/{id}/solicitar/

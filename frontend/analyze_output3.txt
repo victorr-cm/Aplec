@@ -1,4 +1,0 @@
-﻿Analyzing frontend...                                           
-
-warning - Unused import: '../services/api_service_filtros.dart' - lib\screens\map_screen.dart:9:8 - unused_import
-

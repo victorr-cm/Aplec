@@ -185,7 +185,7 @@ class _LoginScreenState extends State<LoginScreen> {
       style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
-          return 'Este campo es obligatorio';
+          return 'El campo es obligatorio';
         }
         return null;
       },
@@ -221,7 +221,9 @@ class _LoginScreenState extends State<LoginScreen> {
         prefixIcon: Icon(Icons.lock_outline, color: Colors.grey[600]),
         suffixIcon: IconButton(
           icon: Icon(
-            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+            _obscurePassword
+                ? Icons.visibility_off_outlined
+                : Icons.visibility_outlined,
             color: Colors.grey[600],
           ),
           onPressed: () {
@@ -239,9 +241,9 @@ class _LoginScreenState extends State<LoginScreen> {
       style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return 'Este campo es obligatorio';
+          return 'El campo es obligatorio';
         }
-        if (value.length < 6) return 'Mínimo 6 caracteres';
+        if (value.length < 8) return 'Mínimo 8 caracteres';
         return null;
       },
     );
