@@ -703,16 +703,19 @@ class _MapScreenState extends State<MapScreen> {
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: Image.network(
-                  event.imageUrl.isNotEmpty
-                      ? event.imageUrl
-                      : 'https://via.placeholder.com/40',
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) =>
-                      Container(width: 40, height: 40, color: Colors.grey[200]),
-                ),
+                child: event.imageUrl.isNotEmpty
+                    ? Image.network(
+                        event.imageUrl,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Container(
+                          width: 40,
+                          height: 40,
+                          color: Colors.grey[200],
+                        ),
+                      )
+                    : Container(width: 40, height: 40, color: Colors.grey[200]),
               ),
               title: Text(
                 event.title,

@@ -10,6 +10,7 @@ import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
+import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
@@ -34,6 +35,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => SavedEventsProvider()),
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
+        ChangeNotifierProvider(create: (_) => SwipeProvider()),
         ChangeNotifierProvider(create: (_) => BadgeProvider()),
       ],
       child: const AplecApp(),

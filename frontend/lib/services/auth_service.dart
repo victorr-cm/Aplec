@@ -74,11 +74,14 @@ class AuthService {
 
   Future<Map<String, dynamic>> loginWithGoogle() async {
     try {
-      // Web Client ID from Google Cloud Console (OAuth 2.0 > Web application)
       const webClientId =
           '000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com';
+      // iOS requires the native iOS OAuth client ID (not the web client ID)
+      const iosClientId =
+          '000000000000-vja0nioad71ft25nob9d7itg22fssabf.apps.googleusercontent.com';
       final googleSignIn = GoogleSignIn(
         scopes: ['email'],
+        clientId: Platform.isIOS ? iosClientId : null,
         serverClientId: webClientId,
       );
       final account = await googleSignIn.signIn();
