@@ -436,11 +436,10 @@ class AuthService {
 
   Future<void> registerFCMToken(String fcmToken) async {
     try {
-      final response = await _apiService.post(
-        '/notifications/dispositivo/',
-        {'registration_id': fcmToken, 'type': 'android'},
-        requiresAuth: true,
-      );
+      final response = await _apiService.post('/notifications/dispositivo/', {
+        'registration_id': fcmToken,
+        'type': 'android',
+      }, requiresAuth: true);
       if (response.statusCode == 201 || response.statusCode == 200) {
         print('FCM Token registrado correctamente en el backend');
       } else {

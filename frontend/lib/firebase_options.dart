@@ -65,5 +65,4 @@ class DefaultFirebaseOptions {
     storageBucket: 'your-app-id.firebasestorage.app',
     iosBundleId: 'com.aplec.app',
   );
-
 }
