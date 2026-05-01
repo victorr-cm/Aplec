@@ -201,7 +201,10 @@ void main() {
 
         expect(result['success'], isTrue);
         expect(result['message'], equals('Evento añadido al calendario.'));
-        expect(result['calendar_link'], equals('https://calendar.google.com/event?eid=123'));
+        expect(
+          result['calendar_link'],
+          equals('https://calendar.google.com/event?eid=123'),
+        );
       },
     );
 
@@ -221,13 +224,18 @@ void main() {
           ),
         ).thenAnswer((_) async => http.Response(body, 401));
 
-        when(() => mockApi.getToken()).thenAnswer((_) async => 'fake_jwt_token');
+        when(
+          () => mockApi.getToken(),
+        ).thenAnswer((_) async => 'fake_jwt_token');
 
         final result = await service.addToGoogleCalendar(42);
 
         expect(result['success'], isFalse);
         expect(result['needs_auth'], isTrue);
-        expect(result['auth_url'], equals('http://test.com/api/google/auth/?token=fake_jwt_token'));
+        expect(
+          result['auth_url'],
+          equals('http://test.com/api/google/auth/?token=fake_jwt_token'),
+        );
       },
     );
 
@@ -249,7 +257,10 @@ void main() {
         final result = await service.addToGoogleCalendar(42);
 
         expect(result['success'], isFalse);
-        expect(result['message'], equals('El evento no tiene fecha válida o ya ha pasado.'));
+        expect(
+          result['message'],
+          equals('El evento no tiene fecha válida o ya ha pasado.'),
+        );
       },
     );
 

@@ -86,13 +86,12 @@ class EventService {
       } else if (response.statusCode == 401 && data['auth_url'] != null) {
         final token = await _apiService.getToken();
         final authUrlPath = data['auth_url'] as String;
-        final baseUrlStr = ApiService.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+        final baseUrlStr = ApiService.baseUrl.replaceAll(
+          RegExp(r'/api/?$'),
+          '',
+        );
         final fullUrl = '$baseUrlStr$authUrlPath?token=$token';
-        return {
-          'success': false,
-          'needs_auth': true,
-          'auth_url': fullUrl,
-        };
+        return {'success': false, 'needs_auth': true, 'auth_url': fullUrl};
       }
 
       return {'success': false, 'message': _extractError(response.body)};
