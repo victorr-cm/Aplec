@@ -19,3 +19,6 @@ firebase-admin==6.6.0
 celery==5.4.0
 django-redis==5.4.0
 redis==5.2.1
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib
