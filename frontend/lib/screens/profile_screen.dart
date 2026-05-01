@@ -7,6 +7,7 @@ import '../providers/notification_provider.dart';
 import '../services/auth_service.dart';
 import 'my_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
+import 'event_history_screen.dart';
 import '../utils/constants.dart';
 import '../widgets/notification_bell.dart';
 
@@ -88,7 +89,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.history,
                 'Historial',
-                () => _showComingSoon(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const EventHistoryScreen(),
+                  ),
+                ),
               ),
             ]),
             const SizedBox(height: 20),
