@@ -64,4 +64,50 @@ class EventService {
     }
     return 'No se pudo enviar la solicitud.';
   }
+
+  /// Add event to Google Calendar.
+  /// POST /eventos/{id}/calendario/
+  Future<Map<String, dynamic>> addToGoogleCalendar(int eventId) async {
+    try {
+      final response = await _apiService.post(
+        '/eventos/$eventId/calendario/',
+        {},
+        requiresAuth: true,
+      );
+
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201) {
+        return {
+          'success': true,
+          'message': data['message'] ?? 'Evento añadido al calendario',
+          'calendar_link': data['calendar_link'],
+        };
+      } else if (response.statusCode == 401 && data['auth_url'] != null) {
+        final token = await _apiService.getToken();
+        final authUrlPath = data['auth_url'] as String;
+        final baseUrlStr = ApiService.baseUrl.replaceAll(RegExp(r'/api/?$'), '');
+        final fullUrl = '$baseUrlStr$authUrlPath?token=$token';
+        return {
+          'success': false,
+          'needs_auth': true,
+          'auth_url': fullUrl,
+        };
+      }
+
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin conexión a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La solicitud tardó demasiado. Intenta nuevamente.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error desconocido: ${e.toString()}',
+      };
+    }
+  }
 }
