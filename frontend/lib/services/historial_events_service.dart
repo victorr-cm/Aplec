@@ -81,11 +81,13 @@ class HistorialEventsService {
 
       if (response.statusCode == 200) {
         final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        final List<dynamic> items =
-            decoded is List ? decoded : (decoded['results'] as List? ?? []);
+        final List<dynamic> items = decoded is List
+            ? decoded
+            : (decoded['results'] as List? ?? []);
         return items
-            .map((e) =>
-                HistorialEventoModel.fromJson(e as Map<String, dynamic>))
+            .map(
+              (e) => HistorialEventoModel.fromJson(e as Map<String, dynamic>),
+            )
             .toList();
       }
 
@@ -94,7 +96,8 @@ class HistorialEventsService {
       }
 
       throw Exception(
-          'Error del servidor (${response.statusCode}). Intenta nuevamente.');
+        'Error del servidor (${response.statusCode}). Intenta nuevamente.',
+      );
     } on SocketException {
       throw Exception('Sin conexión a internet.');
     } on TimeoutException {

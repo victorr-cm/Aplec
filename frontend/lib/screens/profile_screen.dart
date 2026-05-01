@@ -90,9 +90,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.history,
                 'Historial',
                 () => Navigator.of(context).push(
-                  MaterialPageRoute(
-                    builder: (_) => const EventHistoryScreen(),
-                  ),
+                  MaterialPageRoute(builder: (_) => const EventHistoryScreen()),
                 ),
               ),
             ]),

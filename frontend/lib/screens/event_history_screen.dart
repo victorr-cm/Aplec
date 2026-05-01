@@ -65,10 +65,7 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
         centerTitle: true,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(
-            color: Colors.grey.shade200,
-            height: 1,
-          ),
+          child: Container(color: Colors.grey.shade200, height: 1),
         ),
       ),
       body: RefreshIndicator(
@@ -96,8 +93,11 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Column(
                 children: [
-                  Icon(Icons.wifi_off_rounded,
-                      size: 52, color: Colors.grey.shade400),
+                  Icon(
+                    Icons.wifi_off_rounded,
+                    size: 52,
+                    color: Colors.grey.shade400,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     _error!,
@@ -142,8 +142,11 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 32),
               child: Column(
                 children: [
-                  Icon(Icons.history_rounded,
-                      size: 64, color: Colors.grey.shade300),
+                  Icon(
+                    Icons.history_rounded,
+                    size: 64,
+                    color: Colors.grey.shade300,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     'Aún no tienes eventos en tu historial',
@@ -183,8 +186,18 @@ class _EventHistoryCard extends StatelessWidget {
   String _formatDate(DateTime? date) {
     if (date == null) return '-';
     const months = [
-      'ene', 'feb', 'mar', 'abr', 'may', 'jun',
-      'jul', 'ago', 'sep', 'oct', 'nov', 'dic'
+      'ene',
+      'feb',
+      'mar',
+      'abr',
+      'may',
+      'jun',
+      'jul',
+      'ago',
+      'sep',
+      'oct',
+      'nov',
+      'dic',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
   }
@@ -238,7 +251,9 @@ class _EventHistoryCard extends StatelessWidget {
                   if (event.categoria != null)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                          horizontal: 8, vertical: 3),
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
                       decoration: BoxDecoration(
                         color: AppColors.primary.withValues(alpha: 0.12),
                         borderRadius: BorderRadius.circular(6),
@@ -272,8 +287,11 @@ class _EventHistoryCard extends StatelessWidget {
                   // Date range
                   Row(
                     children: [
-                      Icon(Icons.calendar_today_outlined,
-                          size: 12, color: Colors.grey.shade500),
+                      Icon(
+                        Icons.calendar_today_outlined,
+                        size: 12,
+                        color: Colors.grey.shade500,
+                      ),
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
@@ -298,8 +316,11 @@ class _EventHistoryCard extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.location_on_outlined,
-                            size: 12, color: Colors.grey.shade500),
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 12,
+                          color: Colors.grey.shade500,
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
@@ -324,7 +345,9 @@ class _EventHistoryCard extends StatelessWidget {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 7, vertical: 3),
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.grey.shade100,
                           borderRadius: BorderRadius.circular(6),
@@ -332,8 +355,11 @@ class _EventHistoryCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(Icons.check_circle_outline_rounded,
-                                size: 11, color: Colors.grey.shade500),
+                            Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 11,
+                              color: Colors.grey.shade500,
+                            ),
                             const SizedBox(width: 3),
                             Text(
                               'Finalizado',
@@ -362,11 +388,7 @@ class _EventHistoryCard extends StatelessWidget {
     return Container(
       color: AppColors.primary.withValues(alpha: 0.08),
       child: const Center(
-        child: Icon(
-          Icons.event_rounded,
-          size: 32,
-          color: AppColors.primary,
-        ),
+        child: Icon(Icons.event_rounded, size: 32, color: AppColors.primary),
       ),
     );
   }
