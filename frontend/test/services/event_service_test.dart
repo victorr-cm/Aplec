@@ -176,4 +176,149 @@ void main() {
       },
     );
   });
+
+  // ─────────────────────────────────────────────────────────────────
+  // addToGoogleCalendar
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.addToGoogleCalendar', () {
+    // Equivalence Class válida: HTTP 201 → success true
+    test(
+      'TC-ES-09: devuelve success:true cuando el servidor responde 201',
+      () async {
+        final body = jsonEncode({
+          'message': 'Evento añadido al calendario.',
+          'calendar_link': 'https://calendar.google.com/event?eid=123',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 201));
+
+        final result = await service.addToGoogleCalendar(42);
+
+        expect(result['success'], isTrue);
+        expect(result['message'], equals('Evento añadido al calendario.'));
+        expect(
+          result['calendar_link'],
+          equals('https://calendar.google.com/event?eid=123'),
+        );
+      },
+    );
+
+    // Equivalence Class especial (401 con auth_url): requiere autenticación en Google
+    test(
+      'TC-ES-10: devuelve needs_auth:true y construye auth_url completa cuando el servidor responde 401 con auth_url',
+      () async {
+        final body = jsonEncode({
+          'error': 'No tienes Google Calendar conectado.',
+          'auth_url': '/api/google/auth/',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 401));
+
+        when(
+          () => mockApi.getToken(),
+        ).thenAnswer((_) async => 'fake_jwt_token');
+
+        final result = await service.addToGoogleCalendar(42);
+
+        expect(result['success'], isFalse);
+        expect(result['needs_auth'], isTrue);
+        expect(
+          result['auth_url'],
+          equals('http://test.com/api/google/auth/?token=fake_jwt_token'),
+        );
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 400 → success false
+    test(
+      'TC-ES-11: devuelve success:false con mensaje cuando hay un error del servidor (ej. 400)',
+      () async {
+        final body = jsonEncode({
+          'error': 'El evento no tiene fecha válida o ya ha pasado.',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 400));
+
+        final result = await service.addToGoogleCalendar(42);
+
+        expect(result['success'], isFalse);
+        expect(
+          result['message'],
+          equals('El evento no tiene fecha válida o ya ha pasado.'),
+        );
+      },
+    );
+
+    // Boundary Value: SocketException → mensaje de red
+    test(
+      'TC-ES-12: devuelve mensaje de sin conexión cuando hay SocketException',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenThrow(const SocketException('Network unreachable'));
+
+        final result = await service.addToGoogleCalendar(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], equals('Sin conexión a internet.'));
+      },
+    );
+
+    // Boundary Value: TimeoutException → mensaje de timeout
+    test(
+      'TC-ES-13: devuelve mensaje de timeout cuando la petición tarda demasiado',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenThrow(TimeoutException('Request timeout'));
+
+        final result = await service.addToGoogleCalendar(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], contains('tardó demasiado'));
+      },
+    );
+
+    // Boundary Value: error genérico inesperado → capturado
+    test(
+      'TC-ES-14: captura errores inesperados y devuelve success:false',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenThrow(Exception('Unexpected error'));
+
+        final result = await service.addToGoogleCalendar(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], contains('Unexpected error'));
+      },
+    );
+  });
 }
