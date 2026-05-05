@@ -190,7 +190,14 @@ SPECTACULAR_SETTINGS = {
 
 # ---------- Google OAuth ----------
 
-GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "")
+# Login con Google (ID token verification)
+GOOGLE_LOGIN_CLIENT_ID = env("GOOGLE_LOGIN_CLIENT_ID", "")
+
+# Google Calendar OAuth (authorization code flow)
+GOOGLE_CALENDAR_CLIENT_ID = env("GOOGLE_CALENDAR_CLIENT_ID", "")
+GOOGLE_CALENDAR_CLIENT_SECRET = env("GOOGLE_CALENDAR_CLIENT_SECRET", "")
+GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", "/api/google/callback/")
+GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT", "/")
 
 
 # ---------- Misc ----------

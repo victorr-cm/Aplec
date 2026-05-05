@@ -248,7 +248,7 @@ class GoogleAuthView(APIView):
             idinfo = google_id_token.verify_oauth2_token(
                 token,
                 google_requests.Request(),
-                settings.GOOGLE_CLIENT_ID,
+                settings.GOOGLE_LOGIN_CLIENT_ID,
             )
         except ValueError:
             return Response(

@@ -52,6 +52,14 @@ from .serializers import (
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 
 
+def _calendar_oauth_configured():
+    return bool(
+        settings.GOOGLE_CALENDAR_CLIENT_ID
+        and settings.GOOGLE_CALENDAR_CLIENT_SECRET
+        and settings.GOOGLE_CALENDAR_REDIRECT_URI
+    )
+
+
 class CategoriaListView(generics.ListAPIView):
     """
     GET /api/categorias/
@@ -541,6 +549,11 @@ def _get_valid_credentials(user):
 def google_oauth_start(request):
     from rest_framework_simplejwt.tokens import AccessToken
 
+    if not _calendar_oauth_configured():
+        return JsonResponse(
+            {"error": "Google Calendar no está configurado en el servidor."}, status=503
+        )
+
     token = request.query_params.get("token")
     try:
         decoded = AccessToken(token)
@@ -551,8 +564,8 @@ def google_oauth_start(request):
     state_data = base64.urlsafe_b64encode(json.dumps({"user_id": user_id}).encode()).decode()
 
     oauth = OAuth2Session(
-        client_id=settings.GOOGLE_CLIENT_ID,
-        redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        client_id=settings.GOOGLE_CALENDAR_CLIENT_ID,
+        redirect_uri=settings.GOOGLE_CALENDAR_REDIRECT_URI,
         scope=GOOGLE_SCOPES,
     )
     auth_url, state = oauth.authorization_url(
@@ -568,6 +581,11 @@ def google_oauth_start(request):
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def google_oauth_callback(request):
+    if not _calendar_oauth_configured():
+        return JsonResponse(
+            {"error": "Google Calendar no está configurado en el servidor."}, status=503
+        )
+
     state_encoded = request.query_params.get("state")
 
     try:
@@ -584,14 +602,14 @@ def google_oauth_callback(request):
     user = get_object_or_404(User, id=user_id)
 
     oauth = OAuth2Session(
-        client_id=settings.GOOGLE_CLIENT_ID,
-        redirect_uri=settings.GOOGLE_REDIRECT_URI,
+        client_id=settings.GOOGLE_CALENDAR_CLIENT_ID,
+        redirect_uri=settings.GOOGLE_CALENDAR_REDIRECT_URI,
         state=state_encoded,
     )
     token = oauth.fetch_token(
         "https://oauth2.googleapis.com/token",
         authorization_response=request.build_absolute_uri(),
-        client_secret=settings.GOOGLE_CLIENT_SECRET,
+        client_secret=settings.GOOGLE_CALENDAR_CLIENT_SECRET,
     )
 
     # Extraer expiry del token de requests_oauthlib
@@ -603,14 +621,14 @@ def google_oauth_callback(request):
         token=token["access_token"],
         refresh_token=token.get("refresh_token", ""),
         token_uri="https://oauth2.googleapis.com/token",
-        client_id=settings.GOOGLE_CLIENT_ID,
-        client_secret=settings.GOOGLE_CLIENT_SECRET,
+        client_id=settings.GOOGLE_CALENDAR_CLIENT_ID,
+        client_secret=settings.GOOGLE_CALENDAR_CLIENT_SECRET,
         scopes=GOOGLE_SCOPES,
     )
     creds.expiry = expiry  # <- asignamos el expiry correctamente
 
     _save_credentials(user, creds)
-    return redirect(settings.GOOGLE_OAUTH_SUCCESS_REDIRECT)
+    return redirect(settings.GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT)
 
 
 def _is_fecha_valida(fecha):

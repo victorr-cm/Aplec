@@ -70,3 +70,16 @@ EMAIL_PORT = int(env("EMAIL_PORT", "587"))
 EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
 EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = True
+
+
+def _require_env_vars(*names):
+    missing = [name for name in names if not env(name)]
+    if missing:
+        raise RuntimeError(
+            "Missing required environment variables in production: " + ", ".join(missing)
+        )
+
+
+_require_env_vars(
+    "GOOGLE_LOGIN_CLIENT_ID",
+)
