@@ -27,6 +27,17 @@ class EventProvider extends ChangeNotifier {
 
   bool _isLoading = false;
   String? _error;
+  bool _disposed = false;
+
+  @override
+  void dispose() {
+    _disposed = true;
+    super.dispose();
+  }
+
+  void _notify() {
+    if (!_disposed) notifyListeners();
+  }
 
   EventProvider({ApiService? apiService, ApiServiceFiltros? filtrosService})
     : _apiService = apiService ?? ApiService(),
@@ -69,7 +80,7 @@ class EventProvider extends ChangeNotifier {
     _error = null;
     _nextUrl = null;
     _hasMore = false;
-    notifyListeners();
+    _notify();
 
     try {
       if (kDebugMode) debugPrint('API REQUEST (Home): GET /eventos/');
@@ -116,7 +127,7 @@ class EventProvider extends ChangeNotifier {
       _error = 'Error al cargar los eventos: $e';
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -125,7 +136,7 @@ class EventProvider extends ChangeNotifier {
     if (_isLoadingMore || !_hasMore || _nextUrl == null) return;
 
     _isLoadingMore = true;
-    notifyListeners();
+    _notify();
 
     try {
       // Extraer solo el path+query de la URL completa
@@ -163,7 +174,7 @@ class EventProvider extends ChangeNotifier {
       if (kDebugMode) debugPrint('Error loading more events: $e');
     } finally {
       _isLoadingMore = false;
-      notifyListeners();
+      _notify();
     }
   }
 
@@ -183,7 +194,7 @@ class EventProvider extends ChangeNotifier {
         _mapEvents
           ..clear()
           ..addAll(cachedEvents);
-        notifyListeners();
+        _notify();
         return;
       }
       _mapCache.remove(cacheKey);
@@ -191,7 +202,7 @@ class EventProvider extends ChangeNotifier {
 
     _isLoading = true;
     _error = null;
-    notifyListeners();
+    _notify();
 
     try {
       String queryParams = '';
@@ -242,14 +253,14 @@ class EventProvider extends ChangeNotifier {
       _error = 'Error al cargar los eventos: $e';
     } finally {
       _isLoading = false;
-      notifyListeners();
+      _notify();
     }
   }
 
   // ── Detalle de evento (con caché) ───────────────────────────────────
   Future<EventModel?> getEventById(String id) async {
-    // Consultar caché primero
-    if (_cache.containsKey(id)) {
+    // Consultar caché primero (solo si tiene descripcion completa)
+    if (_cache.containsKey(id) && _cache[id]?.description != null) {
       return _cache[id];
     }
 

@@ -4,7 +4,12 @@ import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 
 class CreatePrivateEventScreen extends StatefulWidget {
-  const CreatePrivateEventScreen({super.key});
+  final PrivateEventService service;
+
+  // ignore: use_super_parameters
+  CreatePrivateEventScreen({Key? key, PrivateEventService? service})
+    : service = service ?? PrivateEventService(),
+      super(key: key);
 
   @override
   State<CreatePrivateEventScreen> createState() =>
@@ -17,8 +22,6 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _latController = TextEditingController(text: '41.3851');
   final _lonController = TextEditingController(text: '2.1734');
   final _maxParticipantsController = TextEditingController(text: '10');
-
-  final _service = PrivateEventService();
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
@@ -90,7 +93,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     setState(() => _isSubmitting = true);
 
     try {
-      final result = await _service.createPrivateEvent(
+      final result = await widget.service.createPrivateEvent(
         titulo: titulo,
         descripcion: descripcion,
         fechaInicio: _fechaInicio,

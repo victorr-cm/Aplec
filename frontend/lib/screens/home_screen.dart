@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
+import '../widgets/notification_bell.dart';
 import 'event_detail_screen.dart';
 import 'create_private_event_screen.dart';
 
@@ -101,9 +102,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onPressed: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
-              builder: (context) => const CreatePrivateEventScreen(),
-            ),
+            MaterialPageRoute(builder: (context) => CreatePrivateEventScreen()),
           );
         },
         backgroundColor: AppColors.primary,
@@ -191,22 +190,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fontFamily: 'Outfit',
             ),
           ),
-          Stack(
-            children: [
-              const Icon(Icons.notifications_none_outlined, size: 28),
-              Positioned(
-                right: 0,
-                top: 0,
-                child: Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: const BoxDecoration(
-                    color: Colors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ],
-          ),
+          const NotificationBell(),
         ],
       ),
     );
@@ -340,16 +324,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: CachedNetworkImage(
-                  imageUrl: event.imageUrl.isNotEmpty
-                      ? event.imageUrl
-                      : 'https://via.placeholder.com/40',
-                  width: 40,
-                  height: 40,
-                  fit: BoxFit.cover,
-                  errorWidget: (context, url, error) =>
-                      Container(width: 40, height: 40, color: Colors.grey[200]),
-                ),
+                child: event.imageUrl.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: event.imageUrl,
+                        width: 40,
+                        height: 40,
+                        fit: BoxFit.cover,
+                        errorWidget: (context, url, error) => Container(
+                          width: 40,
+                          height: 40,
+                          color: Colors.grey[200],
+                        ),
+                      )
+                    : Container(width: 40, height: 40, color: Colors.grey[200]),
               ),
               title: Text(
                 event.title,
@@ -395,18 +382,17 @@ class _HomeScreenState extends State<HomeScreen> {
               margin: const EdgeInsets.only(right: 15),
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
-                image: DecorationImage(
-                  image: CachedNetworkImageProvider(
-                    event.imageUrl.isNotEmpty
-                        ? event.imageUrl
-                        : 'https://via.placeholder.com/200x200',
-                  ),
-                  fit: BoxFit.cover,
-                  colorFilter: ColorFilter.mode(
-                    Colors.black.withValues(alpha: 0.3),
-                    BlendMode.darken,
-                  ),
-                ),
+                color: Colors.grey[300],
+                image: event.imageUrl.isNotEmpty
+                    ? DecorationImage(
+                        image: CachedNetworkImageProvider(event.imageUrl),
+                        fit: BoxFit.cover,
+                        colorFilter: ColorFilter.mode(
+                          Colors.black.withValues(alpha: 0.3),
+                          BlendMode.darken,
+                        ),
+                      )
+                    : null,
               ),
               child: Padding(
                 padding: const EdgeInsets.all(15.0),
@@ -470,14 +456,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: Container(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),
-                          image: DecorationImage(
-                            image: CachedNetworkImageProvider(
-                              event.imageUrl.isNotEmpty
-                                  ? event.imageUrl
-                                  : 'https://via.placeholder.com/200x200',
-                            ),
-                            fit: BoxFit.cover,
-                          ),
+                          color: Colors.grey[300],
+                          image: event.imageUrl.isNotEmpty
+                              ? DecorationImage(
+                                  image: CachedNetworkImageProvider(
+                                    event.imageUrl,
+                                  ),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
                         ),
                       ),
                     ),

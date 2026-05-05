@@ -119,31 +119,31 @@ void main() {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
 
     testWidgets('should toggle password visibility on tap', (tester) async {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
       await tester.pump();
 
-      expect(find.byIcon(Icons.visibility), findsOneWidget);
-      expect(find.byIcon(Icons.visibility_off), findsNothing);
+      expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsNothing);
     });
 
     testWidgets('should toggle back to obscured on second tap', (tester) async {
       await tester.pumpWidget(buildLoginScreen());
       await tester.pumpAndSettle();
 
-      await tester.tap(find.byIcon(Icons.visibility_off));
+      await tester.tap(find.byIcon(Icons.visibility_off_outlined));
       await tester.pump();
 
-      await tester.tap(find.byIcon(Icons.visibility));
+      await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pump();
 
-      expect(find.byIcon(Icons.visibility_off), findsOneWidget);
+      expect(find.byIcon(Icons.visibility_off_outlined), findsOneWidget);
     });
   });
 
@@ -155,7 +155,7 @@ void main() {
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Este campo es obligatorio'), findsWidgets);
+      expect(find.text('El campo es obligatorio'), findsWidgets);
     });
 
     testWidgets('should show error when password is empty', (tester) async {
@@ -166,7 +166,7 @@ void main() {
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Este campo es obligatorio'), findsOneWidget);
+      expect(find.text('El campo es obligatorio'), findsOneWidget);
     });
 
     testWidgets('should show error when password is too short', (tester) async {
@@ -178,7 +178,7 @@ void main() {
       await tester.tap(find.text(AppStrings.loginButton));
       await tester.pumpAndSettle();
 
-      expect(find.text('Mínimo 6 caracteres'), findsOneWidget);
+      expect(find.text('Mínimo 8 caracteres'), findsOneWidget);
     });
 
     testWidgets('should accept username without @ as valid identifier', (

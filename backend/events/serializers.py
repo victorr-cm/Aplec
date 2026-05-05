@@ -2,7 +2,15 @@ from django.utils import timezone
 
 from rest_framework import serializers
 
-from .models import Categoria, Evento, EventoDataset, EventoUsuario, SolicitudAcceso, Ubicacion
+from .models import (
+    Categoria,
+    Evento,
+    EventoDataset,
+    EventoGuardado,
+    EventoUsuario,
+    SolicitudAcceso,
+    Ubicacion,
+)
 
 
 class CategoriaSerializer(serializers.ModelSerializer):
@@ -313,3 +321,47 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
             instance.evento_usuario.save()
 
         return instance
+
+
+class EventoGuardadoSerializer(serializers.ModelSerializer):
+    # Detalle del evento anidado, reutilizamos EventoListSerializer
+    evento = EventoListSerializer(read_only=True)
+    evento_id = serializers.PrimaryKeyRelatedField(
+        queryset=Evento.objects.filter(activo=True), source="evento", write_only=True
+    )
+
+    class Meta:
+        model = EventoGuardado
+        fields = ["id", "evento", "evento_id", "created_at"]
+        read_only_fields = ["id", "created_at"]
+
+
+class MisEventosSerializer(serializers.ModelSerializer):
+    """Serializer para MisEventosListView — incluye detalle del evento anidado"""
+
+    titulo = serializers.CharField(source="evento.titulo")
+    descripcion = serializers.CharField(source="evento.descripcion")
+    fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
+    fecha_fin = serializers.DateField(source="evento.fecha_fin")
+    imagen_url = serializers.URLField(source="evento.imagen_url")
+    ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
+    categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+    evento_id = serializers.IntegerField(source="evento.id")
+
+    class Meta:
+        model = EventoUsuario
+        fields = [
+            "id",
+            "evento_id",
+            "titulo",
+            "descripcion",
+            "fecha_inicio",
+            "fecha_fin",
+            "imagen_url",
+            "ubicacion",
+            "categorias",
+            "visibilidad",
+            "estado_moderacion",
+            "max_participantes",
+            "created_at",
+        ]

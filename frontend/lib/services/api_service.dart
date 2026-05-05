@@ -149,4 +149,27 @@ class ApiService {
       rethrow;
     }
   }
+
+  // Generic DELETE Request
+  Future<http.Response> delete(
+    String endpoint, {
+    bool requiresAuth = true,
+  }) async {
+    final url = Uri.parse('$baseUrl$endpoint');
+    final headers = await getHeaders(requiresAuth: requiresAuth);
+
+    try {
+      final response = await _client
+          .delete(url, headers: headers)
+          .timeout(const Duration(seconds: 10));
+
+      return response;
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
+  }
 }

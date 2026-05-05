@@ -34,4 +34,21 @@ class SavedEventsProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> removeSavedEvent(String eventId) async {
+    final index = _savedEvents.indexWhere((e) => e.id == eventId);
+    if (index == -1) return;
+
+    final removed = _savedEvents.removeAt(index);
+    notifyListeners();
+
+    try {
+      await _service.removeSavedEvent(eventId);
+    } catch (e) {
+      _savedEvents.insert(index, removed);
+      _error = 'No se pudo eliminar el evento: $e';
+      if (kDebugMode) debugPrint('SavedEventsProvider remove error: $e');
+      notifyListeners();
+    }
+  }
 }

@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
 import '../services/event_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/event_provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
@@ -21,15 +24,30 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late EventService _eventService;
   bool _isLoading = false;
+  bool _isCalendarLoading = false;
+  EventModel? _detailedEvent;
 
   @override
   void initState() {
     super.initState();
     _eventService = EventService();
+    _fetchDetails();
+  }
+
+  Future<void> _fetchDetails() async {
+    final provider = Provider.of<EventProvider>(context, listen: false);
+    final evt = await provider.getEventById(widget.event.id);
+    if (mounted && evt != null) {
+      setState(() {
+        _detailedEvent = evt;
+      });
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final eventToShow = _detailedEvent ?? widget.event;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
@@ -54,6 +72,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         ? widget.event.imageUrl
                         : 'https://via.placeholder.com/400x300',
                     fit: BoxFit.cover,
+                    errorWidget: (context, url, error) => Container(
+                      color: Colors.grey[300],
+                      child: const Center(
+                        child: Icon(
+                          Icons.image_not_supported,
+                          size: 48,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
                   ),
                   const DecoratedBox(
                     decoration: BoxDecoration(
@@ -75,12 +103,12 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (widget.event.subtitle != null &&
-                        widget.event.subtitle!.isNotEmpty)
+                    if (eventToShow.subtitle != null &&
+                        eventToShow.subtitle!.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 15),
                         child: Text(
-                          widget.event.subtitle!,
+                          eventToShow.subtitle!,
                           style: const TextStyle(
                             fontSize: 16,
                             color: Colors.black54,
@@ -91,64 +119,39 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     _buildInfoRow(
                       Icons.calendar_today,
                       'Fecha inicio',
-                      widget.event.date,
+                      eventToShow.date,
                     ),
-                    if (widget.event.endDate != null &&
-                        widget.event.endDate!.isNotEmpty) ...[
-                      const SizedBox(height: 15),
-                      _buildInfoRow(
-                        Icons.event,
-                        'Fecha fin',
-                        widget.event.endDate!,
-                      ),
-                    ],
-                    if (widget.event.schedule != null &&
-                        widget.event.schedule!.isNotEmpty) ...[
-                      const SizedBox(height: 15),
-                      _buildInfoRow(
-                        Icons.access_time,
-                        'Horario',
-                        widget.event.schedule!,
-                      ),
-                    ],
+
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
                       'Ubicación',
                       [
-                        if (widget.event.address != null &&
-                            widget.event.address!.isNotEmpty)
-                          widget.event.address!,
-                        widget.event.location,
+                        if (eventToShow.address != null &&
+                            eventToShow.address!.isNotEmpty)
+                          eventToShow.address!,
+                        eventToShow.location,
                       ].join(', '),
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.category,
                       'Categoría',
-                      widget.event.category,
+                      eventToShow.category,
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.euro,
                       'Precio',
-                      widget.event.isFree
+                      eventToShow.isFree
                           ? 'Gratuito'
-                          : widget.event.price > 0
-                          ? '${widget.event.price}€'
+                          : eventToShow.price > 0
+                          ? '${eventToShow.price}€'
                           : 'Gratuito',
                     ),
-                    if (widget.event.urlWeb != null &&
-                        widget.event.urlWeb!.isNotEmpty) ...[
-                      const SizedBox(height: 15),
-                      _buildInfoRow(
-                        Icons.language,
-                        'Web',
-                        widget.event.urlWeb!,
-                      ),
-                    ],
-                    if (widget.event.description != null &&
-                        widget.event.description!.isNotEmpty) ...[
+
+                    if (eventToShow.description != null &&
+                        eventToShow.description!.isNotEmpty) ...[
                       const SizedBox(height: 25),
                       const Text(
                         'Información del Evento',
@@ -160,7 +163,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        widget.event.description!,
+                        eventToShow.description!,
                         style: const TextStyle(
                           fontSize: 16,
                           color: Colors.black87,
@@ -192,15 +195,47 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             : Text(
                                 widget.isPrivate
                                     ? 'Solicitar unirse'
-                                    : (widget.event.ticketButtonLabel != null &&
-                                              widget
-                                                  .event
+                                    : (eventToShow.ticketButtonLabel != null &&
+                                              eventToShow
                                                   .ticketButtonLabel!
                                                   .isNotEmpty
-                                          ? widget.event.ticketButtonLabel!
+                                          ? eventToShow.ticketButtonLabel!
                                           : 'Reservar / Entradas'),
                                 style: const TextStyle(color: Colors.white),
                               ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: _isCalendarLoading ? null : _addToCalendar,
+                        icon: _isCalendarLoading
+                            ? const SizedBox(
+                                height: 20,
+                                width: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(
+                                    AppColors.primary,
+                                  ),
+                                ),
+                              )
+                            : const Icon(
+                                Icons.calendar_month_rounded,
+                                color: AppColors.primary,
+                              ),
+                        label: Text(
+                          'Añadir a Google Calendar',
+                          style: const TextStyle(color: AppColors.primary),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          side: const BorderSide(color: AppColors.primary),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -259,6 +294,67 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     } finally {
       if (mounted) {
         setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  Future<void> _addToCalendar() async {
+    setState(() => _isCalendarLoading = true);
+    try {
+      final eventId = int.parse(widget.event.id);
+      final result = await _eventService.addToGoogleCalendar(eventId);
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? 'Añadido al calendario'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        final link = result['calendar_link'];
+        if (link != null && link.isNotEmpty) {
+          final uri = Uri.tryParse(link);
+          if (uri != null && await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          }
+        }
+      } else if (result['needs_auth'] == true) {
+        final authUrl = result['auth_url'];
+        if (authUrl != null && authUrl.isNotEmpty) {
+          final uri = Uri.tryParse(authUrl);
+          if (uri != null && await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } else {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('No se pudo abrir la página de autenticación'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${result['message'] ?? 'Error desconocido'}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCalendarLoading = false);
       }
     }
   }

@@ -42,6 +42,7 @@ LOCAL_APPS = [
     "gamification",
     "moderation",
     "notifications",
+    "feed",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -189,7 +190,14 @@ SPECTACULAR_SETTINGS = {
 
 # ---------- Google OAuth ----------
 
-GOOGLE_CLIENT_ID = env("GOOGLE_CLIENT_ID", "")
+# Login con Google (ID token verification)
+GOOGLE_LOGIN_CLIENT_ID = env("GOOGLE_LOGIN_CLIENT_ID", "")
+
+# Google Calendar OAuth (authorization code flow)
+GOOGLE_CALENDAR_CLIENT_ID = env("GOOGLE_CALENDAR_CLIENT_ID", "")
+GOOGLE_CALENDAR_CLIENT_SECRET = env("GOOGLE_CALENDAR_CLIENT_SECRET", "")
+GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", "/api/google/callback/")
+GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT", "/")
 
 
 # ---------- Misc ----------
@@ -224,5 +232,22 @@ LOGGING = {
             "level": "INFO",
             "propagate": False,
         },
+    },
+}
+
+
+# ---------- Celery ----------
+
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/0")
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+CELERY_ACCEPT_CONTENT = ["json"]
+CELERY_TASK_SERIALIZER = "json"
+CELERY_RESULT_SERIALIZER = "json"
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULE = {
+    "send-event-reminders-every-hour": {
+        "task": "notifications.tasks.check_upcoming_events_reminders",
+        "schedule": 3600.0,  # Cada hora
     },
 }

@@ -38,3 +38,6 @@ REST_FRAMEWORK["DEFAULT_THROTTLE_CLASSES"] = []  # noqa: F405
 
 # Logging más detallado
 LOGGING["root"]["level"] = "DEBUG"  # noqa: F405
+
+
+os.environ.setdefault("OAUTHLIB_INSECURE_TRANSPORT", "1")
