@@ -10,6 +10,7 @@ urlpatterns = [
     path("api/", include("feed.urls")),
     path("api/", include("notifications.urls")),
     path("api/", include("external_api.urls")),
+    path("api/", include("chat.urls")),
     # Documentación API
     path(
         "api/schema/",
