@@ -4,4 +4,17 @@ services:
       - .:/app
     environment:
       - DJANGO_SETTINGS_MODULE=config.settings.local
-    command: python manage.py runserver 0.0.0.0:8000
+    # Usar Daphne para desarrollo (ASGI con auto-reload)
+    command: daphne -b 0.0.0.0 -p 8000 config.asgi:application
+
+  celery-worker:
+    volumes:
+      - .:/app
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.local
+
+  celery-beat:
+    volumes:
+      - .:/app
+    environment:
+      - DJANGO_SETTINGS_MODULE=config.settings.local
