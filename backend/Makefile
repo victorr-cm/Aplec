@@ -57,7 +57,7 @@ collectstatic:
 	docker compose exec web python manage.py collectstatic --noinput
 
 test:
-	docker compose exec web python manage.py test
+	docker compose exec web python manage.py test --noinput
 
 flush:
 	docker compose exec web python manage.py flush --noinput

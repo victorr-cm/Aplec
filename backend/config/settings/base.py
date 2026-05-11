@@ -43,9 +43,11 @@ LOCAL_APPS = [
     "moderation",
     "notifications",
     "feed",
+    "chat",  # Sistema de chat en tiempo real
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+# Daphne debe estar antes de django.contrib.staticfiles para ASGI
+INSTALLED_APPS = ["daphne"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 
 # ---------- Middleware ----------
@@ -62,11 +64,12 @@ MIDDLEWARE = [
 ]
 
 
-# ---------- URL / WSGI ----------
+# ---------- URL / WSGI / ASGI ----------
 
 ROOT_URLCONF = "config.urls"
 
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
 
 TEMPLATES = [
     {
@@ -251,3 +254,41 @@ CELERY_BEAT_SCHEDULE = {
         "schedule": 3600.0,  # Cada hora
     },
 }
+
+
+# ---------- Django Channels ----------
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [env("REDIS_URL", "redis://redis:6379/0")],
+            "capacity": 1500,  # Máximo de mensajes en memoria por canal
+            "expiry": 10,  # TTL de mensajes en segundos
+        },
+    },
+}
+
+
+# ---------- Chat Configuration ----------
+
+# Rate limiting para mensajes de chat
+CHAT_RATE_LIMIT_MESSAGES = 10  # Mensajes por ventana
+CHAT_RATE_LIMIT_WINDOW = 60  # Segundos
+
+# Longitud máxima de mensajes
+CHAT_MESSAGE_MAX_LENGTH = 500
+
+# Lista de palabras prohibidas (expandir según necesidad)
+CHAT_BANNED_WORDS = [
+    "puta",
+    "puto",
+    "gilipollas",
+    "imbecil",
+    "idiota",
+    "mierda",
+    # Añadir más palabras según sea necesario
+]
+
+# Días después del evento en que el chat pasa a solo lectura
+CHAT_READONLY_DAYS_AFTER_EVENT = 7

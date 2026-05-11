@@ -18,4 +18,5 @@ EXPOSE 8000
 
 ENV DJANGO_SETTINGS_MODULE=config.settings.production
 
-CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000", "--workers", "3"]
+# Usar Daphne para ASGI (Django Channels) en vez de Gunicorn (WSGI)
+CMD ["daphne", "-b", "0.0.0.0", "-p", "8000", "config.asgi:application"]
