@@ -2,6 +2,7 @@ from django.urls import path
 
 from .views import (
     CategoriaListView,
+    CheckInGPSView,
     EventoAceptarView,
     EventoDetailView,
     EventoGuardadoCreateView,
@@ -15,9 +16,11 @@ from .views import (
     EventoUsuarioCreateView,
     HistorialEventosView,
     MisEventosListView,
+    PaseEntradaView,
     SolicitudAccesoCreateView,
     SolicitudAccesoUpdateView,
     SolicitudesRecibidasListView,
+    ValidarAsistenciaView,
     add_event_to_calendar,
     google_oauth_callback,
     google_oauth_start,
@@ -70,4 +73,11 @@ urlpatterns = [
     ),
     path("google/auth/", google_oauth_start, name="google-oauth-start"),
     path("google/callback/", google_oauth_callback, name="google-oauth-callback"),
+    path("eventos/<int:pk>/attendance/qr-token/", PaseEntradaView.as_view(), name="qr-token"),
+    path(
+        "eventos/<int:pk>/validar-asistencia/",
+        ValidarAsistenciaView.as_view(),
+        name="validar-asistencia-qr",
+    ),
+    path("eventos/<int:pk>/attendance/checkin/", CheckInGPSView.as_view(), name="checkin-gps"),
 ]

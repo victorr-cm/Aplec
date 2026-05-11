@@ -205,6 +205,11 @@ GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDI
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# ---------- Geolocalización ----------
+GEOLOCATION_MAX_DISTANCE_METERS = 500  # Radio máximo permitido
+GEOLOCATION_TIME_MARGIN_HOURS = 2  # Margen temporal antes/después del evento
+
+
 # ---------- Logging ----------
 
 LOGGING = {

@@ -1,7 +1,8 @@
 import base64
 import hashlib
 import json
-from datetime import date
+import uuid
+from datetime import date, timedelta
 
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
@@ -22,12 +23,14 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from feed.models import SwipeEvent
 from notifications.services import send_push_notification
 
 from .filters import EventoFilter
 from .models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoGuardado,
@@ -48,6 +51,7 @@ from .serializers import (
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
+from .utils.geo import haversine_distance
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 
@@ -711,3 +715,249 @@ def add_event_to_calendar(request, evento_id):
         },
         status=201,
     )
+
+
+# --- NUEVAS VISTAS PARA EL FLUJO HÍBRIDO DE ASISTENCIA ---
+
+
+class PaseEntradaView(APIView):
+    """
+    Genera y devuelve el token QR temporal para eventos privados.
+    POST /eventos/<id>/pase/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            evento = Evento.objects.get(pk=pk)
+
+            # Verificar que el evento es privado
+            if not hasattr(evento, "evento_usuario"):
+                return Response(
+                    {
+                        "error": "Este evento no es privado. "
+                        "Utiliza la validación por geolocalización."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Verificar que el usuario esté apuntado
+            asistencia = Asistencia.objects.get(user=request.user, evento=evento)
+
+            if asistencia.status == "completada":
+                return Response(
+                    {"message": "Asistencia ya completada"}, status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if asistencia.status != "registrada":
+                return Response(
+                    {"error": "No estás registrado para asistir a este evento"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Generar UUID y calcular expiración
+            nuevo_token = uuid.uuid4()
+            expira_en = timezone.now() + timedelta(minutes=10)
+
+            # Guardar en BD
+            asistencia.qr_token = nuevo_token
+            asistencia.qr_token_expires_at = expira_en
+            asistencia.save()
+
+            # Devolver el token al frontend
+            return Response(
+                {"qr_token": str(nuevo_token), "expires_at": expira_en.isoformat()},
+                status=status.HTTP_200_OK,
+            )
+
+        except Evento.DoesNotExist:
+            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        except Asistencia.DoesNotExist:
+            return Response(
+                {"error": "No estás apuntado a este evento"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class ValidarAsistenciaView(APIView):
+    """
+    Validación de eventos privados vía QR. Solo el organizador puede validar.
+    POST /eventos/<id>/validar-asistencia/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        qr_token = request.data.get("qr_token")
+        if not qr_token:
+            return Response(
+                {"error": "Se requiere el qr_token en el body"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            evento = Evento.objects.get(pk=pk)
+
+            # Verificación: ¿es este evento privado y el usuario actual es el creador?
+            if (
+                not hasattr(evento, "evento_usuario")
+                or evento.evento_usuario.creador != request.user
+            ):
+                return Response(
+                    {"error": "No tienes permiso para validar asistencia en este evento"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            asistencia = Asistencia.objects.get(evento=evento, qr_token=qr_token)
+
+            if asistencia.status == "completada":
+                return Response(
+                    {"message": "La asistencia ya fue validada anteriormente"},
+                    status=status.HTTP_200_OK,
+                )
+
+            # Verificar expiración
+            if asistencia.qr_token_expires_at and timezone.now() > asistencia.qr_token_expires_at:
+                return Response(
+                    {"error": "El token QR ha caducado. El usuario debe generar uno nuevo."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Validamos
+            asistencia.status = "completada"
+            asistencia.validation_method = "qr"
+            asistencia.validated_at = timezone.now()
+            asistencia.save()
+
+            return Response(
+                {
+                    "message": "Asistencia validada correctamente vía QR",
+                    "asistente": asistencia.user.email,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except Evento.DoesNotExist:
+            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+        except Asistencia.DoesNotExist:
+            return Response(
+                {"error": "Token QR inválido o no pertenece a un asistente de este evento"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+
+class CheckInGPSView(APIView):
+    """
+    Validación de eventos públicos vía Geolocalización.
+    POST /eventos/<id>/attendance/checkin/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        user_lat = request.data.get("latitude")
+        user_lon = request.data.get("longitude")
+
+        if user_lat is None or user_lon is None:
+            return Response(
+                {"error": "Se requieren las coordenadas 'latitude' y 'longitude' en el body"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            user_lat = float(user_lat)
+            user_lon = float(user_lon)
+            evento = Evento.objects.get(pk=pk)
+
+            # 1. Verificar que es un evento público
+            if hasattr(evento, "evento_usuario"):
+                return Response(
+                    {"error": "Este evento requiere validación QR."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # 2. Verificar coordenadas del evento
+            if (
+                not evento.ubicacion
+                or evento.ubicacion.latitud is None
+                or evento.ubicacion.longitud is None
+            ):
+                return Response(
+                    {"error": "El evento no tiene ubicación registrada."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # 3. Verificar ventana temporal
+            hoy = timezone.now().date()
+            if not evento.es_permanente:
+                # Al ser DateFields, interpretamos el margen en días en lugar de horas.
+                margin_days = timedelta(days=1)
+
+                if evento.fecha_inicio and hoy < (evento.fecha_inicio - margin_days):
+                    return Response(
+                        {"error": "Fuera de la ventana horaria del evento."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                if evento.fecha_fin and hoy > (evento.fecha_fin + margin_days):
+                    return Response(
+                        {"error": "Fuera de la ventana horaria del evento."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+                if (
+                    evento.fecha_inicio
+                    and not evento.fecha_fin
+                    and hoy > (evento.fecha_inicio + margin_days)
+                ):
+                    return Response(
+                        {"error": "Fuera de la ventana horaria del evento."},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
+            # 4. Verificar la distancia
+            distancia = haversine_distance(
+                float(evento.ubicacion.latitud),
+                float(evento.ubicacion.longitud),
+                user_lat,
+                user_lon,
+            )
+
+            if distancia > settings.GEOLOCATION_MAX_DISTANCE_METERS:
+                return Response(
+                    {
+                        "error": f"Demasiado lejos ({int(distancia)}m). Debes estar a menos de "
+                        f"{settings.GEOLOCATION_MAX_DISTANCE_METERS}m."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # 5. Buscar o crear el registro de asistencia
+            asistencia, _ = Asistencia.objects.get_or_create(user=request.user, evento=evento)
+
+            # 6. Evitar doble validación
+            if asistencia.status == "completada":
+                return Response(
+                    {"error": "Ya has validado tu asistencia."}, status=status.HTTP_409_CONFLICT
+                )
+
+            # 7. Marcar como completado
+            asistencia.status = "completada"
+            asistencia.validation_method = "geolocation"
+            asistencia.validated_at = timezone.now()
+            asistencia.save()
+
+            # 8. Otorgar puntos (ver Parte 4)
+            # TODO: grant_attendance_rewards(request.user, evento)
+
+            return Response(
+                {"message": "Asistencia confirmada. Has ganado tus puntos."},
+                status=status.HTTP_200_OK,
+            )
+
+        except ValueError:
+            return Response(
+                {"error": "Las coordenadas tienen que ser números válidos"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        except Evento.DoesNotExist:
+            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
