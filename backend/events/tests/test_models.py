@@ -3,6 +3,7 @@ from django.db import IntegrityError
 from django.test import TestCase
 
 from events.models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoDataset,
@@ -189,3 +190,23 @@ class SolicitudAccesoModelTest(TestCase):
             solicitante=self.solicitante,
         )
         self.assertIsNone(sol.responded_at)
+
+
+class AsistenciaModelTest(TestCase):
+
+    def setUp(self):
+        self.user = User.objects.create_user(email="asistente@example.com", password="pass")
+        self.evento = Evento.objects.create(titulo="Test Asistencia")
+
+    def test_asistencia_defaults(self):
+        asistencia = Asistencia.objects.create(user=self.user, evento=self.evento)
+        self.assertEqual(asistencia.status, "registrada")
+        self.assertIsNone(asistencia.validation_method)
+        self.assertIsNone(asistencia.validated_at)
+        self.assertIsNone(asistencia.qr_token)
+        self.assertIsNone(asistencia.qr_token_expires_at)
+
+    def test_asistencia_unique_together(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento)
+        with self.assertRaises(IntegrityError):
+            Asistencia.objects.create(user=self.user, evento=self.evento)

@@ -1,11 +1,15 @@
-from datetime import date
+import uuid
+from datetime import date, timedelta
 
 from django.contrib.auth import get_user_model
+from django.urls import reverse
+from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.test import APITestCase
 
 from events.models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoDataset,
@@ -610,3 +614,131 @@ class EventoRechazarViewTest(_EventsSetupMixin, APITestCase):
         url = reverse("evento-rechazar", kwargs={"id": self.evento_b.id})
         response = self.client.post(url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ───────────────────── Validacion Híbrida Asistencia ─────────────────────
+
+
+class AttendanceValidationTests(_EventsSetupMixin, APITestCase):
+    def setUp(self):
+        super().setUp()
+
+        # Self.evento_a is Private (has EventoUsuario)
+        # Self.evento_b is Public (has EventoDataset)
+
+        self.attendee = get_user_model().objects.create_user(
+            email="attendee_asistencia@example.com", password="pwd"
+        )
+
+        # Ensure attendee is registered for the private event (evento_a)
+        self.asistencia_privada = Asistencia.objects.create(
+            user=self.attendee, evento=self.evento_a, status="registrada"
+        )
+
+        # Ensure evento_b dates are valid for check-in today
+        self.evento_b.fecha_inicio = timezone.now().date()
+        self.evento_b.fecha_fin = timezone.now().date()
+        self.evento_b.save()
+
+    # --- TESTS PARA PaseEntradaView (POST /api/events/{pk}/attendance/qr-token/) ---
+    def test_generate_qr_success(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("qr-token", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("qr_token", response.data)
+        self.assertIn("expires_at", response.data)
+
+        # Check DB
+        self.asistencia_privada.refresh_from_db()
+        self.assertIsNotNone(self.asistencia_privada.qr_token)
+        self.assertIsNotNone(self.asistencia_privada.qr_token_expires_at)
+
+    def test_generate_qr_not_registered(self):
+        self.client.force_authenticate(user=self.other_user)
+        url = reverse("qr-token", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_generate_qr_public_event_fails(self):
+        self.client.force_authenticate(user=self.attendee)
+        Asistencia.objects.create(user=self.attendee, evento=self.evento_b, status="registrada")
+        url = reverse("qr-token", kwargs={"pk": self.evento_b.id})
+        response = self.client.post(url)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    # --- TESTS PARA ValidarAsistenciaView (POST /api/events/{pk}/validar-asistencia/) ---
+    def test_validate_qr_success(self):
+        # Generate token first
+        self.asistencia_privada.qr_token = uuid.uuid4()
+        self.asistencia_privada.qr_token_expires_at = timezone.now() + timedelta(minutes=10)
+        self.asistencia_privada.save()
+
+        # Organizer (self.user) validates
+        self.client.force_authenticate(user=self.user)
+        url = reverse("validar-asistencia-qr", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url, {"qr_token": str(self.asistencia_privada.qr_token)})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("correctamente", response.data["message"])
+
+        self.asistencia_privada.refresh_from_db()
+        self.assertEqual(self.asistencia_privada.status, "completada")
+        self.assertEqual(self.asistencia_privada.validation_method, "qr")
+
+    def test_validate_qr_expired_token(self):
+        self.asistencia_privada.qr_token = uuid.uuid4()
+        self.asistencia_privada.qr_token_expires_at = timezone.now() - timedelta(minutes=10)
+        self.asistencia_privada.save()
+
+        self.client.force_authenticate(user=self.user)
+        url = reverse("validar-asistencia-qr", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url, {"qr_token": str(self.asistencia_privada.qr_token)})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_validate_qr_not_organizer(self):
+        self.asistencia_privada.qr_token = uuid.uuid4()
+        self.asistencia_privada.qr_token_expires_at = timezone.now() + timedelta(minutes=10)
+        self.asistencia_privada.save()
+
+        # other_user tries to validate
+        self.client.force_authenticate(user=self.other_user)
+        url = reverse("validar-asistencia-qr", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url, {"qr_token": str(self.asistencia_privada.qr_token)})
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    # --- TESTS PARA CheckInGPSView (POST /api/events/{pk}/attendance/checkin/) ---
+    def test_checkin_gps_success(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("checkin-gps", kwargs={"pk": self.evento_b.id})
+
+        # Send exact coordinates of evento_b (41.979401, 2.821426)
+        response = self.client.post(url, {"latitude": 41.979401, "longitude": 2.821426})
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+        # Verify db
+        asistencia = Asistencia.objects.get(user=self.attendee, evento=self.evento_b)
+        self.assertEqual(asistencia.status, "completada")
+        self.assertEqual(asistencia.validation_method, "geolocation")
+
+    def test_checkin_gps_too_far(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("checkin-gps", kwargs={"pk": self.evento_b.id})
+        # Wrong coordinates
+        response = self.client.post(url, {"latitude": 41.4036, "longitude": 2.1744})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("Demasiado lejos", response.data["error"])
+
+    def test_checkin_gps_private_event_fails(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("checkin-gps", kwargs={"pk": self.evento_a.id})
+        response = self.client.post(url, {"latitude": 41.390205, "longitude": 2.154007})
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_checkin_gps_missing_coordinates(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("checkin-gps", kwargs={"pk": self.evento_b.id})
+        response = self.client.post(url)  # Missing lat/lon
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
