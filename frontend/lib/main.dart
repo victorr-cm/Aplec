@@ -80,7 +80,6 @@ class _AplecAppState extends State<AplecApp> {
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final data = message.data;
       if (data['type'] == 'chat_message') {
-        final eventoId = int.tryParse(data['evento_id']?.toString() ?? '');
         // In a real app, you would navigate here.
         // For now, it will at least update the badge when they open the app.
       }

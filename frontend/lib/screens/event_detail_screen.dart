@@ -5,7 +5,7 @@ import '../utils/constants.dart';
 import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
-import '../providers/chat_provider.dart';
+
 import 'chat_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -26,7 +26,7 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late EventService _eventService;
   bool _isLoading = false;
-  bool _isCalendarLoading = false;
+
   bool _isAttendLoading = false;
   EventModel? _detailedEvent;
 
@@ -438,7 +438,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _addToCalendar() async {
-    setState(() => _isCalendarLoading = true);
     try {
       final eventId = int.parse(widget.event.id);
       final result = await _eventService.addToGoogleCalendar(eventId);
@@ -492,9 +491,6 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         );
       }
     } finally {
-      if (mounted) {
-        setState(() => _isCalendarLoading = false);
-      }
     }
   }
 
