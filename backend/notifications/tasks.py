@@ -63,8 +63,8 @@ def check_user_inactivity():
             last_activity = last_swipe
 
         # 3. Buscar actividad en Asistencias
-        last_asistencia = Asistencia.objects.filter(user=user).aggregate(Max("confirmed_at"))[
-            "confirmed_at__max"
+        last_asistencia = Asistencia.objects.filter(user=user).aggregate(Max("created_at"))[
+            "created_at__max"
         ]
         if last_asistencia and last_asistencia > last_activity:
             last_activity = last_asistencia
