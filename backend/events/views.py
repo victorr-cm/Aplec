@@ -40,6 +40,7 @@ from .models import (
 )
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
+    AsistenciaSerializer,
     CategoriaSerializer,
     EventoDetailSerializer,
     EventoGuardadoSerializer,
@@ -334,6 +335,12 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
         solicitud.estado = nuevo_estado
         solicitud.responded_at = timezone.now()
         solicitud.save()
+
+        # Si se acepta, creamos automáticamente el registro de Asistencia (registrada)
+        if nuevo_estado == "aceptada":
+            Asistencia.objects.get_or_create(
+                user=solicitud.solicitante, evento=solicitud.evento_usuario.evento
+            )
 
         # Notificar al solicitante
         try:
@@ -961,3 +968,52 @@ class CheckInGPSView(APIView):
             )
         except Evento.DoesNotExist:
             return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+
+
+class AsistenciaListCreateView(generics.ListCreateAPIView):
+    """
+    POST /api/eventos/asistencias/
+    GET /api/eventos/asistencias/
+    Permite registrarse en un evento o listar las asistencias del usuario.
+    """
+
+    serializer_class = AsistenciaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Asistencia.objects.filter(user=self.request.user).select_related("evento")
+
+    def perform_create(self, serializer):
+        evento_id = self.request.data.get("evento")
+        evento = get_object_or_404(Evento, pk=evento_id)
+
+        # Si el evento es privado, verificar si tiene solicitud aceptada
+        if hasattr(evento, "evento_usuario") and evento.evento_usuario.visibilidad == "privado":
+            solicitud = SolicitudAcceso.objects.filter(
+                evento_usuario=evento.evento_usuario,
+                solicitante=self.request.user,
+                estado="aceptada",
+            ).first()
+            if not solicitud:
+                raise PermissionDenied(
+                    "Debes solicitar acceso y ser aceptado antes de "
+                    "registrarte en este evento privado."
+                )
+
+        serializer.save(user=self.request.user, status="registrada")
+
+
+class AsistenciaDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET /api/eventos/asistencias/<evento_id>/
+    PATCH /api/eventos/asistencias/<evento_id>/
+    DELETE /api/eventos/asistencias/<evento_id>/
+    Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+    """
+
+    serializer_class = AsistenciaSerializer
+    permission_classes = [IsAuthenticated]
+    lookup_field = "evento_id"
+
+    def get_queryset(self):
+        return Asistencia.objects.filter(user=self.request.user)

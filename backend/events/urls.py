@@ -1,6 +1,8 @@
 from django.urls import path
 
 from .views import (
+    AsistenciaDetailView,
+    AsistenciaListCreateView,
     CategoriaListView,
     CheckInGPSView,
     EventoAceptarView,
@@ -80,4 +82,10 @@ urlpatterns = [
         name="validar-asistencia-qr",
     ),
     path("eventos/<int:pk>/attendance/checkin/", CheckInGPSView.as_view(), name="checkin-gps"),
+    path("eventos/asistencias/", AsistenciaListCreateView.as_view(), name="asistencias-list"),
+    path(
+        "eventos/asistencias/<int:evento_id>/",
+        AsistenciaDetailView.as_view(),
+        name="asistencia-detail",
+    ),
 ]

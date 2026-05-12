@@ -742,3 +742,39 @@ class AttendanceValidationTests(_EventsSetupMixin, APITestCase):
         url = reverse("checkin-gps", kwargs={"pk": self.evento_b.id})
         response = self.client.post(url)  # Missing lat/lon
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    # --- TESTS PARA AsistenciaListCreateView y AsistenciaDetailView ---
+    def test_registrar_asistencia_publica(self):
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("asistencias-list")
+        data = {"evento": self.evento_b.id}
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["status"], "registrada")
+
+    def test_registrar_asistencia_privada_sin_permiso(self):
+        # Aseguramos que el evento sea privado
+        self.ev_usuario.visibilidad = "privado"
+        self.ev_usuario.save()
+
+        # attendee no tiene solicitud aceptada para evento_a (que es privado)
+        # Borramos la asistencia que crea el setUp por defecto para que sea un test limpio
+        Asistencia.objects.filter(user=self.attendee, evento=self.evento_a).delete()
+        self.client.force_authenticate(user=self.attendee)
+        url = reverse("asistencias-list")
+        data = {"evento": self.evento_a.id}
+        response = self.client.post(url, data)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_cambiar_status_asistencia(self):
+        self.client.force_authenticate(user=self.attendee)
+        # Primero registramos
+        Asistencia.objects.get_or_create(
+            user=self.attendee, evento=self.evento_b, status="registrada"
+        )
+
+        url = reverse("asistencia-detail", kwargs={"evento_id": self.evento_b.id})
+        data = {"status": "fallida"}
+        response = self.client.patch(url, data)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["status"], "fallida")
