@@ -80,9 +80,23 @@ class EventProvider extends ChangeNotifier {
 
     try {
       final cats = await _filtrosService.getCategorias();
+      
+      final regularCats = <Map<String, dynamic>>[];
+      final altresCats = <Map<String, dynamic>>[];
+      
+      for (final cat in cats) {
+        final name = (cat['nombre']?.toString() ?? cat['name']?.toString() ?? '').toLowerCase();
+        if (name == 'altres' || name == 'otros') {
+          altresCats.add(cat);
+        } else {
+          regularCats.add(cat);
+        }
+      }
+
       _categories
         ..clear()
-        ..addAll(cats);
+        ..addAll(regularCats)
+        ..addAll(altresCats);
 
       final today = DateTime.now();
       final fechaDesde = DateTime(today.year, today.month, today.day);
@@ -267,7 +281,15 @@ class EventProvider extends ChangeNotifier {
       }
 
       if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        List<dynamic> data;
+        if (decoded is List) {
+          data = decoded;
+        } else if (decoded is Map && decoded.containsKey('results')) {
+          data = decoded['results'] as List<dynamic>;
+        } else {
+          data = [];
+        }
         final events = data
             .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
             .toList();
@@ -294,102 +316,6 @@ class EventProvider extends ChangeNotifier {
       }
     } catch (e) {
       if (kDebugMode) debugPrint('API ERROR: $e');
-      _error = 'Error al cargar los eventos: $e';
-    } finally {
-      _isLoading = false;
-      _notify();
-    }
-  }
-
-  // ── Eventos del mapa con filtros activos ────────────────────────────
-  /// Versión filtrada de loadMapEvents. No usa caché para garantizar frescura.
-  Future<void> loadFilteredMapEvents({
-    double? latMin,
-    double? latMax,
-    double? lonMin,
-    double? lonMax,
-    List<int>? categorias,
-    String? ciudad,
-    String? comarca,
-    DateTime? fechaDesde,
-    DateTime? fechaHasta,
-    double? precioMax,
-    bool? esGratuito,
-    String? search,
-  }) async {
-    _isLoading = true;
-    _error = null;
-    _notify();
-
-    try {
-      final uriBuilder = StringBuffer('/eventos/mapa/?');
-
-      if (latMin != null) uriBuilder.write('lat_min=$latMin&');
-      if (latMax != null) uriBuilder.write('lat_max=$latMax&');
-      if (lonMin != null) uriBuilder.write('lon_min=$lonMin&');
-      if (lonMax != null) uriBuilder.write('lon_max=$lonMax&');
-
-      if (categorias != null && categorias.isNotEmpty) {
-        for (final id in categorias) {
-          uriBuilder.write('categoria=$id&');
-        }
-      }
-      if (ciudad != null && ciudad.isNotEmpty) {
-        uriBuilder.write('ciudad=${Uri.encodeComponent(ciudad)}&');
-      }
-      if (comarca != null && comarca.isNotEmpty) {
-        uriBuilder.write('comarca=${Uri.encodeComponent(comarca)}&');
-      }
-      if (fechaDesde != null) {
-        final d =
-            '${fechaDesde.year}-${fechaDesde.month.toString().padLeft(2, '0')}-${fechaDesde.day.toString().padLeft(2, '0')}';
-        uriBuilder.write('fecha_desde=$d&');
-      }
-      if (fechaHasta != null) {
-        final d =
-            '${fechaHasta.year}-${fechaHasta.month.toString().padLeft(2, '0')}-${fechaHasta.day.toString().padLeft(2, '0')}';
-        uriBuilder.write('fecha_hasta=$d&');
-      }
-      if (precioMax != null) uriBuilder.write('precio_max=$precioMax&');
-      if (esGratuito != null) uriBuilder.write('es_gratuito=$esGratuito&');
-      if (search != null && search.isNotEmpty) {
-        uriBuilder.write('search=${Uri.encodeComponent(search)}&');
-      }
-
-      String endpoint = uriBuilder.toString();
-      if (endpoint.endsWith('&') || endpoint.endsWith('?')) {
-        endpoint = endpoint.substring(0, endpoint.length - 1);
-      }
-
-      if (kDebugMode) debugPrint('API REQUEST (filtered map): GET $endpoint');
-
-      final response = await _apiService.get(endpoint, requiresAuth: true);
-
-      if (response.statusCode == 200) {
-        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        List<dynamic> eventsJson;
-        if (decoded is List) {
-          eventsJson = decoded;
-        } else if (decoded is Map && decoded.containsKey('results')) {
-          eventsJson = decoded['results'] as List<dynamic>;
-        } else {
-          eventsJson = [];
-        }
-
-        final events = eventsJson
-            .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
-            .toList();
-        for (final event in events) {
-          _cache[event.id] = event;
-        }
-        _mapEvents
-          ..clear()
-          ..addAll(events);
-      } else {
-        _error = 'Error al cargar los eventos del mapa';
-      }
-    } catch (e) {
-      if (kDebugMode) debugPrint('API ERROR (filtered map): $e');
       _error = 'Error al cargar los eventos: $e';
     } finally {
       _isLoading = false;

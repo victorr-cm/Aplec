@@ -271,19 +271,13 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 6),
-          child: Row(
-            children: [
-              _buildCategoryIcon(categoryName),
-              const SizedBox(width: 8),
-              Text(
-                categoryName,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  fontSize: 20,
-                  fontFamily: 'Outfit',
-                ),
-              ),
-            ],
+          child: Text(
+            categoryName,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+              fontFamily: 'Outfit',
+            ),
           ),
         ),
         _buildHorizontalList(events),
@@ -291,50 +285,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Icona per a cada categoria
-  Widget _buildCategoryIcon(String name) {
-    final lower = name.toLowerCase();
-    IconData icon;
-    Color color;
 
-    if (lower.contains('músi') || lower.contains('musica') || lower.contains('música') || lower.contains('concert')) {
-      icon = Icons.music_note_rounded;
-      color = Colors.deepPurple;
-    } else if (lower.contains('esport') || lower.contains('sport') || lower.contains('futbol') || lower.contains('running')) {
-      icon = Icons.sports_soccer_rounded;
-      color = Colors.green;
-    } else if (lower.contains('art') || lower.contains('cultura') || lower.contains('museu') || lower.contains('teatre')) {
-      icon = Icons.palette_rounded;
-      color = Colors.orange;
-    } else if (lower.contains('gastro') || lower.contains('menja') || lower.contains('food') || lower.contains('mercat')) {
-      icon = Icons.restaurant_rounded;
-      color = Colors.red;
-    } else if (lower.contains('família') || lower.contains('familia') || lower.contains('nen') || lower.contains('infant')) {
-      icon = Icons.family_restroom_rounded;
-      color = Colors.blue;
-    } else if (lower.contains('nit') || lower.contains('night') || lower.contains('festa') || lower.contains('party')) {
-      icon = Icons.nightlife_rounded;
-      color = Colors.indigo;
-    } else if (lower.contains('natura') || lower.contains('outdoor') || lower.contains('medi') || lower.contains('excursi')) {
-      icon = Icons.park_rounded;
-      color = Colors.teal;
-    } else if (lower.contains('tech') || lower.contains('tecnolog') || lower.contains('digital') || lower.contains('cine')) {
-      icon = Icons.devices_rounded;
-      color = Colors.cyan;
-    } else {
-      icon = Icons.event_rounded;
-      color = AppColors.primary;
-    }
-
-    return Container(
-      padding: const EdgeInsets.all(6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(8),
-      ),
-      child: Icon(icon, color: color, size: 18),
-    );
-  }
 
   Widget _buildSearchBar() {
     return Padding(
