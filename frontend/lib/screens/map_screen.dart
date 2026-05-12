@@ -13,11 +13,11 @@ import 'package:geolocator/geolocator.dart';
 import '../services/api_service_filtros.dart'; // <-- AÑADIDO: Importación del servicio
 
 const Map<String, List<dynamic>> kLocationOptions = {
-  'Barcelona y alrededores': ['comarca', 'Barcelonès', LatLng(41.3851, 2.1734)],
-  'Girona y alrededores': ['comarca', 'Gironès', LatLng(41.9794, 2.8214)],
+  'Barcelona y alrededores': ['comarca', 'Barcelones', LatLng(41.3851, 2.1734)],
+  'Girona y alrededores': ['comarca', 'Girones', LatLng(41.9794, 2.8214)],
   'Lleida': ['ciudad', 'Lleida', LatLng(41.6167, 0.6222)],
-  'Tarragona y alrededores': ['comarca', 'Tarragonès', LatLng(41.1189, 1.2445)],
-  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Vallès', LatLng(41.5611, 2.0089)],
+  'Tarragona y alrededores': ['comarca', 'Tarragones', LatLng(41.1189, 1.2445)],
+  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Valles', LatLng(41.5611, 2.0089)],
   'Bages (Manresa...)': ['comarca', 'Bages', LatLng(41.7249, 1.8266)],
 };
 
