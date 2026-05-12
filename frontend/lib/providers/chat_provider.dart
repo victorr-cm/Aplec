@@ -7,7 +7,7 @@ class ChatProvider extends ChangeNotifier {
   final ChatService _chatService;
 
   ChatProvider({ChatService? chatService})
-      : _chatService = chatService ?? ChatService();
+    : _chatService = chatService ?? ChatService();
 
   // Active Chat State
   int? _currentEventoId;
@@ -16,7 +16,7 @@ class ChatProvider extends ChangeNotifier {
   bool _isLoadingMore = false;
   bool _hasMore = false;
   String? _error;
-  
+
   // Typing indicators: user_id -> username
   final Map<int, String> _typingUsers = {};
 
@@ -71,10 +71,10 @@ class ChatProvider extends ChangeNotifier {
 
   Future<void> enterChat(int eventoId) async {
     if (_currentEventoId == eventoId) return;
-    
+
     // Close previous connection if any
     await _chatService.closeConnection();
-    
+
     _currentEventoId = eventoId;
     _messages = [];
     _isLoading = true;
@@ -104,11 +104,11 @@ class ChatProvider extends ChangeNotifier {
       // 3. Mark as read
       _chatService.sendReadUpdate();
       _unreadCounts[eventoId] = 0;
-      
     } catch (e) {
       final errorStr = e.toString();
       if (errorStr.contains('403')) {
-        _error = 'Para acceder al chat, primero debes confirmar tu asistencia al evento.';
+        _error =
+            'Para acceder al chat, primero debes confirmar tu asistencia al evento.';
       } else if (errorStr.contains('404')) {
         _error = 'Este evento no tiene un chat habilitado.';
       } else {
@@ -129,15 +129,22 @@ class ChatProvider extends ChangeNotifier {
   }
 
   Future<void> loadMoreMessages() async {
-    if (_isLoadingMore || !_hasMore || _currentEventoId == null || _messages.isEmpty) return;
+    if (_isLoadingMore ||
+        !_hasMore ||
+        _currentEventoId == null ||
+        _messages.isEmpty)
+      return;
 
     _isLoadingMore = true;
     _notify();
 
     try {
       final oldestId = _messages.first.id;
-      final history = await _chatService.getChatHistory(_currentEventoId!, before: oldestId);
-      
+      final history = await _chatService.getChatHistory(
+        _currentEventoId!,
+        before: oldestId,
+      );
+
       _messages.insertAll(0, history.messages);
       _hasMore = history.hasMore;
     } catch (e) {
@@ -157,7 +164,11 @@ class ChatProvider extends ChangeNotifier {
     _chatService.sendTypingIndicator(isTyping);
   }
 
-  Future<void> reportMessage(int messageId, String reason, {String? details}) async {
+  Future<void> reportMessage(
+    int messageId,
+    String reason, {
+    String? details,
+  }) async {
     await _chatService.reportMessage(messageId, reason, details);
   }
 
@@ -168,7 +179,7 @@ class ChatProvider extends ChangeNotifier {
 
   void _handleWebSocketMessage(dynamic data) {
     final type = data['type'];
-    
+
     switch (type) {
       case 'history':
         // Optional: The server might send initial history over WS too
@@ -178,7 +189,7 @@ class ChatProvider extends ChangeNotifier {
           _notify();
         }
         break;
-        
+
       case 'message':
         final newMessage = ChatMessage.fromJson(data['data']);
         // Check if message already exists (sometimes history and real-time overlap)
@@ -192,7 +203,7 @@ class ChatProvider extends ChangeNotifier {
         final int userId = data['user_id'];
         final String username = data['username'];
         final bool isTyping = data['is_typing'];
-        
+
         if (isTyping) {
           _typingUsers[userId] = username;
         } else {

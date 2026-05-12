@@ -10,10 +10,14 @@ class ChatService {
   StreamSubscription? _subscription;
 
   ChatService({ApiService? apiService})
-      : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService();
 
   // REST API: Get message history
-  Future<ChatHistoryResponse> getChatHistory(int eventoId, {int? before, int limit = 50}) async {
+  Future<ChatHistoryResponse> getChatHistory(
+    int eventoId, {
+    int? before,
+    int limit = 50,
+  }) async {
     String endpoint = '/chat/$eventoId/messages/?limit=$limit';
     if (before != null) {
       endpoint += '&before=$before';
@@ -22,7 +26,9 @@ class ChatService {
     final response = await _apiService.get(endpoint, requiresAuth: true);
 
     if (response.statusCode == 200) {
-      return ChatHistoryResponse.fromJson(jsonDecode(utf8.decode(response.bodyBytes)));
+      return ChatHistoryResponse.fromJson(
+        jsonDecode(utf8.decode(response.bodyBytes)),
+      );
     } else {
       throw Exception('Error loading chat history: ${response.statusCode}');
     }
@@ -30,7 +36,10 @@ class ChatService {
 
   // REST API: Get unread count
   Future<int> getUnreadCount(int eventoId) async {
-    final response = await _apiService.get('/chat/$eventoId/unread-count/', requiresAuth: true);
+    final response = await _apiService.get(
+      '/chat/$eventoId/unread-count/',
+      requiresAuth: true,
+    );
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
@@ -41,13 +50,14 @@ class ChatService {
   }
 
   // REST API: Report message
-  Future<void> reportMessage(int messageId, String reason, String? details) async {
+  Future<void> reportMessage(
+    int messageId,
+    String reason,
+    String? details,
+  ) async {
     final response = await _apiService.post(
       '/chat/messages/$messageId/report/',
-      {
-        'reason': reason,
-        'details': details ?? '',
-      },
+      {'reason': reason, 'details': details ?? ''},
       requiresAuth: true,
     );
 
@@ -58,7 +68,10 @@ class ChatService {
 
   // REST API: Delete message (moderators)
   Future<void> deleteMessage(int messageId) async {
-    final response = await _apiService.delete('/chat/messages/$messageId/', requiresAuth: true);
+    final response = await _apiService.delete(
+      '/chat/messages/$messageId/',
+      requiresAuth: true,
+    );
 
     if (response.statusCode != 200) {
       throw Exception('Error deleting message: ${response.statusCode}');
@@ -78,10 +91,12 @@ class ChatService {
     // Derive WS URL from API base URL
     // http://192.168.1.101:8001/api -> ws://192.168.1.101:8001/ws/chat/
     String baseUrl = ApiService.baseUrl;
-    String wsBaseUrl = baseUrl.replaceFirst('http', 'ws').replaceFirst('/api', '/ws/chat');
-    
+    String wsBaseUrl = baseUrl
+        .replaceFirst('http', 'ws')
+        .replaceFirst('/api', '/ws/chat');
+
     final wsUrl = '$wsBaseUrl/$eventoId/?token=$token';
-    
+
     try {
       _channel = WebSocketChannel.connect(Uri.parse(wsUrl));
       _subscription = _channel!.stream.listen(
@@ -100,27 +115,19 @@ class ChatService {
   // WebSocket: Send message
   void sendMessage(String content) {
     if (_channel == null) return;
-    _channel!.sink.add(jsonEncode({
-      'type': 'message',
-      'content': content,
-    }));
+    _channel!.sink.add(jsonEncode({'type': 'message', 'content': content}));
   }
 
   // WebSocket: Send typing indicator
   void sendTypingIndicator(bool isTyping) {
     if (_channel == null) return;
-    _channel!.sink.add(jsonEncode({
-      'type': 'typing',
-      'is_typing': isTyping,
-    }));
+    _channel!.sink.add(jsonEncode({'type': 'typing', 'is_typing': isTyping}));
   }
 
   // WebSocket: Send read update
   void sendReadUpdate() {
     if (_channel == null) return;
-    _channel!.sink.add(jsonEncode({
-      'type': 'read',
-    }));
+    _channel!.sink.add(jsonEncode({'type': 'read'}));
   }
 
   // WebSocket: Close connection

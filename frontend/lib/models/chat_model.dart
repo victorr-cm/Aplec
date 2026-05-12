@@ -4,12 +4,7 @@ class ChatUser {
   final String? avatar;
   final UserBadge? badge;
 
-  ChatUser({
-    required this.id,
-    required this.username,
-    this.avatar,
-    this.badge,
-  });
+  ChatUser({required this.id, required this.username, this.avatar, this.badge});
 
   factory ChatUser.fromJson(Map<String, dynamic> json) {
     return ChatUser(
@@ -25,16 +20,10 @@ class UserBadge {
   final String name;
   final String iconUrl;
 
-  UserBadge({
-    required this.name,
-    required this.iconUrl,
-  });
+  UserBadge({required this.name, required this.iconUrl});
 
   factory UserBadge.fromJson(Map<String, dynamic> json) {
-    return UserBadge(
-      name: json['name'] ?? '',
-      iconUrl: json['icon_url'] ?? '',
-    );
+    return UserBadge(name: json['name'] ?? '', iconUrl: json['icon_url'] ?? '');
   }
 }
 
@@ -70,8 +59,8 @@ class ChatMessage {
       id: json['id'],
       user: user,
       content: json['content'] ?? '',
-      createdAt: json['created_at'] != null 
-          ? DateTime.parse(json['created_at']) 
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at'])
           : DateTime.now(),
       isDeleted: json['is_deleted'] ?? false,
     );
@@ -98,10 +87,7 @@ class ChatHistoryResponse {
   final List<ChatMessage> messages;
   final bool hasMore;
 
-  ChatHistoryResponse({
-    required this.messages,
-    required this.hasMore,
-  });
+  ChatHistoryResponse({required this.messages, required this.hasMore});
 
   factory ChatHistoryResponse.fromJson(Map<String, dynamic> json) {
     return ChatHistoryResponse(

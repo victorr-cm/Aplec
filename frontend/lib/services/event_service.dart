@@ -69,11 +69,9 @@ class EventService {
   /// POST /eventos/asistencias/
   Future<Map<String, dynamic>> registerAttendance(int eventId) async {
     try {
-      final response = await _apiService.post(
-        '/eventos/asistencias/',
-        {'evento': eventId},
-        requiresAuth: true,
-      );
+      final response = await _apiService.post('/eventos/asistencias/', {
+        'evento': eventId,
+      }, requiresAuth: true);
 
       if (response.statusCode == 201) {
         return {'success': true};

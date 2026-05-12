@@ -392,8 +392,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Row(
           children: [
-            Icon(Icons.calendar_month_rounded,
-                color: AppColors.primary, size: 28),
+            Icon(
+              Icons.calendar_month_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
             const SizedBox(width: 10),
             const Expanded(
               child: Text(
@@ -421,7 +424,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8)),
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
           ),
         ],

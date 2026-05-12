@@ -34,7 +34,10 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ChatProvider>(context, listen: false).enterChat(widget.eventoId);
+      Provider.of<ChatProvider>(
+        context,
+        listen: false,
+      ).enterChat(widget.eventoId);
     });
     _scrollController.addListener(_scrollListener);
   }
@@ -68,21 +71,30 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _onTextChanged(String text) {
     _typingTimer?.cancel();
-    
+
     if (text.isNotEmpty) {
       if (!_isTyping) {
         _isTyping = true;
-        Provider.of<ChatProvider>(context, listen: false).sendTypingIndicator(true);
+        Provider.of<ChatProvider>(
+          context,
+          listen: false,
+        ).sendTypingIndicator(true);
       }
-      
+
       _typingTimer = Timer(const Duration(seconds: 3), () {
         _isTyping = false;
-        Provider.of<ChatProvider>(context, listen: false).sendTypingIndicator(false);
+        Provider.of<ChatProvider>(
+          context,
+          listen: false,
+        ).sendTypingIndicator(false);
       });
     } else {
       if (_isTyping) {
         _isTyping = false;
-        Provider.of<ChatProvider>(context, listen: false).sendTypingIndicator(false);
+        Provider.of<ChatProvider>(
+          context,
+          listen: false,
+        ).sendTypingIndicator(false);
       }
     }
   }
@@ -94,7 +106,7 @@ class _ChatScreenState extends State<ChatScreen> {
     Provider.of<ChatProvider>(context, listen: false).sendMessage(content);
     _textController.clear();
     _onTextChanged('');
-    
+
     // Auto scroll to bottom
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollController.hasClients) {
@@ -135,7 +147,10 @@ class _ChatScreenState extends State<ChatScreen> {
             if (chatProvider.typingUsers.isNotEmpty)
               Text(
                 '${chatProvider.typingUsers.values.join(", ")} ${chatProvider.typingUsers.length > 1 ? "están escribiendo..." : "está escribiendo..."}',
-                style: const TextStyle(fontSize: 10, fontWeight: FontWeight.normal),
+                style: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.normal,
+                ),
               ),
           ],
         ),
@@ -154,51 +169,57 @@ class _ChatScreenState extends State<ChatScreen> {
             child: chatProvider.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : chatProvider.error != null && chatProvider.messages.isEmpty
-                    ? _buildErrorView(chatProvider.error!)
-                    : chatProvider.messages.isEmpty
-                        ? _buildEmptyView()
-                        : Stack(
-                            children: [
-                              ListView.builder(
-                                controller: _scrollController,
-                                padding: const EdgeInsets.all(16),
-                                itemCount: chatProvider.messages.length + (chatProvider.isLoadingMore ? 1 : 0),
-                                itemBuilder: (context, index) {
-                                  if (chatProvider.isLoadingMore && index == 0) {
-                                    return const Center(
-                                      child: Padding(
-                                        padding: EdgeInsets.all(8.0),
-                                        child: CircularProgressIndicator(strokeWidth: 2),
-                                      ),
-                                    );
-                                  }
-                                  
-                                  final msgIndex = chatProvider.isLoadingMore ? index - 1 : index;
-                                  final message = chatProvider.messages[msgIndex];
-                                  final isMe = message.user.id == currentUserId;
-                                  
-                                  return MessageBubble(
-                                    message: message,
-                                    isMe: isMe,
-                                    onLongPress: () => _showMessageOptions(message),
-                                  );
-                                },
-                              ),
-                              if (_showNewMessagesButton)
-                                Positioned(
-                                  bottom: 16,
-                                  right: 16,
-                                  child: FloatingActionButton.small(
-                                    onPressed: _scrollToBottom,
-                                    child: Badge(
-                                      label: Text('$_newMessagesCount'),
-                                      isLabelVisible: _newMessagesCount > 0,
-                                      child: const Icon(Icons.arrow_downward),
-                                    ),
-                                  ),
+                ? _buildErrorView(chatProvider.error!)
+                : chatProvider.messages.isEmpty
+                ? _buildEmptyView()
+                : Stack(
+                    children: [
+                      ListView.builder(
+                        controller: _scrollController,
+                        padding: const EdgeInsets.all(16),
+                        itemCount:
+                            chatProvider.messages.length +
+                            (chatProvider.isLoadingMore ? 1 : 0),
+                        itemBuilder: (context, index) {
+                          if (chatProvider.isLoadingMore && index == 0) {
+                            return const Center(
+                              child: Padding(
+                                padding: EdgeInsets.all(8.0),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
                                 ),
-                            ],
+                              ),
+                            );
+                          }
+
+                          final msgIndex = chatProvider.isLoadingMore
+                              ? index - 1
+                              : index;
+                          final message = chatProvider.messages[msgIndex];
+                          final isMe = message.user.id == currentUserId;
+
+                          return MessageBubble(
+                            message: message,
+                            isMe: isMe,
+                            onLongPress: () => _showMessageOptions(message),
+                          );
+                        },
+                      ),
+                      if (_showNewMessagesButton)
+                        Positioned(
+                          bottom: 16,
+                          right: 16,
+                          child: FloatingActionButton.small(
+                            onPressed: _scrollToBottom,
+                            child: Badge(
+                              label: Text('$_newMessagesCount'),
+                              isLabelVisible: _newMessagesCount > 0,
+                              child: const Icon(Icons.arrow_downward),
+                            ),
                           ),
+                        ),
+                    ],
+                  ),
           ),
           _buildInputArea(),
         ],
@@ -215,7 +236,11 @@ class _ChatScreenState extends State<ChatScreen> {
           const SizedBox(height: 16),
           Text(
             'No hay mensajes aún',
-            style: TextStyle(fontSize: 18, color: Colors.grey[600], fontWeight: FontWeight.bold),
+            style: TextStyle(
+              fontSize: 18,
+              color: Colors.grey[600],
+              fontWeight: FontWeight.bold,
+            ),
           ),
           const SizedBox(height: 8),
           Text(
@@ -256,7 +281,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton(
-                  onPressed: () => Provider.of<ChatProvider>(context, listen: false).enterChat(widget.eventoId),
+                  onPressed: () => Provider.of<ChatProvider>(
+                    context,
+                    listen: false,
+                  ).enterChat(widget.eventoId),
                   child: const Text('Reintentar'),
                 ),
               ],
@@ -284,7 +312,10 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.add_circle_outline, color: AppColors.primary),
+              icon: const Icon(
+                Icons.add_circle_outline,
+                color: AppColors.primary,
+              ),
               onPressed: () {
                 // Placeholder for attachments
               },
@@ -303,7 +334,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   ),
                   filled: true,
                   fillColor: Colors.grey[100],
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
                 ),
               ),
             ),
@@ -348,7 +382,10 @@ class _ChatScreenState extends State<ChatScreen> {
               // For now, let's assume we can try to delete and the backend will reject if no permission
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text('Eliminar mensaje', style: TextStyle(color: Colors.red)),
+                title: const Text(
+                  'Eliminar mensaje',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () {
                   Navigator.pop(context);
                   _confirmDelete(message.id);
@@ -379,7 +416,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   DropdownMenuItem(value: 'spam', child: Text('Spam')),
                   DropdownMenuItem(value: 'offensive', child: Text('Ofensivo')),
                   DropdownMenuItem(value: 'harassment', child: Text('Acoso')),
-                  DropdownMenuItem(value: 'inappropriate', child: Text('Inapropiado')),
+                  DropdownMenuItem(
+                    value: 'inappropriate',
+                    child: Text('Inapropiado'),
+                  ),
                   DropdownMenuItem(value: 'other', child: Text('Otro')),
                 ],
                 onChanged: (value) => selectedReason = value,
@@ -400,8 +440,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 if (selectedReason != null) {
                   Navigator.pop(context);
                   try {
-                    await Provider.of<ChatProvider>(context, listen: false)
-                        .reportMessage(messageId, selectedReason!);
+                    await Provider.of<ChatProvider>(
+                      context,
+                      listen: false,
+                    ).reportMessage(messageId, selectedReason!);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
                         const SnackBar(content: Text('Mensaje reportado')),
@@ -409,9 +451,9 @@ class _ChatScreenState extends State<ChatScreen> {
                     }
                   } catch (e) {
                     if (mounted) {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(content: Text('Error: $e')),
-                      );
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text('Error: $e')));
                     }
                   }
                 }
@@ -430,7 +472,9 @@ class _ChatScreenState extends State<ChatScreen> {
       builder: (context) {
         return AlertDialog(
           title: const Text('Eliminar mensaje'),
-          content: const Text('¿Estás seguro de que quieres eliminar este mensaje?'),
+          content: const Text(
+            '¿Estás seguro de que quieres eliminar este mensaje?',
+          ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
@@ -440,16 +484,22 @@ class _ChatScreenState extends State<ChatScreen> {
               onPressed: () async {
                 Navigator.pop(context);
                 try {
-                  await Provider.of<ChatProvider>(context, listen: false).deleteMessage(messageId);
+                  await Provider.of<ChatProvider>(
+                    context,
+                    listen: false,
+                  ).deleteMessage(messageId);
                 } catch (e) {
                   if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')),
-                    );
+                    ScaffoldMessenger.of(
+                      context,
+                    ).showSnackBar(SnackBar(content: Text('Error: $e')));
                   }
                 }
               },
-              child: const Text('Eliminar', style: TextStyle(color: Colors.red)),
+              child: const Text(
+                'Eliminar',
+                style: TextStyle(color: Colors.red),
+              ),
             ),
           ],
         );
@@ -477,14 +527,18 @@ class MessageBubble extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
-          mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+          mainAxisAlignment: isMe
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (!isMe) _buildAvatar(),
             const SizedBox(width: 8),
             Flexible(
               child: Column(
-                crossAxisAlignment: isMe ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+                crossAxisAlignment: isMe
+                    ? CrossAxisAlignment.end
+                    : CrossAxisAlignment.start,
                 children: [
                   if (!isMe)
                     Padding(
@@ -494,7 +548,11 @@ class MessageBubble extends StatelessWidget {
                         children: [
                           Text(
                             message.user.username,
-                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black54),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black54,
+                            ),
                           ),
                           if (message.user.badge != null) ...[
                             const SizedBox(width: 4),
@@ -508,11 +566,14 @@ class MessageBubble extends StatelessWidget {
                       ),
                     ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
-                      color: message.isDeleted 
-                        ? Colors.grey[200]
-                        : (isMe ? AppColors.primary : Colors.grey[200]),
+                      color: message.isDeleted
+                          ? Colors.grey[200]
+                          : (isMe ? AppColors.primary : Colors.grey[200]),
                       borderRadius: BorderRadius.only(
                         topLeft: const Radius.circular(16),
                         topRight: const Radius.circular(16),
@@ -521,12 +582,16 @@ class MessageBubble extends StatelessWidget {
                       ),
                     ),
                     child: Text(
-                      message.isDeleted ? '[Mensaje eliminado]' : message.content,
+                      message.isDeleted
+                          ? '[Mensaje eliminado]'
+                          : message.content,
                       style: TextStyle(
-                        color: message.isDeleted 
-                          ? Colors.grey[500]
-                          : (isMe ? Colors.white : Colors.black87),
-                        fontStyle: message.isDeleted ? FontStyle.italic : FontStyle.normal,
+                        color: message.isDeleted
+                            ? Colors.grey[500]
+                            : (isMe ? Colors.white : Colors.black87),
+                        fontStyle: message.isDeleted
+                            ? FontStyle.italic
+                            : FontStyle.normal,
                       ),
                     ),
                   ),
@@ -552,7 +617,8 @@ class MessageBubble extends StatelessWidget {
     return CircleAvatar(
       radius: 16,
       backgroundColor: Colors.grey[300],
-      backgroundImage: message.user.avatar != null && message.user.avatar!.isNotEmpty
+      backgroundImage:
+          message.user.avatar != null && message.user.avatar!.isNotEmpty
           ? CachedNetworkImageProvider(message.user.avatar!)
           : null,
       child: message.user.avatar == null || message.user.avatar!.isEmpty

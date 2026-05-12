@@ -65,7 +65,10 @@ class _AplecAppState extends State<AplecApp> {
       if (data['type'] == 'chat_message') {
         final eventoId = int.tryParse(data['evento_id']?.toString() ?? '');
         if (eventoId != null) {
-          final chatProvider = Provider.of<ChatProvider>(context, listen: false);
+          final chatProvider = Provider.of<ChatProvider>(
+            context,
+            listen: false,
+          );
           // If we are not in this chat, increment unread count
           if (chatProvider.currentEventoId != eventoId) {
             chatProvider.incrementUnreadCount(eventoId);
@@ -78,7 +81,7 @@ class _AplecAppState extends State<AplecApp> {
       final data = message.data;
       if (data['type'] == 'chat_message') {
         final eventoId = int.tryParse(data['evento_id']?.toString() ?? '');
-        // In a real app, you would navigate here. 
+        // In a real app, you would navigate here.
         // For now, it will at least update the badge when they open the app.
       }
     });

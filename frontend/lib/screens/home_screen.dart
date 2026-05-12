@@ -31,7 +31,9 @@ class _HomeScreenState extends State<HomeScreen> {
       context.read<EventProvider>().loadEvents().then((_) {
         // Load unread counts for visible events
         final chatProvider = context.read<ChatProvider>();
-        final events = context.read<EventProvider>().eventsToday + context.read<EventProvider>().eventsWeekly;
+        final events =
+            context.read<EventProvider>().eventsToday +
+            context.read<EventProvider>().eventsWeekly;
         for (final event in events) {
           chatProvider.loadUnreadCount(int.parse(event.id));
         }
@@ -431,7 +433,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                         Consumer<ChatProvider>(
                           builder: (context, chat, _) {
-                            final count = chat.unreadCounts[int.parse(event.id)] ?? 0;
+                            final count =
+                                chat.unreadCounts[int.parse(event.id)] ?? 0;
                             if (count == 0) return const SizedBox.shrink();
                             return Container(
                               padding: const EdgeInsets.all(6),
@@ -441,7 +444,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                               child: Text(
                                 count > 99 ? '99+' : '$count',
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             );
                           },
@@ -513,21 +520,32 @@ class _HomeScreenState extends State<HomeScreen> {
                       children: [
                         Text(
                           event.date,
-                          style: TextStyle(color: Colors.grey[600], fontSize: 12),
+                          style: TextStyle(
+                            color: Colors.grey[600],
+                            fontSize: 12,
+                          ),
                         ),
                         Consumer<ChatProvider>(
                           builder: (context, chat, _) {
-                            final count = chat.unreadCounts[int.parse(event.id)] ?? 0;
+                            final count =
+                                chat.unreadCounts[int.parse(event.id)] ?? 0;
                             if (count == 0) return const SizedBox.shrink();
                             return Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: Colors.red,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 count > 99 ? '99+' : '$count',
-                                style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
                               ),
                             );
                           },
