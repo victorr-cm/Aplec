@@ -1,10 +1,12 @@
 # Create your tests here.
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -184,3 +186,80 @@ class FCMServiceTest(TestCase):
         with patch("notifications.services.messaging.send_multicast") as mock_send:
             send_push_notification(self.user, "Título", "Cuerpo")
             mock_send.assert_not_called()
+
+
+class InactivityNotificationTaskTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="inactive@test.com", password="pass123")
+        # Por defecto, creamos un dispositivo activo para que el usuario sea elegible
+        FCMDevice.objects.create(user=self.user, registration_id="token-inactive", active=True)
+
+        # Retroceder la fecha de creación para que sea elegible por inactividad si no hay nada más
+        # (created_at es auto_now_add, usamos update para forzar el valor en DB)
+        User.objects.filter(id=self.user.id).update(created_at=timezone.now() - timedelta(days=20))
+        self.user.refresh_from_db()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_notify_inactive_user(self, mock_send):
+        """Usuario sin actividad en 20 días debe ser notificado."""
+        from notifications.tasks import check_user_inactivity
+
+        check_user_inactivity()
+        mock_send.assert_called_once()
+        self.assertEqual(mock_send.call_args[0][0], self.user)
+        self.assertEqual(mock_send.call_args[1]["n_type"], "inactividad")
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_recent_activity_login(self, mock_send):
+        """Usuario con login reciente no debe ser notificado."""
+        from notifications.tasks import check_user_inactivity
+
+        self.user.last_login = timezone.now() - timedelta(days=5)
+        self.user.save()
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_recent_activity_swipe(self, mock_send):
+        """Usuario con swipe reciente no debe ser notificado."""
+        from events.models import Evento
+        from feed.models import SwipeEvent
+        from notifications.tasks import check_user_inactivity
+
+        evento = Evento.objects.create(titulo="Evento")
+        SwipeEvent.objects.create(user=self.user, event=evento, direction="like")
+        # Ajustar fecha manualmente ya que created_at es auto_now_add
+        SwipeEvent.objects.filter(user=self.user).update(
+            created_at=timezone.now() - timedelta(days=5)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_if_sent_recently(self, mock_send):
+        """No notificar si ya se envió una de inactividad hace menos de 14 días."""
+        from notifications.tasks import check_user_inactivity
+
+        Notification.objects.create(user=self.user, type="inactividad", message="Test")
+        # Forzar created_at
+        Notification.objects.filter(user=self.user, type="inactividad").update(
+            created_at=timezone.now() - timedelta(days=3)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_notify_again_after_two_weeks(self, mock_send):
+        """Notificar de nuevo si la última de inactividad fue hace más de 14 días."""
+        from notifications.tasks import check_user_inactivity
+
+        Notification.objects.create(user=self.user, type="inactividad", message="Test")
+        Notification.objects.filter(user=self.user, type="inactividad").update(
+            created_at=timezone.now() - timedelta(days=15)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_called_once()
