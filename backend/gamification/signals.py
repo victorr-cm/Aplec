@@ -57,7 +57,7 @@ def evaluate_evento_madrugada(user, badge):
     Evalúa si el usuario ha asistido a un evento que ocurre de madrugada.
     """
     # Buscamos en la última asistencia si el evento es de madrugada
-    ultima_asistencia = Asistencia.objects.filter(user=user).latest("confirmed_at")
+    ultima_asistencia = Asistencia.objects.filter(user=user).latest("created_at")
     horario = ultima_asistencia.evento.horario or ""
 
     # Lógica simple de búsqueda de texto ya que horario es TextField
@@ -81,8 +81,9 @@ def evaluate_n_comarcas(user, badge):
 
 
 @receiver(post_save, sender=Asistencia)
-def evaluate_special_badges(sender, instance, created, **kwargs):
-    if not created:
+def evaluate_special_badges(sender, instance, **kwargs):
+    # Solo evaluamos si la asistencia ha sido completada (validada por QR o GPS)
+    if instance.status != "completada":
         return
 
     user = instance.user

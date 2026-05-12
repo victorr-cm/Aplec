@@ -56,7 +56,7 @@ class SpecialBadgeSignalsTest(TestCase):
         for i in range(3):
             fecha = proximo_sabado + timedelta(weeks=i)
             evento = Evento.objects.create(titulo=f"Evento Finde {i}", fecha_inicio=fecha)
-            Asistencia.objects.create(user=self.user, evento=evento)
+            Asistencia.objects.create(user=self.user, evento=evento, status="completada")
 
         # Verificar que la insignia se otorgó
         self.assertTrue(UserBadge.objects.filter(user=self.user, badge=self.badge_racha).exists())
@@ -65,7 +65,7 @@ class SpecialBadgeSignalsTest(TestCase):
         evento = Evento.objects.create(
             titulo="Evento Nocturno", horario="A partir de las 23:30h", fecha_inicio=date.today()
         )
-        Asistencia.objects.create(user=self.user, evento=evento)
+        Asistencia.objects.create(user=self.user, evento=evento, status="completada")
 
         self.assertTrue(
             UserBadge.objects.filter(user=self.user, badge=self.badge_madrugada).exists()
@@ -78,7 +78,7 @@ class SpecialBadgeSignalsTest(TestCase):
             evento = Evento.objects.create(
                 titulo=f"Evento en {c}", ubicacion=ubi, fecha_inicio=date.today()
             )
-            Asistencia.objects.create(user=self.user, evento=evento)
+            Asistencia.objects.create(user=self.user, evento=evento, status="completada")
 
         self.assertTrue(
             UserBadge.objects.filter(user=self.user, badge=self.badge_comarcas).exists()

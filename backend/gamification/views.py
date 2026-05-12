@@ -2,7 +2,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from events.models import SolicitudAcceso
+from events.models import Asistencia
 
 from .models import Badge, UserBadge
 
@@ -18,11 +18,10 @@ class UserBadgeProgressView(APIView):
     def get(self, request):
         user = request.user
 
-        # Obtenemos las asistencias del usuario (SolicitudAcceso aceptada)
-        # Esto sirve como base para el conteo de eventos por categoría.
-        attendances = SolicitudAcceso.objects.filter(
-            solicitante=user, estado="aceptada"
-        ).select_related("evento_usuario__evento")
+        # Obtenemos las asistencias completadas del usuario
+        attendances = Asistencia.objects.filter(user=user, status="completada").select_related(
+            "evento"
+        )
 
         import unicodedata
 
@@ -34,7 +33,7 @@ class UserBadgeProgressView(APIView):
         # Contamos cuántos eventos ha asistido por cada categoría
         category_counts = {}
         for attendance in attendances:
-            for cat in attendance.evento_usuario.evento.categorias.all():
+            for cat in attendance.evento.categorias.all():
                 cat_name = normalize_cat(cat.nombre)
                 category_counts[cat_name] = category_counts.get(cat_name, 0) + 1
 
@@ -134,11 +133,10 @@ class UserComarcasProgressView(APIView):
     def get(self, request):
         user = request.user
 
-        # 1. Obtener todas las asistencias aceptadas del usuario (historial de eventos completados)
-        # Traemos la comarca de la ubicación para evitar múltiples queries
+        # 1. Obtener todas las asistencias completadas del usuario
         attendances = (
-            SolicitudAcceso.objects.filter(solicitante=user, estado="aceptada")
-            .select_related("evento_usuario__evento__ubicacion")
+            Asistencia.objects.filter(user=user, status="completada")
+            .select_related("evento__ubicacion")
             .order_by("created_at")
         )
 
@@ -146,7 +144,7 @@ class UserComarcasProgressView(APIView):
         # Usamos un diccionario para guardar {nombre_comarca: primera_fecha}
         visited_comarcas = {}
         for att in attendances:
-            comarca = att.evento_usuario.evento.ubicacion.comarca
+            comarca = att.evento.ubicacion.comarca
             if comarca:
                 # Normalización básica para matching (quitar espacios laterales)
                 c_name = comarca.strip()
