@@ -5,6 +5,8 @@ import '../utils/constants.dart';
 import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
+import '../providers/chat_provider.dart';
+import 'chat_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatefulWidget {
@@ -228,6 +230,38 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         label: Text(
                           'Añadir a Google Calendar',
                           style: const TextStyle(color: AppColors.primary),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          side: const BorderSide(color: AppColors.primary),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 15),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatScreen(
+                                eventoId: int.parse(widget.event.id),
+                                eventoTitulo: widget.event.title,
+                              ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.chat_bubble_outline,
+                          color: AppColors.primary,
+                        ),
+                        label: const Text(
+                          'Chat del evento',
+                          style: TextStyle(color: AppColors.primary),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 15),
