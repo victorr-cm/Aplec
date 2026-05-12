@@ -180,14 +180,35 @@ class Asistencia(models.Model):
         on_delete=models.CASCADE,
         related_name="asistentes",
     )
-    confirmed_at = models.DateTimeField(auto_now_add=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ("registrada", "Registrada"),
+            ("completada", "Completada"),
+            ("fallida", "Fallida"),
+        ],
+        default="registrada",
+    )
+    validation_method = models.CharField(
+        max_length=15,
+        choices=[("qr", "QR"), ("geolocation", "Geolocalización")],
+        null=True,
+        blank=True,
+    )
+    validated_at = models.DateTimeField(null=True, blank=True)
+
+    qr_token = models.UUIDField(null=True, blank=True, unique=True)
+    qr_token_expires_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("user", "evento")
         verbose_name_plural = "Asistencias"
 
     def __str__(self):
-        return f"{self.user.email} asistirá a {self.evento.titulo}"
+        return f"{self.user.email} -> {self.evento.titulo} ({self.status})"
 
 
 class EventoGuardado(models.Model):

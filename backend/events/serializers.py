@@ -3,6 +3,7 @@ from django.utils import timezone
 from rest_framework import serializers
 
 from .models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoDataset,
@@ -364,4 +365,29 @@ class MisEventosSerializer(serializers.ModelSerializer):
             "estado_moderacion",
             "max_participantes",
             "created_at",
+        ]
+
+
+class AsistenciaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Asistencia
+        fields = [
+            "id",
+            "evento",
+            "user",
+            "status",
+            "validation_method",
+            "validated_at",
+            "created_at",
+            "qr_token",
+            "qr_token_expires_at",
+        ]
+        read_only_fields = [
+            "id",
+            "user",
+            "validation_method",
+            "validated_at",
+            "created_at",
+            "qr_token",
+            "qr_token_expires_at",
         ]
