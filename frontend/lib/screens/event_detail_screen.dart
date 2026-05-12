@@ -27,6 +27,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   late EventService _eventService;
   bool _isLoading = false;
   bool _isCalendarLoading = false;
+  bool _isAttendLoading = false;
   EventModel? _detailedEvent;
 
   @override
@@ -210,30 +211,34 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     const SizedBox(height: 15),
                     SizedBox(
                       width: double.infinity,
-                      child: OutlinedButton.icon(
-                        onPressed: _isCalendarLoading ? null : _addToCalendar,
-                        icon: _isCalendarLoading
+                      child: ElevatedButton.icon(
+                        onPressed: _isAttendLoading ? null : _handleAttendance,
+                        icon: _isAttendLoading
                             ? const SizedBox(
                                 height: 20,
                                 width: 20,
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
                                   valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.primary,
+                                    Colors.white,
                                   ),
                                 ),
                               )
                             : const Icon(
-                                Icons.calendar_month_rounded,
-                                color: AppColors.primary,
+                                Icons.check_circle_outline_rounded,
+                                color: Colors.white,
                               ),
-                        label: Text(
-                          'Añadir a Google Calendar',
-                          style: const TextStyle(color: AppColors.primary),
+                        label: const Text(
+                          'Asistiré',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                          ),
                         ),
-                        style: OutlinedButton.styleFrom(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(vertical: 15),
-                          side: const BorderSide(color: AppColors.primary),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10),
                           ),
@@ -329,6 +334,102 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
       }
+    }
+  }
+
+  /// Registra la asistencia al evento y ofrece añadirlo a Google Calendar.
+  Future<void> _handleAttendance() async {
+    setState(() => _isAttendLoading = true);
+    try {
+      final eventId = int.parse(widget.event.id);
+      final result = await _eventService.registerAttendance(eventId);
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        final alreadyRegistered = result['already_registered'] == true;
+        if (!alreadyRegistered) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('¡Asistencia registrada correctamente!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+        // Mostrar popup para Google Calendar
+        await _showCalendarDialog();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Error: ${result['message'] ?? 'No se pudo registrar la asistencia'}',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAttendLoading = false);
+      }
+    }
+  }
+
+  /// Muestra el diálogo preguntando si guardar en Google Calendar.
+  Future<void> _showCalendarDialog() async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(Icons.calendar_month_rounded,
+                color: AppColors.primary, size: 28),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                '¿Guardar en Google Calendar?',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              ),
+            ),
+          ],
+        ),
+        content: const Text(
+          '¿Quieres que te añadamos este evento en tu Google Calendar para que no te lo pierdas?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('No, gracias'),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: const Text(
+              'Sí, añadir',
+              style: TextStyle(color: Colors.white),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8)),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      await _addToCalendar();
     }
   }
 

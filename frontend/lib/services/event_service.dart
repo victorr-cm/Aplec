@@ -65,6 +65,41 @@ class EventService {
     return 'No se pudo enviar la solicitud.';
   }
 
+  /// Register attendance for a public event.
+  /// POST /eventos/asistencias/
+  Future<Map<String, dynamic>> registerAttendance(int eventId) async {
+    try {
+      final response = await _apiService.post(
+        '/eventos/asistencias/',
+        {'evento': eventId},
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 201) {
+        return {'success': true};
+      }
+
+      // 409 = ya registrado
+      if (response.statusCode == 409) {
+        return {'success': true, 'already_registered': true};
+      }
+
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin conexión a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La solicitud tardó demasiado. Intenta nuevamente.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error desconocido: ${e.toString()}',
+      };
+    }
+  }
+
   /// Add event to Google Calendar.
   /// POST /eventos/{id}/calendario/
   Future<Map<String, dynamic>> addToGoogleCalendar(int eventId) async {
