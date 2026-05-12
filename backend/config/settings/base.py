@@ -258,6 +258,10 @@ CELERY_BEAT_SCHEDULE = {
         "task": "notifications.tasks.check_upcoming_events_reminders",
         "schedule": 3600.0,  # Cada hora
     },
+    "check-user-inactivity-daily": {
+        "task": "notifications.tasks.check_user_inactivity",
+        "schedule": 86400.0,  # Cada 24 horas (una vez al día)
+    },
 }
 
 
