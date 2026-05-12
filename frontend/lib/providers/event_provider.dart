@@ -242,8 +242,19 @@ class EventProvider extends ChangeNotifier {
     double? latMax,
     double? lonMin,
     double? lonMax,
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
   }) async {
-    final cacheKey = _buildMapCacheKey(latMin, latMax, lonMin, lonMax);
+    final cacheKey = _buildMapCacheKey(
+      latMin, latMax, lonMin, lonMax,
+      categorias, ciudad, comarca, fechaDesde, fechaHasta, precioMax, esGratuito, search,
+    );
 
     // Consultar caché local del mapa
     if (_mapCache.containsKey(cacheKey)) {
@@ -264,12 +275,43 @@ class EventProvider extends ChangeNotifier {
 
     try {
       String queryParams = '';
-      if (latMin != null &&
-          latMax != null &&
-          lonMin != null &&
-          lonMax != null) {
-        queryParams =
-            '?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax';
+      final uriBuilder = StringBuffer();
+      
+      if (latMin != null && latMax != null && lonMin != null && lonMax != null) {
+        uriBuilder.write('lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax&');
+      }
+      if (categorias != null && categorias.isNotEmpty) {
+        for (final catId in categorias) {
+          uriBuilder.write('categoria=$catId&');
+        }
+      }
+      if (ciudad != null && ciudad.isNotEmpty) {
+        uriBuilder.write('ciudad=${Uri.encodeComponent(ciudad)}&');
+      }
+      if (comarca != null && comarca.isNotEmpty) {
+        uriBuilder.write('comarca=${Uri.encodeComponent(comarca)}&');
+      }
+      if (fechaDesde != null) {
+        final dateStr = '${fechaDesde.year}-${fechaDesde.month.toString().padLeft(2, '0')}-${fechaDesde.day.toString().padLeft(2, '0')}';
+        uriBuilder.write('fecha_desde=$dateStr&');
+      }
+      if (fechaHasta != null) {
+        final dateStr = '${fechaHasta.year}-${fechaHasta.month.toString().padLeft(2, '0')}-${fechaHasta.day.toString().padLeft(2, '0')}';
+        uriBuilder.write('fecha_hasta=$dateStr&');
+      }
+      if (precioMax != null) {
+        uriBuilder.write('precio_max=$precioMax&');
+      }
+      if (esGratuito != null) {
+        uriBuilder.write('es_gratuito=$esGratuito&');
+      }
+      if (search != null && search.isNotEmpty) {
+        uriBuilder.write('search=${Uri.encodeComponent(search)}&');
+      }
+
+      final qs = uriBuilder.toString();
+      if (qs.isNotEmpty) {
+        queryParams = '?' + (qs.endsWith('&') ? qs.substring(0, qs.length - 1) : qs);
       }
 
       if (kDebugMode) debugPrint('API REQUEST: GET /eventos/mapa/$queryParams');
@@ -370,15 +412,36 @@ class EventProvider extends ChangeNotifier {
     double? latMax,
     double? lonMin,
     double? lonMax,
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
   ) {
+    String base = '';
     if (latMin == null || latMax == null || lonMin == null || lonMax == null) {
-      return 'map_no_bbox';
+      base = 'map_no_bbox';
+    } else {
+      // Redondear a 4 decimales (precisión ~11m) para mayor granularidad al hacer zoom
+      final lat1 = latMin.toStringAsFixed(4);
+      final lat2 = latMax.toStringAsFixed(4);
+      final lon1 = lonMin.toStringAsFixed(4);
+      final lon2 = lonMax.toStringAsFixed(4);
+      base = 'map_${lat1}_${lat2}_${lon1}_$lon2';
     }
-    // Redondear a 2 decimales para agrupar bboxes casi idénticos
-    final lat1 = latMin.toStringAsFixed(2);
-    final lat2 = latMax.toStringAsFixed(2);
-    final lon1 = lonMin.toStringAsFixed(2);
-    final lon2 = lonMax.toStringAsFixed(2);
-    return 'map_${lat1}_${lat2}_${lon1}_$lon2';
+    
+    if (categorias != null && categorias.isNotEmpty) base += '_cat${categorias.join(',')}';
+    if (ciudad != null) base += '_c$ciudad';
+    if (comarca != null) base += '_com$comarca';
+    if (fechaDesde != null) base += '_fd${fechaDesde.toIso8601String()}';
+    if (fechaHasta != null) base += '_fh${fechaHasta.toIso8601String()}';
+    if (precioMax != null) base += '_p$precioMax';
+    if (esGratuito != null) base += '_g$esGratuito';
+    if (search != null) base += '_s$search';
+    
+    return base;
   }
 }

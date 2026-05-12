@@ -12,13 +12,13 @@ import '../screens/event_detail_screen.dart';
 import 'package:geolocator/geolocator.dart';
 import '../services/api_service_filtros.dart'; // <-- AÑADIDO: Importación del servicio
 
-const Map<String, List<String>> kLocationOptions = {
-  'Barcelona y alrededores': ['comarca', 'Barcelonès'],
-  'Girona y alrededores': ['comarca', 'Gironès'],
-  'Lleida': ['ciudad', 'Lleida'],
-  'Tarragona y alrededores': ['comarca', 'Tarragonès'],
-  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Vallès'],
-  'Bages (Manresa...)': ['comarca', 'Bages'],
+const Map<String, List<dynamic>> kLocationOptions = {
+  'Barcelona y alrededores': ['comarca', 'Barcelonès', LatLng(41.3851, 2.1734)],
+  'Girona y alrededores': ['comarca', 'Gironès', LatLng(41.9794, 2.8214)],
+  'Lleida': ['ciudad', 'Lleida', LatLng(41.6167, 0.6222)],
+  'Tarragona y alrededores': ['comarca', 'Tarragonès', LatLng(41.1189, 1.2445)],
+  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Vallès', LatLng(41.5611, 2.0089)],
+  'Bages (Manresa...)': ['comarca', 'Bages', LatLng(41.7249, 1.8266)],
 };
 
 class MapScreen extends StatefulWidget {
@@ -129,12 +129,7 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
 
-    context.read<EventProvider>().loadMapEvents(
-      latMin: bounds.south,
-      latMax: bounds.north,
-      lonMin: bounds.west,
-      lonMax: bounds.east,
-    );
+    _fetchMapEventsWithCurrentFilters(bounds);
   }
 
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
@@ -264,6 +259,23 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _applyFiltersToProvider() {
+    if (!mounted) return;
+    
+    // Si el usuario ha seleccionado una ubicación, movemos el mapa automáticamente a esa zona
+    if (_selectedLocation != null && kLocationOptions.containsKey(_selectedLocation)) {
+      final option = kLocationOptions[_selectedLocation]!;
+      final LatLng targetCoords = option[2] as LatLng;
+      
+      // Movemos la cámara, esto disparará `_onPositionChanged` y actualizará los eventos
+      _mapController.move(targetCoords, 12.0);
+    } else {
+      // Si no hay cambio de ubicación, simplemente actualizamos la vista actual
+      final bounds = _mapController.camera.visibleBounds;
+      _fetchMapEventsWithCurrentFilters(bounds);
+    }
+  }
+
+  void _fetchMapEventsWithCurrentFilters(LatLngBounds bounds) {
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
 
     List<int> catIds = [];
@@ -288,8 +300,8 @@ class _MapScreenState extends State<MapScreen> {
     if (_selectedLocation != null &&
         kLocationOptions.containsKey(_selectedLocation)) {
       final option = kLocationOptions[_selectedLocation]!;
-      final type = option[0];
-      final value = option[1];
+      final type = option[0] as String;
+      final value = option[1] as String;
       if (type == 'comarca') {
         comarcaParam = value;
       } else {
@@ -297,7 +309,11 @@ class _MapScreenState extends State<MapScreen> {
       }
     }
 
-    eventProvider.loadEvents(
+    eventProvider.loadMapEvents(
+      latMin: bounds.south,
+      latMax: bounds.north,
+      lonMin: bounds.west,
+      lonMax: bounds.east,
       ciudad: ciudadParam,
       comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
