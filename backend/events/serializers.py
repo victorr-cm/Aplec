@@ -379,5 +379,15 @@ class AsistenciaSerializer(serializers.ModelSerializer):
             "validation_method",
             "validated_at",
             "created_at",
+            "qr_token",
+            "qr_token_expires_at",
         ]
-        read_only_fields = ["id", "user", "validation_method", "validated_at", "created_at"]
+        read_only_fields = [
+            "id",
+            "user",
+            "validation_method",
+            "validated_at",
+            "created_at",
+            "qr_token",
+            "qr_token_expires_at",
+        ]
