@@ -957,7 +957,7 @@ class CheckInGPSView(APIView):
             # TODO: grant_attendance_rewards(request.user, evento)
 
             return Response(
-                {"message": "Asistencia confirmada. Has ganado tus puntos."},
+                {"message": "Asistencia confirmada."},
                 status=status.HTTP_200_OK,
             )
 
