@@ -12,6 +12,11 @@ class EventProvider extends ChangeNotifier {
   final List<EventModel> _eventsWeekly = [];
   final List<EventModel> _mapEvents = [];
 
+  // Categories
+  final List<Map<String, dynamic>> _categories = [];
+  final Map<int, List<EventModel>> _eventsByCategory = {};
+  bool _isLoadingCategories = false;
+
   // In-memory event cache: id -> EventModel
   final Map<String, EventModel> _cache = {};
 
@@ -46,6 +51,9 @@ class EventProvider extends ChangeNotifier {
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;
   List<EventModel> get mapEvents => _mapEvents;
+  List<Map<String, dynamic>> get categories => _categories;
+  Map<int, List<EventModel>> get eventsByCategory => _eventsByCategory;
+  bool get isLoadingCategories => _isLoadingCategories;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
@@ -63,6 +71,42 @@ class EventProvider extends ChangeNotifier {
     _eventsWeekly
       ..clear()
       ..addAll(events);
+  }
+
+  // ── Carga de categorías y eventos por categoría ──────────────────────
+  Future<void> loadCategoriesAndEvents() async {
+    _isLoadingCategories = true;
+    _notify();
+
+    try {
+      final cats = await _filtrosService.getCategorias();
+      _categories
+        ..clear()
+        ..addAll(cats);
+
+      final today = DateTime.now();
+      final fechaDesde = DateTime(today.year, today.month, today.day);
+
+      // Load events for each category in parallel
+      final futures = cats.map((cat) async {
+        final id = cat['id'] as int?;
+        if (id == null) return;
+        final events = await _filtrosService.getFilteredEvents(
+          categorias: [id],
+          fechaDesde: fechaDesde,
+        );
+        for (final e in events) {
+          _cache[e.id] = e;
+        }
+        _eventsByCategory[id] = events;
+      });
+      await Future.wait(futures);
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error loading categories: $e');
+    } finally {
+      _isLoadingCategories = false;
+      _notify();
+    }
   }
 
   // ── Carga inicial de eventos ────────────────────────────────────────
@@ -257,7 +301,103 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
-  // ── Detalle de evento (con caché) ───────────────────────────────────
+  // ── Eventos del mapa con filtros activos ────────────────────────────
+  /// Versión filtrada de loadMapEvents. No usa caché para garantizar frescura.
+  Future<void> loadFilteredMapEvents({
+    double? latMin,
+    double? latMax,
+    double? lonMin,
+    double? lonMax,
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
+  }) async {
+    _isLoading = true;
+    _error = null;
+    _notify();
+
+    try {
+      final uriBuilder = StringBuffer('/eventos/mapa/?');
+
+      if (latMin != null) uriBuilder.write('lat_min=$latMin&');
+      if (latMax != null) uriBuilder.write('lat_max=$latMax&');
+      if (lonMin != null) uriBuilder.write('lon_min=$lonMin&');
+      if (lonMax != null) uriBuilder.write('lon_max=$lonMax&');
+
+      if (categorias != null && categorias.isNotEmpty) {
+        for (final id in categorias) {
+          uriBuilder.write('categoria=$id&');
+        }
+      }
+      if (ciudad != null && ciudad.isNotEmpty) {
+        uriBuilder.write('ciudad=${Uri.encodeComponent(ciudad)}&');
+      }
+      if (comarca != null && comarca.isNotEmpty) {
+        uriBuilder.write('comarca=${Uri.encodeComponent(comarca)}&');
+      }
+      if (fechaDesde != null) {
+        final d =
+            '${fechaDesde.year}-${fechaDesde.month.toString().padLeft(2, '0')}-${fechaDesde.day.toString().padLeft(2, '0')}';
+        uriBuilder.write('fecha_desde=$d&');
+      }
+      if (fechaHasta != null) {
+        final d =
+            '${fechaHasta.year}-${fechaHasta.month.toString().padLeft(2, '0')}-${fechaHasta.day.toString().padLeft(2, '0')}';
+        uriBuilder.write('fecha_hasta=$d&');
+      }
+      if (precioMax != null) uriBuilder.write('precio_max=$precioMax&');
+      if (esGratuito != null) uriBuilder.write('es_gratuito=$esGratuito&');
+      if (search != null && search.isNotEmpty) {
+        uriBuilder.write('search=${Uri.encodeComponent(search)}&');
+      }
+
+      String endpoint = uriBuilder.toString();
+      if (endpoint.endsWith('&') || endpoint.endsWith('?')) {
+        endpoint = endpoint.substring(0, endpoint.length - 1);
+      }
+
+      if (kDebugMode) debugPrint('API REQUEST (filtered map): GET $endpoint');
+
+      final response = await _apiService.get(endpoint, requiresAuth: true);
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        List<dynamic> eventsJson;
+        if (decoded is List) {
+          eventsJson = decoded;
+        } else if (decoded is Map && decoded.containsKey('results')) {
+          eventsJson = decoded['results'] as List<dynamic>;
+        } else {
+          eventsJson = [];
+        }
+
+        final events = eventsJson
+            .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
+            .toList();
+        for (final event in events) {
+          _cache[event.id] = event;
+        }
+        _mapEvents
+          ..clear()
+          ..addAll(events);
+      } else {
+        _error = 'Error al cargar los eventos del mapa';
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('API ERROR (filtered map): $e');
+      _error = 'Error al cargar los eventos: $e';
+    } finally {
+      _isLoading = false;
+      _notify();
+    }
+  }
+
+
   Future<EventModel?> getEventById(String id) async {
     // Consultar caché primero (solo si tiene descripcion completa)
     if (_cache.containsKey(id) && _cache[id]?.description != null) {

@@ -37,6 +37,8 @@ class _MapScreenState extends State<MapScreen> {
 
   // Filter state
   String? _selectedLocation;
+  // Map of category name -> category id (loaded from backend)
+  final Map<String, int> _categoryMap = {};
   final Set<String> _selectedCategories = {};
   DateTime? _selectedDate;
   DateTimeRange? _selectedDateRange;
@@ -44,6 +46,12 @@ class _MapScreenState extends State<MapScreen> {
   RangeValues _priceRange = const RangeValues(0, 100);
   String _priceType = '';
   String _searchQuery = '';
+
+  // Current bbox (updated every time map moves)
+  double? _currentLatMin;
+  double? _currentLatMax;
+  double? _currentLonMin;
+  double? _currentLonMax;
 
   // User location state
   LatLng? _userLocation;
@@ -70,7 +78,40 @@ class _MapScreenState extends State<MapScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initLocationService();
       _updateEventsInView();
+      _loadCategories();
     });
+  }
+
+  Future<void> _loadCategories() async {
+    final provider = context.read<EventProvider>();
+    // Reutilizamos las categorías si ya las cargó la HomeScreen
+    if (provider.categories.isNotEmpty) {
+      setState(() {
+        _categoryMap.clear();
+        for (final cat in provider.categories) {
+          final id = cat['id'] as int?;
+          final name = (cat['nombre'] as String? ?? cat['name'] as String? ?? '').trim();
+          if (id != null && name.isNotEmpty) {
+            _categoryMap[name] = id;
+          }
+        }
+      });
+    } else {
+      // Cargarlas si no estaban en caché del provider
+      await provider.loadCategoriesAndEvents();
+      if (mounted) {
+        setState(() {
+          _categoryMap.clear();
+          for (final cat in provider.categories) {
+            final id = cat['id'] as int?;
+            final name = (cat['nombre'] as String? ?? cat['name'] as String? ?? '').trim();
+            if (id != null && name.isNotEmpty) {
+              _categoryMap[name] = id;
+            }
+          }
+        });
+      }
+    }
   }
 
   Future<void> _initLocationService() async {
@@ -123,18 +164,29 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
 
     final bounds = _mapController.camera.visibleBounds;
+    // Store current bbox for use in filtered requests
+    _currentLatMin = bounds.south;
+    _currentLatMax = bounds.north;
+    _currentLonMin = bounds.west;
+    _currentLonMax = bounds.east;
+
     if (kDebugMode) {
       debugPrint(
         'LOG: Map bounds changed -> S:${bounds.south}, N:${bounds.north}, W:${bounds.west}, E:${bounds.east}',
       );
     }
 
-    context.read<EventProvider>().loadMapEvents(
-      latMin: bounds.south,
-      latMax: bounds.north,
-      lonMin: bounds.west,
-      lonMax: bounds.east,
-    );
+    // If any non-bbox filter is active, use filtered endpoint
+    if (_hasNonBboxFilters()) {
+      _applyFiltersToProvider();
+    } else {
+      context.read<EventProvider>().loadMapEvents(
+        latMin: bounds.south,
+        latMax: bounds.north,
+        lonMin: bounds.west,
+        lonMax: bounds.east,
+      );
+    }
   }
 
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
@@ -244,6 +296,7 @@ class _MapScreenState extends State<MapScreen> {
         selectedDateRange: _selectedDateRange,
         priceRange: _priceRange,
         priceType: _priceType,
+        availableCategories: _categoryMap.keys.toList()..sort(),
         onApply: (loc, cats, dateQuick, singleDate, dateRange, pRange, pType) {
           setState(() {
             _selectedLocation = loc;
@@ -263,25 +316,23 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  bool _hasNonBboxFilters() {
+    return _selectedLocation != null ||
+        _selectedCategories.isNotEmpty ||
+        _selectedDate != null ||
+        _selectedDateRange != null ||
+        _priceType.isNotEmpty ||
+        _searchQuery.isNotEmpty;
+  }
+
   void _applyFiltersToProvider() {
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
 
-    List<int> catIds = [];
-    for (String cat in _selectedCategories) {
-      if (cat == 'Música') {
-        catIds.add(1);
-      } else if (cat == 'Teatro') {
-        catIds.add(2);
-      } else if (cat == 'Museos/Arte') {
-        catIds.add(3);
-      } else if (cat == 'Literatura') {
-        catIds.add(4);
-      } else if (cat == 'Tradicional') {
-        catIds.add(5);
-      } else {
-        catIds.add(6); // default o crear mas mapeos
-      }
-    }
+    // Resolve real category IDs from the backend-sourced map
+    final List<int> catIds = _selectedCategories
+        .map((name) => _categoryMap[name])
+        .whereType<int>()
+        .toList();
 
     String? ciudadParam;
     String? comarcaParam;
@@ -297,7 +348,12 @@ class _MapScreenState extends State<MapScreen> {
       }
     }
 
-    eventProvider.loadEvents(
+    // Always target mapEvents via loadFilteredMapEvents
+    eventProvider.loadFilteredMapEvents(
+      latMin: _currentLatMin,
+      latMax: _currentLatMax,
+      lonMin: _currentLonMin,
+      lonMax: _currentLonMax,
       ciudad: ciudadParam,
       comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
@@ -309,14 +365,6 @@ class _MapScreenState extends State<MapScreen> {
           : (_priceType == 'pago' ? false : null),
       search: _searchQuery.isNotEmpty ? _searchQuery : null,
     );
-  }
-
-  bool _hasActiveFilters() {
-    return _selectedLocation != null ||
-        _selectedCategories.isNotEmpty ||
-        _selectedDate != null ||
-        _selectedDateRange != null ||
-        _priceType.isNotEmpty;
   }
 
   @override
@@ -844,6 +892,7 @@ class _FilterDrawer extends StatefulWidget {
   final DateTimeRange? selectedDateRange;
   final RangeValues priceRange;
   final String priceType;
+  final List<String> availableCategories;
   final void Function(
     String? location,
     Set<String> categories,
@@ -863,6 +912,7 @@ class _FilterDrawer extends StatefulWidget {
     required this.selectedDateRange,
     required this.priceRange,
     required this.priceType,
+    required this.availableCategories,
     required this.onApply,
   });
 
@@ -878,14 +928,6 @@ class _FilterDrawerState extends State<_FilterDrawer> {
   late DateTime? _endDate;
   late RangeValues _priceRange;
   late String _priceType;
-
-  static const List<String> _allCategories = [
-    'Música',
-    'Teatro',
-    'Museos/Arte',
-    'Literatura',
-    'Tradicional',
-  ];
 
   static final List<String> _allLocations = kLocationOptions.keys.toList();
 
@@ -1068,44 +1110,51 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Category ----
   Widget _buildCategorySection() {
+    final cats = widget.availableCategories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle(Icons.category_outlined, 'Categoría'),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _allCategories.map((cat) {
-            final selected = _categories.contains(cat);
-            return FilterChip(
-              label: Text(cat),
-              selected: selected,
-              onSelected: (val) {
-                setState(() {
-                  if (val) {
-                    _categories.add(cat);
-                  } else {
-                    _categories.remove(cat);
-                  }
-                });
-              },
-              selectedColor: AppColors.primary.withValues(alpha: 0.2),
-              checkmarkColor: AppColors.primary,
-              labelStyle: TextStyle(
-                color: selected ? AppColors.primary : Colors.black87,
-                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: selected ? AppColors.primary : Colors.grey[300]!,
+        if (cats.isEmpty)
+          const Text(
+            'Cargando categorías...',
+            style: TextStyle(color: Colors.grey, fontSize: 13),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: cats.map((cat) {
+              final selected = _categories.contains(cat);
+              return FilterChip(
+                label: Text(cat),
+                selected: selected,
+                onSelected: (val) {
+                  setState(() {
+                    if (val) {
+                      _categories.add(cat);
+                    } else {
+                      _categories.remove(cat);
+                    }
+                  });
+                },
+                selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                checkmarkColor: AppColors.primary,
+                labelStyle: TextStyle(
+                  color: selected ? AppColors.primary : Colors.black87,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 ),
-              ),
-              backgroundColor: Colors.white,
-            );
-          }).toList(),
-        ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                    color: selected ? AppColors.primary : Colors.grey[300]!,
+                  ),
+                ),
+                backgroundColor: Colors.white,
+              );
+            }).toList(),
+          ),
       ],
     );
   }

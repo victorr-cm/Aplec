@@ -27,7 +27,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<EventProvider>().loadEvents();
+      context.read<EventProvider>().loadCategoriesAndEvents();
     });
   }
 
@@ -115,28 +115,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Consumer<EventProvider>(
           builder: (context, provider, _) {
-            if (provider.isLoading) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              );
-            }
-
-            if (provider.error != null) {
-              return _buildError(provider);
-            }
-
-            if (provider.eventsToday.isEmpty && provider.eventsWeekly.isEmpty) {
-              return _buildEmpty();
-            }
-
-            return _buildSuccess(provider);
+            return _buildContent(provider);
           },
         ),
       ),
     );
   }
 
-  Widget _buildSuccess(EventProvider provider) {
+  Widget _buildContent(EventProvider provider) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
@@ -144,31 +130,38 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _buildHeader(),
           _buildSearchBar(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text(
-              'Cerca de ti hoy',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 22,
-                fontFamily: 'Outfit',
-              ),
-            ),
-          ),
-          _buildHorizontalList(provider.eventsToday),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text(
-              'Este fin de semana',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 22,
-                fontFamily: 'Outfit',
-              ),
-            ),
-          ),
-          _buildVerticalGrid(provider),
-          const SizedBox(height: 20),
+          if (_searchQuery.isEmpty) ...[
+            // ── Recomanats per a tu ──────────────────────────────────
+            _buildSectionTitle('Recomanats per a tu'),
+            _buildRecommendedPlaceholder(),
+            const SizedBox(height: 8),
+            // ── Seccions per categoria ───────────────────────────────
+            if (provider.isLoadingCategories)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              )
+            else if (provider.categories.isEmpty && !provider.isLoadingCategories)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Text(
+                  'No hay categorías disponibles',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
+            else
+              ...provider.categories.map((cat) {
+                final id = cat['id'] as int?;
+                final name = cat['nombre'] as String? ?? cat['name'] as String? ?? '';
+                if (id == null) return const SizedBox.shrink();
+                final events = provider.eventsByCategory[id] ?? [];
+                if (events.isEmpty) return const SizedBox.shrink();
+                return _buildCategorySection(name, events);
+              }),
+            const SizedBox(height: 80),
+          ],
         ],
       ),
     );
@@ -193,6 +186,153 @@ class _HomeScreenState extends State<HomeScreen> {
           const NotificationBell(),
         ],
       ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 22,
+          fontFamily: 'Outfit',
+        ),
+      ),
+    );
+  }
+
+  /// Placeholder visual per a la secció de recomanats (sense events de moment)
+  Widget _buildRecommendedPlaceholder() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary.withValues(alpha: 0.12),
+            AppColors.primary.withValues(alpha: 0.04),
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.18),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 28),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aviat disponible',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.primary,
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Les recomanacions personalitzades arriben ben aviat.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey[600],
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Secció horitzontal per a una categoria
+  Widget _buildCategorySection(String categoryName, List<EventModel> events) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 6),
+          child: Row(
+            children: [
+              _buildCategoryIcon(categoryName),
+              const SizedBox(width: 8),
+              Text(
+                categoryName,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 20,
+                  fontFamily: 'Outfit',
+                ),
+              ),
+            ],
+          ),
+        ),
+        _buildHorizontalList(events),
+      ],
+    );
+  }
+
+  /// Icona per a cada categoria
+  Widget _buildCategoryIcon(String name) {
+    final lower = name.toLowerCase();
+    IconData icon;
+    Color color;
+
+    if (lower.contains('músi') || lower.contains('musica') || lower.contains('música') || lower.contains('concert')) {
+      icon = Icons.music_note_rounded;
+      color = Colors.deepPurple;
+    } else if (lower.contains('esport') || lower.contains('sport') || lower.contains('futbol') || lower.contains('running')) {
+      icon = Icons.sports_soccer_rounded;
+      color = Colors.green;
+    } else if (lower.contains('art') || lower.contains('cultura') || lower.contains('museu') || lower.contains('teatre')) {
+      icon = Icons.palette_rounded;
+      color = Colors.orange;
+    } else if (lower.contains('gastro') || lower.contains('menja') || lower.contains('food') || lower.contains('mercat')) {
+      icon = Icons.restaurant_rounded;
+      color = Colors.red;
+    } else if (lower.contains('família') || lower.contains('familia') || lower.contains('nen') || lower.contains('infant')) {
+      icon = Icons.family_restroom_rounded;
+      color = Colors.blue;
+    } else if (lower.contains('nit') || lower.contains('night') || lower.contains('festa') || lower.contains('party')) {
+      icon = Icons.nightlife_rounded;
+      color = Colors.indigo;
+    } else if (lower.contains('natura') || lower.contains('outdoor') || lower.contains('medi') || lower.contains('excursi')) {
+      icon = Icons.park_rounded;
+      color = Colors.teal;
+    } else if (lower.contains('tech') || lower.contains('tecnolog') || lower.contains('digital') || lower.contains('cine')) {
+      icon = Icons.devices_rounded;
+      color = Colors.cyan;
+    } else {
+      icon = Icons.event_rounded;
+      color = AppColors.primary;
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Icon(icon, color: color, size: 18),
     );
   }
 
@@ -428,101 +568,4 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildVerticalGrid(EventProvider provider) {
-    final events = provider.eventsWeekly;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 15,
-              crossAxisSpacing: 15,
-              childAspectRatio: 0.8,
-            ),
-            itemCount: events.length,
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return GestureDetector(
-                onTap: () => _navigateToDetail(event),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.grey[300],
-                          image: event.imageUrl.isNotEmpty
-                              ? DecorationImage(
-                                  image: CachedNetworkImageProvider(
-                                    event.imageUrl,
-                                  ),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      event.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Text(
-                      event.date,
-                      style: TextStyle(color: Colors.grey[600], fontSize: 12),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          if (provider.hasMore)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: provider.isLoadingMore
-                  ? const CircularProgressIndicator(color: AppColors.primary)
-                  : TextButton(
-                      onPressed: () =>
-                          context.read<EventProvider>().loadMoreEvents(),
-                      child: const Text('Cargar más eventos'),
-                    ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildError(EventProvider provider) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 60, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(provider.error ?? AppStrings.error),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: provider.loadEvents,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text(AppStrings.retry),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmpty() {
-    return const Center(child: Text(AppStrings.noData));
-  }
 }
