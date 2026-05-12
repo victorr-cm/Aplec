@@ -490,8 +490,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         );
       }
-    } finally {
-    }
+    } finally {}
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
