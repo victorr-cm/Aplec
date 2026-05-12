@@ -4,7 +4,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from events.models import Categoria, Evento, EventoUsuario, SolicitudAcceso
+from events.models import Asistencia, Categoria, Evento, EventoUsuario
 from gamification.models import Badge, UserBadge
 
 User = get_user_model()
@@ -69,9 +69,7 @@ class UserBadgeProgressViewTest(TestCase):
 
     def test_progress_auto_unlock_badges(self):
         # User attends 1 event
-        SolicitudAcceso.objects.create(
-            evento_usuario=self.evento_usuario, solicitante=self.user, estado="aceptada"
-        )
+        Asistencia.objects.create(user=self.user, evento=self.evento, status="completada")
 
         self.client.force_authenticate(user=self.user)
         response = self.client.get("/api/usuarios/me/insignias/")
@@ -113,12 +111,10 @@ class UserBadgeProgressViewTest(TestCase):
             )
             ev.categorias.add(self.cat_musica)
 
-            ev_usr = EventoUsuario.objects.create(
+            EventoUsuario.objects.create(
                 evento=ev, creador=self.other_user, estado_moderacion="aprobado"
             )
-            SolicitudAcceso.objects.create(
-                evento_usuario=ev_usr, solicitante=self.user, estado="aceptada"
-            )
+            Asistencia.objects.create(user=self.user, evento=ev, status="completada")
 
         self.client.force_authenticate(user=self.user)
         response = self.client.get("/api/usuarios/me/insignias/")
@@ -151,12 +147,10 @@ class UserBadgeProgressViewTest(TestCase):
 
         ev = Evento.objects.create(titulo="Festa del Calçot", tipo="presencial", activo=True)
         ev.categorias.add(cat_gastro)
-        ev_usr = EventoUsuario.objects.create(
+        EventoUsuario.objects.create(
             evento=ev, creador=self.other_user, estado_moderacion="aprobado"
         )
-        SolicitudAcceso.objects.create(
-            evento_usuario=ev_usr, solicitante=self.user, estado="aceptada"
-        )
+        Asistencia.objects.create(user=self.user, evento=ev, status="completada")
 
         self.client.force_authenticate(user=self.user)
         response = self.client.get("/api/usuarios/me/insignias/")
@@ -169,9 +163,7 @@ class UserBadgeProgressViewTest(TestCase):
 
     def test_progress_persistence_idempotent(self):
         # Earn once
-        SolicitudAcceso.objects.create(
-            evento_usuario=self.evento_usuario, solicitante=self.user, estado="aceptada"
-        )
+        Asistencia.objects.create(user=self.user, evento=self.evento, status="completada")
         self.client.force_authenticate(user=self.user)
 
         # First call creates the UserBadge
