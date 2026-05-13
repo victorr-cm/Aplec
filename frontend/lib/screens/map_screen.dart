@@ -67,6 +67,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void initState() {
     super.initState();
+    _fetchCategories();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _initLocationService();
       _updateEventsInView();

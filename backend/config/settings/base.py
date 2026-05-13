@@ -208,6 +208,11 @@ GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDI
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
+# ---------- Geolocalización ----------
+GEOLOCATION_MAX_DISTANCE_METERS = 500  # Radio máximo permitido
+GEOLOCATION_TIME_MARGIN_HOURS = 2  # Margen temporal antes/después del evento
+
+
 # ---------- Logging ----------
 
 LOGGING = {
@@ -252,6 +257,10 @@ CELERY_BEAT_SCHEDULE = {
     "send-event-reminders-every-hour": {
         "task": "notifications.tasks.check_upcoming_events_reminders",
         "schedule": 3600.0,  # Cada hora
+    },
+    "check-user-inactivity-daily": {
+        "task": "notifications.tasks.check_user_inactivity",
+        "schedule": 86400.0,  # Cada 24 horas (una vez al día)
     },
 }
 
