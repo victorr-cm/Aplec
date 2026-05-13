@@ -95,20 +95,41 @@ void main() {
     });
 
     test('loadMapEvents should populate mapEvents on success', () async {
-      final responseBody = jsonEncode([
-        {'id': 1, 'titulo': 'Map Event', 'lat': 40.0, 'lon': 2.0},
-      ]);
+      final events = [
+        const EventModel(
+          id: '1',
+          title: 'Map Event',
+          date: '',
+          imageUrl: '',
+          location: '',
+          category: '',
+          latitude: 40.0,
+          longitude: 2.0,
+        ),
+      ];
 
       when(
-        () =>
-            mockApiService.get(any(), requiresAuth: any(named: 'requiresAuth')),
-      ).thenAnswer((_) async => http.Response(responseBody, 200));
+        () => mockFiltrosService.getMapEvents(
+          latMin: 39.0,
+          latMax: 41.0,
+          lonMin: 1.0,
+          lonMax: 3.0,
+          categorias: any(named: 'categorias'),
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer((_) async => events);
 
       await eventProvider.loadMapEvents(
-        latMin: 39,
-        latMax: 41,
-        lonMin: 1,
-        lonMax: 3,
+        latMin: 39.0,
+        latMax: 41.0,
+        lonMin: 1.0,
+        lonMax: 3.0,
       );
 
       expect(eventProvider.mapEvents.length, 1);

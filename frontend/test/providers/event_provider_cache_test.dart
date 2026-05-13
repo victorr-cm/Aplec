@@ -3,6 +3,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:http/http.dart' as http;
+import 'package:aplec/models/event_model.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
@@ -66,28 +67,35 @@ void main() {
     });
 
     test('loadMapEvents with same bbox uses cache on second call', () async {
-      final mapJson = jsonEncode([
-        {
-          'id': '1',
-          'titulo': 'Evento',
-          'fecha_inicio': '2026-05-10',
-          'imagen_url': 'https://example.com/img.jpg',
-          'ubicacion': {
-            'ciudad': 'Barcelona',
-            'latitud': '41.39',
-            'longitud': '2.15',
-          },
-          'categorias': [],
-          'es_gratuito': true,
-          'precio_entrada': null,
-          'activo': true,
-          'tipo': 'api',
-        },
-      ]);
+      final events = [
+        const EventModel(
+          id: '1',
+          title: 'Evento',
+          date: '2026-05-10',
+          imageUrl: 'https://example.com/img.jpg',
+          location: 'Barcelona',
+          category: '',
+          latitude: 41.39,
+          longitude: 2.15,
+        ),
+      ];
 
       when(
-        () => mockApiService.get(any()),
-      ).thenAnswer((_) async => http.Response(mapJson, 200));
+        () => mockFiltros.getMapEvents(
+          latMin: any(named: 'latMin'),
+          latMax: any(named: 'latMax'),
+          lonMin: any(named: 'lonMin'),
+          lonMax: any(named: 'lonMax'),
+          categorias: any(named: 'categorias'),
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer((_) async => events);
 
       await provider.loadMapEvents(
         latMin: 41.0,
@@ -103,8 +111,21 @@ void main() {
         lonMax: 3.0,
       );
 
-      // Solo una llamada HTTP pese a dos invocaciones
-      verify(() => mockApiService.get(any())).called(1);
+      // Solo una llamada al servicio pese a dos invocaciones
+      verify(() => mockFiltros.getMapEvents(
+          latMin: any(named: 'latMin'),
+          latMax: any(named: 'latMax'),
+          lonMin: any(named: 'lonMin'),
+          lonMax: any(named: 'lonMax'),
+          categorias: any(named: 'categorias'),
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+      )).called(1);
     });
 
     test(
