@@ -11,13 +11,15 @@ import '../models/event_model.dart';
 import '../screens/event_detail_screen.dart';
 import 'package:geolocator/geolocator.dart';
 
+// Opciones de zona: [tipo_filtro, valor_en_bd, coordenadas_mapa]
+// NOTA: el campo 'comarca' en la BD no está poblado en los datos externos.
+// El campo 'ciudad' tiene valores reales (en minúsculas: barcelona, girona, etc.)
+// por eso usamos 'ciudad' con icontains para todas las zonas.
 const Map<String, List<dynamic>> kLocationOptions = {
-  'Barcelona y alrededores': ['comarca', 'Barcelones', LatLng(41.3851, 2.1734)],
-  'Girona y alrededores': ['comarca', 'Girones', LatLng(41.9794, 2.8214)],
-  'Lleida': ['ciudad', 'Lleida', LatLng(41.6167, 0.6222)],
-  'Tarragona y alrededores': ['comarca', 'Tarragones', LatLng(41.1189, 1.2445)],
-  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Valles', LatLng(41.5611, 2.0089)],
-  'Bages (Manresa...)': ['comarca', 'Bages', LatLng(41.7249, 1.8266)],
+  'Barcelona': ['ciudad', 'barcelona', LatLng(41.3851, 2.1734)],
+  'Girona': ['ciudad', 'girona', LatLng(41.9794, 2.8214)],
+  'Lleida': ['ciudad', 'lleida', LatLng(41.6167, 0.6222)],
+  'Tarragona': ['ciudad', 'tarragona', LatLng(41.1189, 1.2445)],
 };
 
 class MapScreen extends StatefulWidget {
