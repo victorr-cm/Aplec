@@ -112,7 +112,8 @@ void main() {
       );
 
       // Solo una llamada al servicio pese a dos invocaciones
-      verify(() => mockFiltros.getMapEvents(
+      verify(
+        () => mockFiltros.getMapEvents(
           latMin: any(named: 'latMin'),
           latMax: any(named: 'latMax'),
           lonMin: any(named: 'lonMin'),
@@ -125,7 +126,8 @@ void main() {
           precioMax: any(named: 'precioMax'),
           esGratuito: any(named: 'esGratuito'),
           search: any(named: 'search'),
-      )).called(1);
+        ),
+      ).called(1);
     });
 
     test(
