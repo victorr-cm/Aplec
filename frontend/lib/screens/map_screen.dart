@@ -310,9 +310,11 @@ class _MapScreenState extends State<MapScreen> {
             ? null
             : _priceRange.end;
 
-    // Bug fix: cuando hay filtro de comarca/ciudad, NO enviar el bbox.
-    // El AND entre bbox y comarca causa que zonas fuera de la vista actual
-    // no devuelvan resultados. La comarca/ciudad ya es suficientemente específica.
+    // Siempre filtrar desde hoy si el usuario no ha elegido fecha de inicio.
+    final today = DateTime.now();
+    final defaultFechaDesde = DateTime(today.year, today.month, today.day);
+    final fechaDesde = _selectedDate ?? _selectedDateRange?.start ?? defaultFechaDesde;
+    final fechaHasta = _selectedDate ?? _selectedDateRange?.end;
     final bool hasLocationFilter = comarcaParam != null || ciudadParam != null;
 
     eventProvider.loadMapEvents(
@@ -323,8 +325,8 @@ class _MapScreenState extends State<MapScreen> {
       ciudad: ciudadParam,
       comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
-      fechaDesde: _selectedDate ?? _selectedDateRange?.start,
-      fechaHasta: _selectedDate ?? _selectedDateRange?.end,
+      fechaDesde: fechaDesde,
+      fechaHasta: fechaHasta,
       precioMax: precioMax,
       esGratuito: _priceType == 'gratis'
           ? true
