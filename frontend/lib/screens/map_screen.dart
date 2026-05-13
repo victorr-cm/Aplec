@@ -513,7 +513,7 @@ class _MapScreenState extends State<MapScreen> {
                               child: TextField(
                                 controller: _searchController,
                                 decoration: InputDecoration(
-                                  hintText: 'Buscar eventos, artistas...',
+                                  hintText: 'Cerca esdeveniments, artistes...',
                                   hintStyle: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 15,
@@ -522,7 +522,6 @@ class _MapScreenState extends State<MapScreen> {
                                     Icons.search,
                                     color: Colors.grey,
                                   ),
-                                  // <-- AÑADIDO: Botón para limpiar el buscador
                                   suffixIcon: _searchQuery.isNotEmpty
                                       ? IconButton(
                                           icon: const Icon(
@@ -541,8 +540,7 @@ class _MapScreenState extends State<MapScreen> {
                                     vertical: 15,
                                   ),
                                 ),
-                                onChanged:
-                                    _onSearchChanged, // <-- AÑADIDO: Llama a la nueva función
+                                onChanged: _onSearchChanged,
                               ),
                             ),
                           ),

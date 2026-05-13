@@ -313,7 +313,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Buscar eventos, artistas...',
+                hintText: 'Cerca esdeveniments, artistes...',
                 hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 suffixIcon: _searchQuery.isNotEmpty
