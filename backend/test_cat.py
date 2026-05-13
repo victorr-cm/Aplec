@@ -1,0 +1,1 @@
+import os; import django; os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings'); django.setup(); from events.models import Categoria; print(list(Categoria.objects.values_list('nombre', flat=True)))

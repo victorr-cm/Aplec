@@ -73,6 +73,37 @@ class EventProvider extends ChangeNotifier {
       ..addAll(events);
   }
 
+  // ── Carga solo de categorías (ligero, para el mapa) ────────────────
+  Future<void> fetchCategories() async {
+    if (_isLoadingCategories || _categories.isNotEmpty) return;
+    _isLoadingCategories = true;
+    _notify();
+    try {
+      final cats = await _filtrosService.getCategorias();
+      final regularCats = <Map<String, dynamic>>[];
+      final altresCats = <Map<String, dynamic>>[];
+      for (final cat in cats) {
+        final name =
+            (cat['nombre']?.toString() ?? cat['name']?.toString() ?? '')
+                .toLowerCase();
+        if (name == 'altres' || name == 'otros') {
+          altresCats.add(cat);
+        } else {
+          regularCats.add(cat);
+        }
+      }
+      _categories
+        ..clear()
+        ..addAll(regularCats)
+        ..addAll(altresCats);
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error fetching categories: $e');
+    } finally {
+      _isLoadingCategories = false;
+      _notify();
+    }
+  }
+
   // ── Carga de categorías y eventos por categoría ──────────────────────
   Future<void> loadCategoriesAndEvents() async {
     _isLoadingCategories = true;
