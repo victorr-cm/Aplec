@@ -169,18 +169,24 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.fromLTRB(1, 20, 20, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            AppStrings.appTitle,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: AppColors.primary,
-              letterSpacing: -1,
-              fontFamily: 'Outfit',
+          Image.asset(
+            'assets/images/logo.png',
+            height: 56,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => Text(
+              AppStrings.appTitle,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: AppColors.primary,
+                letterSpacing: -1,
+                fontFamily: 'Outfit',
+              ),
             ),
           ),
           const NotificationBell(),
