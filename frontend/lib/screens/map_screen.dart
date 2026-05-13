@@ -259,16 +259,18 @@ class _MapScreenState extends State<MapScreen> {
 
   void _applyFiltersToProvider() {
     if (!mounted) return;
-    
+
     if (_selectedLocation != null && kLocationOptions.containsKey(_selectedLocation)) {
       final option = kLocationOptions[_selectedLocation]!;
       final LatLng targetCoords = option[2] as LatLng;
-      
+      // Mover la cámara al centro de la zona seleccionada
       _mapController.move(targetCoords, 12.0);
-    } else {
-      final bounds = _mapController.camera.visibleBounds;
-      _fetchMapEventsWithCurrentFilters(bounds);
     }
+    // Siempre lanzar el fetch de forma explícita con los filtros actuales.
+    // Cuando hay comarca/ciudad el bbox no se envía (ver _fetchMapEventsWithCurrentFilters),
+    // así que no hay riesgo de que el AND bbox+comarca devuelva 0 resultados.
+    final bounds = _mapController.camera.visibleBounds;
+    _fetchMapEventsWithCurrentFilters(bounds);
   }
 
   void _fetchMapEventsWithCurrentFilters(LatLngBounds bounds) {
@@ -306,11 +308,16 @@ class _MapScreenState extends State<MapScreen> {
             ? null
             : _priceRange.end;
 
+    // Bug fix: cuando hay filtro de comarca/ciudad, NO enviar el bbox.
+    // El AND entre bbox y comarca causa que zonas fuera de la vista actual
+    // no devuelvan resultados. La comarca/ciudad ya es suficientemente específica.
+    final bool hasLocationFilter = comarcaParam != null || ciudadParam != null;
+
     eventProvider.loadMapEvents(
-      latMin: bounds.south,
-      latMax: bounds.north,
-      lonMin: bounds.west,
-      lonMax: bounds.east,
+      latMin: hasLocationFilter ? null : bounds.south,
+      latMax: hasLocationFilter ? null : bounds.north,
+      lonMin: hasLocationFilter ? null : bounds.west,
+      lonMax: hasLocationFilter ? null : bounds.east,
       ciudad: ciudadParam,
       comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
@@ -810,7 +817,12 @@ class _MapScreenState extends State<MapScreen> {
       final label = _priceType == 'gratis' ? 'Gratis' : 'De pago';
       chips.add(
         _filterChip(label, () {
-          setState(() => _priceType = '');
+          setState(() {
+            _priceType = '';
+            // Bug fix: resetear el slider también, si no se envía precio_max=0
+            // al backend que excluye todos los eventos con precio null.
+            _priceRange = const RangeValues(0, 200);
+          });
           _applyFiltersToProvider();
         }),
       );
