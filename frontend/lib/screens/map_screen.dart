@@ -49,7 +49,7 @@ class _MapScreenState extends State<MapScreen> {
   // User location state
   LatLng? _userLocation;
   StreamSubscription<Position>? _positionStreamSubscription;
-  
+
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
 
@@ -154,7 +154,7 @@ class _MapScreenState extends State<MapScreen> {
         _searchResults = [];
         _isSearching = false;
       });
-      _applyFiltersToProvider(); 
+      _applyFiltersToProvider();
       return;
     }
 
@@ -166,7 +166,10 @@ class _MapScreenState extends State<MapScreen> {
       _applyFiltersToProvider();
 
       try {
-        final eventProvider = Provider.of<EventProvider>(context, listen: false);
+        final eventProvider = Provider.of<EventProvider>(
+          context,
+          listen: false,
+        );
         final results = await eventProvider.searchEvents(value);
         if (mounted) {
           setState(() {
@@ -225,8 +228,10 @@ class _MapScreenState extends State<MapScreen> {
   };
 
   void _openFilterDrawer() {
-    final availableCategories =
-        Provider.of<EventProvider>(context, listen: false).categories;
+    final availableCategories = Provider.of<EventProvider>(
+      context,
+      listen: false,
+    ).categories;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -262,7 +267,8 @@ class _MapScreenState extends State<MapScreen> {
   void _applyFiltersToProvider() {
     if (!mounted) return;
 
-    if (_selectedLocation != null && kLocationOptions.containsKey(_selectedLocation)) {
+    if (_selectedLocation != null &&
+        kLocationOptions.containsKey(_selectedLocation)) {
       final option = kLocationOptions[_selectedLocation]!;
       final LatLng targetCoords = option[2] as LatLng;
       // Mover la cámara al centro de la zona seleccionada
@@ -307,13 +313,14 @@ class _MapScreenState extends State<MapScreen> {
     // precio_max: solo enviar si el slider no está al máximo (200)
     final double? precioMax =
         (_priceType == 'gratis' || _priceRange.end >= 200.0)
-            ? null
-            : _priceRange.end;
+        ? null
+        : _priceRange.end;
 
     // Siempre filtrar desde hoy si el usuario no ha elegido fecha de inicio.
     final today = DateTime.now();
     final defaultFechaDesde = DateTime(today.year, today.month, today.day);
-    final fechaDesde = _selectedDate ?? _selectedDateRange?.start ?? defaultFechaDesde;
+    final fechaDesde =
+        _selectedDate ?? _selectedDateRange?.start ?? defaultFechaDesde;
     final fechaHasta = _selectedDate ?? _selectedDateRange?.end;
     final bool hasLocationFilter = comarcaParam != null || ciudadParam != null;
 
@@ -334,7 +341,6 @@ class _MapScreenState extends State<MapScreen> {
       search: _searchQuery.isNotEmpty ? _searchQuery : null,
     );
   }
-
 
   bool _hasActiveFilters() {
     return _selectedLocation != null ||
@@ -1133,14 +1139,12 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                 checkmarkColor: AppColors.primary,
                 labelStyle: TextStyle(
                   color: selected ? AppColors.primary : Colors.black87,
-                  fontWeight:
-                      selected ? FontWeight.bold : FontWeight.normal,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                   side: BorderSide(
-                    color:
-                        selected ? AppColors.primary : Colors.grey[300]!,
+                    color: selected ? AppColors.primary : Colors.grey[300]!,
                   ),
                 ),
                 backgroundColor: Colors.white,
@@ -1363,9 +1367,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
             divisions: 40,
             labels: RangeLabels(
               '${_priceRange.start.round()} €',
-              _priceRange.end >= 200
-                  ? 'Máx.'
-                  : '${_priceRange.end.round()} €',
+              _priceRange.end >= 200 ? 'Máx.' : '${_priceRange.end.round()} €',
             ),
             onChanged: (values) {
               setState(() {

@@ -256,8 +256,18 @@ class EventProvider extends ChangeNotifier {
     String? search,
   }) async {
     final cacheKey = _buildMapCacheKey(
-      latMin, latMax, lonMin, lonMax,
-      categorias, ciudad, comarca, fechaDesde, fechaHasta, precioMax, esGratuito, search,
+      latMin,
+      latMax,
+      lonMin,
+      lonMax,
+      categorias,
+      ciudad,
+      comarca,
+      fechaDesde,
+      fechaHasta,
+      precioMax,
+      esGratuito,
+      search,
     );
 
     if (_mapCache.containsKey(cacheKey)) {
@@ -323,7 +333,6 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
-
   Future<EventModel?> getEventById(String id) async {
     // Consultar caché primero (solo si tiene descripcion completa)
     if (_cache.containsKey(id) && _cache[id]?.description != null) {
@@ -371,9 +380,8 @@ class EventProvider extends ChangeNotifier {
     final regular = <Map<String, dynamic>>[];
     final altres = <Map<String, dynamic>>[];
     for (final cat in cats) {
-      final name =
-          (cat['nombre']?.toString() ?? cat['name']?.toString() ?? '')
-              .toLowerCase();
+      final name = (cat['nombre']?.toString() ?? cat['name']?.toString() ?? '')
+          .toLowerCase();
       if (name == 'altres' || name == 'otros') {
         altres.add(cat);
       } else {
@@ -408,8 +416,9 @@ class EventProvider extends ChangeNotifier {
       final lon2 = lonMax.toStringAsFixed(4);
       base = 'map_${lat1}_${lat2}_${lon1}_$lon2';
     }
-    
-    if (categorias != null && categorias.isNotEmpty) base += '_cat${categorias.join(',')}';
+
+    if (categorias != null && categorias.isNotEmpty)
+      base += '_cat${categorias.join(',')}';
     if (ciudad != null) base += '_c$ciudad';
     if (comarca != null) base += '_com$comarca';
     if (fechaDesde != null) base += '_fd${fechaDesde.toIso8601String()}';
@@ -417,7 +426,7 @@ class EventProvider extends ChangeNotifier {
     if (precioMax != null) base += '_p$precioMax';
     if (esGratuito != null) base += '_g$esGratuito';
     if (search != null) base += '_s$search';
-    
+
     return base;
   }
 }

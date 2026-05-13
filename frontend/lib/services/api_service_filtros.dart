@@ -102,7 +102,9 @@ class ApiServiceFiltros {
   }) async {
     final buf = StringBuffer();
     if (latMin != null && latMax != null && lonMin != null && lonMax != null) {
-      buf.write('lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax&');
+      buf.write(
+        'lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax&',
+      );
     }
     _appendCommonFilters(
       buf,
@@ -124,8 +126,8 @@ class ApiServiceFiltros {
         final List<dynamic> data = decoded is List
             ? decoded
             : (decoded is Map && decoded.containsKey('results')
-                ? decoded['results'] as List<dynamic>
-                : []);
+                  ? decoded['results'] as List<dynamic>
+                  : []);
         return data
             .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
             .toList();

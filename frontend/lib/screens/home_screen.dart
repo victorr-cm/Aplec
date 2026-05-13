@@ -143,7 +143,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               )
-            else if (provider.categories.isEmpty && !provider.isLoadingCategories)
+            else if (provider.categories.isEmpty &&
+                !provider.isLoadingCategories)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
                 child: Text(
@@ -154,7 +155,8 @@ class _HomeScreenState extends State<HomeScreen> {
             else
               ...provider.categories.map((cat) {
                 final id = cat['id'] as int?;
-                final name = cat['nombre'] as String? ?? cat['name'] as String? ?? '';
+                final name =
+                    cat['nombre'] as String? ?? cat['name'] as String? ?? '';
                 if (id == null) return const SizedBox.shrink();
                 final events = provider.eventsByCategory[id] ?? [];
                 if (events.isEmpty) return const SizedBox.shrink();
@@ -237,7 +239,11 @@ class _HomeScreenState extends State<HomeScreen> {
               color: AppColors.primary.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.auto_awesome_rounded, color: AppColors.primary, size: 28),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
           ),
           const SizedBox(width: 16),
           Expanded(
@@ -276,7 +282,12 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.only(left: 20, right: 20, top: 20, bottom: 6),
+          padding: const EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: 6,
+          ),
           child: Text(
             categoryName,
             style: const TextStyle(
@@ -290,8 +301,6 @@ class _HomeScreenState extends State<HomeScreen> {
       ],
     );
   }
-
-
 
   Widget _buildSearchBar() {
     return Padding(
@@ -524,5 +533,4 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
-
 }
