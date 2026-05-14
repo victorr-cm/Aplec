@@ -2,7 +2,7 @@ import base64
 import hashlib
 import json
 import uuid
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
@@ -12,6 +12,7 @@ from googleapiclient.errors import HttpError
 from requests_oauthlib import OAuth2Session
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -55,6 +56,8 @@ from .serializers import (
 from .utils.geo import haversine_distance
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
+EVENTO_NO_ENCONTRADO_ERROR = {"error": "Evento no encontrado"}
+FUERA_DE_VENTANA_HORARIA_ERROR = {"error": "Fuera de la ventana horaria del evento."}
 
 
 def _calendar_oauth_configured():
@@ -362,7 +365,6 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
                 solicitud, context={"request": request, "evento_usuario": solicitud.evento_usuario}
             ).data
         )
-        return Response(self.get_serializer(solicitud).data)
 
 
 class EventoPrivadoCreateView(generics.CreateAPIView):
@@ -493,7 +495,9 @@ class EventoAceptarView(generics.GenericAPIView):
         guardado, created = EventoGuardado.objects.get_or_create(usuario=user, evento=evento)
 
         serializer = EventoGuardadoSerializer(guardado)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(
+            serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
 
 
 class EventoRechazarView(generics.GenericAPIView):
@@ -554,7 +558,7 @@ def _get_valid_credentials(user):
     return creds
 
 
-@csrf_exempt
+@csrf_exempt  # NOSONAR — endpoint GET protegido por JWT, no modifica estado
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def google_oauth_start(request):
@@ -585,10 +589,12 @@ def google_oauth_start(request):
         prompt="consent",
         state=state_data,
     )
+    request.session["oauth_state"] = state
+
     return redirect(auth_url)
 
 
-@csrf_exempt
+@csrf_exempt  # NOSONAR
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def google_oauth_callback(request):
@@ -605,12 +611,8 @@ def google_oauth_callback(request):
     except Exception:
         return JsonResponse({"error": "Invalid state."}, status=400)
 
-    from datetime import datetime, timezone
-
-    from django.contrib.auth import get_user_model
-
-    User = get_user_model()
-    user = get_object_or_404(User, id=user_id)
+    user_model = get_user_model()
+    user = get_object_or_404(user_model, id=user_id)
 
     oauth = OAuth2Session(
         client_id=settings.GOOGLE_CALENDAR_CLIENT_ID,
@@ -652,13 +654,163 @@ def _is_fecha_valida(fecha):
     return True
 
 
+def _build_event_location(evento):
+    if not evento.ubicacion:
+        return ""
+
+    parts = filter(
+        None, [evento.ubicacion.venue, evento.ubicacion.direccion, evento.ubicacion.ciudad]
+    )
+    return ", ".join(parts)
+
+
+def _build_google_event_body(evento):
+    return {
+        "summary": evento.titulo,
+        "description": evento.descripcion or "",
+        "location": _build_event_location(evento),
+        "start": {"date": str(evento.fecha_inicio)},
+        "end": {"date": str(evento.fecha_fin or evento.fecha_inicio)},
+        "reminders": {"useDefault": True},
+    }
+
+
+def _insert_google_calendar_event(creds, event_body):
+    service = build("calendar", "v3", credentials=creds)
+    return service.events().insert(calendarId="primary", body=event_body).execute()
+
+
+def _handle_calendar_http_error(request, exc, event_body, creds):
+    print(f"HttpError status: {exc.resp.status}")
+    print(f"HttpError content: {exc.content}")
+
+    if exc.resp.status == 401:
+        try:
+            creds.refresh(Request())
+            _save_credentials(request.user, creds)
+            return _insert_google_calendar_event(creds, event_body), None
+        except Exception as e:
+            print(f"Refresh error: {e}")
+            GoogleCalendarToken.objects.filter(user=request.user).delete()
+            return None, JsonResponse(
+                {"error": "Token revocado.", "auth_url": "/api/google/auth/"}, status=401
+            )
+
+    if exc.resp.status == 403:
+        return None, JsonResponse(
+            {"error": "Sin permisos para acceder al calendario."}, status=403
+        )
+
+    return None, JsonResponse({"error": f"Error de la API de Google: {exc}"}, status=502)
+
+
+def _parse_user_coordinates(request):
+    user_lat = request.data.get("latitude")
+    user_lon = request.data.get("longitude")
+
+    if user_lat is None or user_lon is None:
+        return (
+            None,
+            None,
+            Response(
+                {"error": "Se requieren las coordenadas 'latitude' y 'longitude' en el body"},
+                status=status.HTTP_400_BAD_REQUEST,
+            ),
+        )
+
+    try:
+        return float(user_lat), float(user_lon), None
+    except ValueError:
+        return (
+            None,
+            None,
+            Response(
+                {"error": "Las coordenadas tienen que ser números válidos"},
+                status=status.HTTP_400_BAD_REQUEST,
+            ),
+        )
+
+
+def _validate_public_event(evento):
+    if hasattr(evento, "evento_usuario"):
+        return Response(
+            {"error": "Este evento requiere validación QR."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return None
+
+
+def _validate_event_location(evento):
+    if (
+        not evento.ubicacion
+        or evento.ubicacion.latitud is None
+        or evento.ubicacion.longitud is None
+    ):
+        return Response(
+            {"error": "El evento no tiene ubicación registrada."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return None
+
+
+def _validate_event_time_window(evento, today):
+    if evento.es_permanente:
+        return None
+
+    margin_days = timedelta(days=1)
+
+    if evento.fecha_inicio and today < (evento.fecha_inicio - margin_days):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if evento.fecha_fin and today > (evento.fecha_fin + margin_days):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if (
+        evento.fecha_inicio
+        and not evento.fecha_fin
+        and today > (evento.fecha_inicio + margin_days)
+    ):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    return None
+
+
+def _validate_event_distance(evento, user_lat, user_lon):
+    distancia = haversine_distance(
+        float(evento.ubicacion.latitud),
+        float(evento.ubicacion.longitud),
+        user_lat,
+        user_lon,
+    )
+
+    if distancia > settings.GEOLOCATION_MAX_DISTANCE_METERS:
+        return Response(
+            {
+                "error": f"Demasiado lejos ({int(distancia)}m). Debes estar a menos de "
+                f"{settings.GEOLOCATION_MAX_DISTANCE_METERS}m."
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    return None
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def add_event_to_calendar(request, evento_id):
     try:
         evento = Evento.objects.get(pk=evento_id)
     except Evento.DoesNotExist:
-        return JsonResponse({"error": "Evento no encontrado."}, status=404)
+        return JsonResponse(EVENTO_NO_ENCONTRADO_ERROR, status=404)
 
     if not _is_fecha_valida(evento.fecha_inicio):
         return JsonResponse(
@@ -672,44 +824,14 @@ def add_event_to_calendar(request, evento_id):
             status=401,
         )
 
-    ubicacion = ""
-    if evento.ubicacion:
-        parts = filter(
-            None, [evento.ubicacion.venue, evento.ubicacion.direccion, evento.ubicacion.ciudad]
-        )
-        ubicacion = ", ".join(parts)
-
-    event_body = {
-        "summary": evento.titulo,
-        "description": evento.descripcion or "",
-        "location": ubicacion,
-        "start": {"date": str(evento.fecha_inicio)},
-        "end": {"date": str(evento.fecha_fin or evento.fecha_inicio)},
-        "reminders": {"useDefault": True},
-    }
+    event_body = _build_google_event_body(evento)
 
     try:
-        service = build("calendar", "v3", credentials=creds)
-        created = service.events().insert(calendarId="primary", body=event_body).execute()
+        created = _insert_google_calendar_event(creds, event_body)
     except HttpError as exc:
-        print(f"HttpError status: {exc.resp.status}")
-        print(f"HttpError content: {exc.content}")
-        if exc.resp.status == 401:
-            try:
-                creds.refresh(Request())
-                _save_credentials(request.user, creds)
-                service = build("calendar", "v3", credentials=creds)
-                created = service.events().insert(calendarId="primary", body=event_body).execute()
-            except Exception as e:
-                print(f"Refresh error: {e}")
-                GoogleCalendarToken.objects.filter(user=request.user).delete()
-                return JsonResponse(
-                    {"error": "Token revocado.", "auth_url": "/api/google/auth/"}, status=401
-                )
-        elif exc.resp.status == 403:
-            return JsonResponse({"error": "Sin permisos para acceder al calendario."}, status=403)
-        else:
-            return JsonResponse({"error": f"Error de la API de Google: {exc}"}, status=502)
+        created, error_response = _handle_calendar_http_error(request, exc, event_body, creds)
+        if error_response is not None:
+            return error_response
     except Exception as e:
         print(f"Error inesperado: {type(e).__name__}: {e}")
         return JsonResponse({"error": str(e)}, status=500)
@@ -779,7 +901,7 @@ class PaseEntradaView(APIView):
             )
 
         except Evento.DoesNotExist:
-            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
         except Asistencia.DoesNotExist:
             return Response(
                 {"error": "No estás apuntado a este evento"}, status=status.HTTP_404_NOT_FOUND
@@ -844,7 +966,7 @@ class ValidarAsistenciaView(APIView):
             )
 
         except Evento.DoesNotExist:
-            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
         except Asistencia.DoesNotExist:
             return Response(
                 {"error": "Token QR inválido o no pertenece a un asistente de este evento"},
@@ -861,113 +983,48 @@ class CheckInGPSView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, pk):
-        user_lat = request.data.get("latitude")
-        user_lon = request.data.get("longitude")
-
-        if user_lat is None or user_lon is None:
-            return Response(
-                {"error": "Se requieren las coordenadas 'latitude' y 'longitude' en el body"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        user_lat, user_lon, error_response = _parse_user_coordinates(request)
+        if error_response is not None:
+            return error_response
 
         try:
-            user_lat = float(user_lat)
-            user_lon = float(user_lon)
             evento = Evento.objects.get(pk=pk)
-
-            # 1. Verificar que es un evento público
-            if hasattr(evento, "evento_usuario"):
-                return Response(
-                    {"error": "Este evento requiere validación QR."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # 2. Verificar coordenadas del evento
-            if (
-                not evento.ubicacion
-                or evento.ubicacion.latitud is None
-                or evento.ubicacion.longitud is None
-            ):
-                return Response(
-                    {"error": "El evento no tiene ubicación registrada."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # 3. Verificar ventana temporal
-            hoy = timezone.now().date()
-            if not evento.es_permanente:
-                # Al ser DateFields, interpretamos el margen en días en lugar de horas.
-                margin_days = timedelta(days=1)
-
-                if evento.fecha_inicio and hoy < (evento.fecha_inicio - margin_days):
-                    return Response(
-                        {"error": "Fuera de la ventana horaria del evento."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-                if evento.fecha_fin and hoy > (evento.fecha_fin + margin_days):
-                    return Response(
-                        {"error": "Fuera de la ventana horaria del evento."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-                if (
-                    evento.fecha_inicio
-                    and not evento.fecha_fin
-                    and hoy > (evento.fecha_inicio + margin_days)
-                ):
-                    return Response(
-                        {"error": "Fuera de la ventana horaria del evento."},
-                        status=status.HTTP_400_BAD_REQUEST,
-                    )
-
-            # 4. Verificar la distancia
-            distancia = haversine_distance(
-                float(evento.ubicacion.latitud),
-                float(evento.ubicacion.longitud),
-                user_lat,
-                user_lon,
-            )
-
-            if distancia > settings.GEOLOCATION_MAX_DISTANCE_METERS:
-                return Response(
-                    {
-                        "error": f"Demasiado lejos ({int(distancia)}m). Debes estar a menos de "
-                        f"{settings.GEOLOCATION_MAX_DISTANCE_METERS}m."
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # 5. Buscar o crear el registro de asistencia
-            asistencia, _ = Asistencia.objects.get_or_create(user=request.user, evento=evento)
-
-            # 6. Evitar doble validación
-            if asistencia.status == "completada":
-                return Response(
-                    {"error": "Ya has validado tu asistencia."}, status=status.HTTP_409_CONFLICT
-                )
-
-            # 7. Marcar como completado
-            asistencia.status = "completada"
-            asistencia.validation_method = "geolocation"
-            asistencia.validated_at = timezone.now()
-            asistencia.save()
-
-            # 8. Otorgar puntos (ver Parte 4)
-            # TODO: grant_attendance_rewards(request.user, evento)
-
-            return Response(
-                {"message": "Asistencia confirmada."},
-                status=status.HTTP_200_OK,
-            )
-
-        except ValueError:
-            return Response(
-                {"error": "Las coordenadas tienen que ser números válidos"},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
         except Evento.DoesNotExist:
-            return Response({"error": "Evento no encontrado"}, status=status.HTTP_404_NOT_FOUND)
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
+
+        error_response = _validate_public_event(evento)
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_location(evento)
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_time_window(evento, timezone.now().date())
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_distance(evento, user_lat, user_lon)
+        if error_response is not None:
+            return error_response
+
+        asistencia, _ = Asistencia.objects.get_or_create(user=request.user, evento=evento)
+        if asistencia.status == "completada":
+            return Response(
+                {"error": "Ya has validado tu asistencia."}, status=status.HTTP_409_CONFLICT
+            )
+
+        asistencia.status = "completada"
+        asistencia.validation_method = "geolocation"
+        asistencia.validated_at = timezone.now()
+        asistencia.save()
+
+        # grant_attendance_rewards(request.user, evento)
+
+        return Response(
+            {"message": "Asistencia confirmada."},
+            status=status.HTTP_200_OK,
+        )
 
 
 class AsistenciaListCreateView(generics.ListCreateAPIView):

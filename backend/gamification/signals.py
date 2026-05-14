@@ -39,7 +39,7 @@ def evaluate_racha_fines_semana(user, badge):
         return False
 
     # Comprobar racha consecutiva
-    sorted_weeks = sorted(list(fines_semana_asistidos), reverse=True)
+    sorted_weeks = sorted(fines_semana_asistidos, reverse=True)
     current_streak = 1
     for i in range(len(sorted_weeks) - 1):
         if sorted_weeks[i] - sorted_weeks[i + 1] == timedelta(weeks=1):
@@ -52,7 +52,7 @@ def evaluate_racha_fines_semana(user, badge):
     return False
 
 
-def evaluate_evento_madrugada(user, badge):
+def evaluate_evento_madrugada(user, _badge):
     """
     Evalúa si el usuario ha asistido a un evento que ocurre de madrugada.
     """

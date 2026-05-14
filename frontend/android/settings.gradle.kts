@@ -27,4 +27,4 @@ plugins {
 }
 
 include(":app")
-
+rootProject.name = "aplec"
