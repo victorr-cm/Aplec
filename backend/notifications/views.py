@@ -81,3 +81,22 @@ class FCMDeviceRegisterView(APIView):
             {"status": "created" if created else "updated"},
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+
+
+class UserNotificationSettingView(generics.RetrieveUpdateAPIView):
+    """
+    GET /api/notifications/settings/
+    PATCH /api/notifications/settings/
+    Permite ver y modificar las preferencias de notificación del usuario.
+    """
+
+    from .serializers import UserNotificationSettingSerializer
+
+    serializer_class = UserNotificationSettingSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_object(self):
+        from .models import UserNotificationSetting
+
+        obj, _ = UserNotificationSetting.objects.get_or_create(user=self.request.user)
+        return obj
