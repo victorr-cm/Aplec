@@ -12,7 +12,20 @@
           "package_name": "com.aplec.app"
         }
       },
-      "oauth_client": [],
+      "oauth_client": [
+        {
+          "client_id": "000000000000-pkugb3lvluupg0rhlrpb1tvr3vi8m2d0.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aplec.app",
+            "certificate_hash": "0000000000000000000000000000000000000000"
+          }
+        },
+        {
+          "client_id": "000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
       "api_key": [
         {
           "current_key": "YOUR_FIREBASE_API_KEY__________________"
@@ -20,7 +33,12 @@
       ],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": []
+          "other_platform_oauth_client": [
+            {
+              "client_id": "000000000000-5o3l15utaj4s6ij1sqe2cb4vc2o44di2.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
         }
       }
     }
