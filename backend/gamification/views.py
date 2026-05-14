@@ -211,8 +211,6 @@ class UserComarcasProgressView(APIView):
             "fecha_descubrimiento": first_visit,
         }
 
-        return Response({"comarcas": data})
-
 
 class RankingPagination(PageNumberPagination):
     page_size = 10
@@ -293,8 +291,14 @@ class GlobalRankingView(APIView):
             "es_usuario_actual": True,
         }
 
-        return paginator.get_paginated_response(
-            {"ranking": ranking_data, "user_ranking": user_rank_info}
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "ranking": ranking_data,
+                "user_ranking": user_rank_info,
+            }
         )
 
 
@@ -397,8 +401,15 @@ class ComarcaRankingView(APIView):
             "es_usuario_actual": True,
         }
 
-        return paginator.get_paginated_response(
-            {"ranking": ranking_data, "user_ranking": user_rank_info, "comarca": comarca}
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "ranking": ranking_data,
+                "user_ranking": user_rank_info,
+                "comarca": comarca,
+            }
         )
 
 
@@ -487,8 +498,11 @@ class CategoriaRankingView(APIView):
             "es_usuario_actual": True,
         }
 
-        return paginator.get_paginated_response(
+        return Response(
             {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
                 "ranking": ranking_data,
                 "user_ranking": user_rank_info,
                 "categoria": categoria_nombre or categoria_id,
@@ -561,6 +575,7 @@ class RankingOptionsView(APIView):
                 "categorias": list(categorias),
             }
         )
+
     def _fuzzy_match(self, name, visited_comarcas):
         for v_name, v_date in visited_comarcas.items():
             if v_name.lower() == name.lower():
