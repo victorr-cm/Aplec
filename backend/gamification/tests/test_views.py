@@ -4,7 +4,7 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from events.models import Asistencia, Categoria, Evento, EventoUsuario
+from events.models import Asistencia, Categoria, Evento, EventoUsuario, Ubicacion
 from gamification.models import Badge, UserBadge
 
 User = get_user_model()
@@ -180,3 +180,114 @@ class UserBadgeProgressViewTest(TestCase):
         musica_cat = next(c for c in data2["categories"] if c["category"] == "musica")
         bronce = next(b for b in musica_cat["badges"] if b["name"] == "Música Bronce")
         self.assertTrue(bronce["earned"])
+
+
+class UserRankingViewTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+        # Usuarios
+        self.user1 = User.objects.create_user(
+            email="user1@test.com", username="user1", password="password"
+        )
+        self.user2 = User.objects.create_user(
+            email="user2@test.com", username="user2", password="password"
+        )
+        self.user3 = User.objects.create_user(
+            email="user3@test.com", username="user3", password="password"
+        )
+
+        # Ubicaciones
+        self.ubi_bcn = Ubicacion.objects.create(comarca="Barcelonès", ciudad="Barcelona")
+        self.ubi_maresme = Ubicacion.objects.create(comarca="Maresme", ciudad="Mataró")
+
+        # Categorías
+        self.cat_musica = Categoria.objects.create(nombre="Música")
+        self.cat_deporte = Categoria.objects.create(nombre="Deporte")
+
+        # Eventos
+        self.ev1 = Evento.objects.create(
+            titulo="Concierto BCN", ubicacion=self.ubi_bcn, activo=True
+        )
+        self.ev1.categorias.add(self.cat_musica)
+
+        self.ev2 = Evento.objects.create(titulo="Basket BCN", ubicacion=self.ubi_bcn, activo=True)
+        self.ev2.categorias.add(self.cat_deporte)
+
+        self.ev3 = Evento.objects.create(
+            titulo="Concierto Maresme", ubicacion=self.ubi_maresme, activo=True
+        )
+        self.ev3.categorias.add(self.cat_musica)
+
+        # Asistencias
+        # User 1: 3 asistencias (2 musica, 1 deporte) (2 BCN, 1 Maresme)
+        Asistencia.objects.create(user=self.user1, evento=self.ev1, status="completada")
+        Asistencia.objects.create(user=self.user1, evento=self.ev2, status="completada")
+        Asistencia.objects.create(user=self.user1, evento=self.ev3, status="completada")
+
+        # User 2: 2 asistencias (1 musica, 1 deporte) (2 BCN)
+        Asistencia.objects.create(user=self.user2, evento=self.ev1, status="completada")
+        Asistencia.objects.create(user=self.user2, evento=self.ev2, status="completada")
+
+        # User 3: 1 asistencia (1 musica) (1 BCN)
+        Asistencia.objects.create(user=self.user3, evento=self.ev1, status="completada")
+
+    def test_global_ranking(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/api/rankings/global/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+
+        self.assertEqual(len(data["ranking"]), 3)
+        self.assertEqual(data["ranking"][0]["user_id"], self.user1.id)
+        self.assertEqual(data["ranking"][0]["puntuacion"], 3)
+        self.assertEqual(data["ranking"][1]["user_id"], self.user2.id)
+        self.assertEqual(data["ranking"][1]["puntuacion"], 2)
+        self.assertEqual(data["ranking"][2]["user_id"], self.user3.id)
+        self.assertEqual(data["ranking"][2]["puntuacion"], 1)
+
+        self.assertEqual(data["user_ranking"]["posicion"], 1)
+
+    def test_comarca_ranking(self):
+        self.client.force_authenticate(user=self.user2)
+
+        # Ranking en Maresme: Solo user1 tiene asistencias
+        response = self.client.get("/api/rankings/comarca/", {"comarca": "Maresme"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+
+        self.assertEqual(data["ranking"][0]["user_id"], self.user1.id)
+        self.assertEqual(data["ranking"][0]["puntuacion"], 1)
+
+        # user2 debería tener puntuación 0 en Maresme
+        self.assertEqual(data["user_ranking"]["puntuacion"], 0)
+        # Posición 2 (user1 es pos 1, user3 tiene 0 pero user2 va después por username)
+        # En mi código: order_by("-asistencias_count", "username")
+        # user2 vs user3 -> user2 < user3 alfabéticamente
+        self.assertEqual(data["user_ranking"]["posicion"], 2)
+
+    def test_categoria_ranking(self):
+        self.client.force_authenticate(user=self.user3)
+
+        # Ranking en Deporte: user1(1), user2(1), user3(0)
+        response = self.client.get("/api/rankings/categoria/", {"categoria": "Deporte"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+
+        self.assertEqual(data["ranking"][0]["puntuacion"], 1)
+        self.assertEqual(data["ranking"][1]["puntuacion"], 1)
+        self.assertEqual(data["user_ranking"]["puntuacion"], 0)
+        self.assertEqual(data["user_ranking"]["posicion"], 3)
+
+    def test_ranking_options(self):
+        self.client.force_authenticate(user=self.user1)
+        response = self.client.get("/api/rankings/options/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        data = response.json()
+
+        self.assertIn("Barcelonès", data["comarcas"])
+        self.assertIn("Maresme", data["comarcas"])
+
+        cat_names = [c["nombre"] for c in data["categorias"]]
+        self.assertIn("Música", cat_names)
+        self.assertIn("Deporte", cat_names)
