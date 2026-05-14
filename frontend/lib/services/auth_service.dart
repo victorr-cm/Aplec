@@ -132,10 +132,7 @@ class AuthService {
     } catch (e, st) {
       debugPrint('Google Sign-In exception: $e');
       debugPrint('Stack trace: $st');
-      return {
-        'success': false,
-        'message': 'DEBUG: ${e.runtimeType}: $e',
-      };
+      return {'success': false, 'message': 'DEBUG: ${e.runtimeType}: $e'};
     }
   }
 
