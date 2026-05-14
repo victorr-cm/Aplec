@@ -56,12 +56,12 @@ class UbicacionModelTest(TestCase):
             longitud="2.15",
             ciudad="BCN",
         )
-        self.assertIsNone(ubi.direccion)
-        self.assertIsNone(ubi.codigo_postal)
-        self.assertIsNone(ubi.comarca)
-        self.assertIsNone(ubi.municipio)
-        self.assertIsNone(ubi.region)
-        self.assertIsNone(ubi.venue)
+        self.assertEqual(ubi.direccion, "")
+        self.assertEqual(ubi.codigo_postal, "")
+        self.assertEqual(ubi.comarca, "")
+        self.assertEqual(ubi.municipio, "")
+        self.assertEqual(ubi.region, "")
+        self.assertEqual(ubi.venue, "")
 
 
 class EventoModelTest(TestCase):
@@ -201,7 +201,7 @@ class AsistenciaModelTest(TestCase):
     def test_asistencia_defaults(self):
         asistencia = Asistencia.objects.create(user=self.user, evento=self.evento)
         self.assertEqual(asistencia.status, "registrada")
-        self.assertIsNone(asistencia.validation_method)
+        self.assertEqual(asistencia.validation_method, "")
         self.assertIsNone(asistencia.validated_at)
         self.assertIsNone(asistencia.qr_token)
         self.assertIsNone(asistencia.qr_token_expires_at)

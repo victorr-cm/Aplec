@@ -115,12 +115,12 @@ class _EventsSetupMixin:
             raw_data={"fuente": "dataset-x"},
         )
 
-        User = get_user_model()
-        self.user = User.objects.create_user(
+        user_model = get_user_model()
+        self.user = user_model.objects.create_user(
             email="testuser@example.com",
             password="password123",
         )
-        self.other_user = User.objects.create_user(
+        self.other_user = user_model.objects.create_user(
             email="otheruser@example.com",
             password="password123",
         )

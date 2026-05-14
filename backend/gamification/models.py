@@ -35,7 +35,7 @@ class Badge(models.Model):
     # Campos para insignias especiales
     is_special = models.BooleanField(default=False)
     condition_type = models.CharField(
-        max_length=50, choices=CONDITION_TYPE_CHOICES, blank=True, null=True
+        max_length=50, choices=CONDITION_TYPE_CHOICES, blank=True, default=""
     )
     condition_value = models.JSONField(default=dict, blank=True)
 

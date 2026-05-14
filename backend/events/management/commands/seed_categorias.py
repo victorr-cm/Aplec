@@ -24,7 +24,7 @@ class Command(BaseCommand):
 
         creadas = 0
         for nombre in categorias:
-            cat, created = Categoria.objects.get_or_create(nombre=nombre)
+            _cat, created = Categoria.objects.get_or_create(nombre=nombre)
             if created:
                 creadas += 1
                 self.stdout.write(f"  ✓ {nombre}")
