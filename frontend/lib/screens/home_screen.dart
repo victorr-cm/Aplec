@@ -28,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<EventProvider>().loadCategoriesAndEvents();
       context.read<EventProvider>().loadEvents().then((_) {
         // Load unread counts for visible events
         final chatProvider = context.read<ChatProvider>();
@@ -125,28 +126,14 @@ class _HomeScreenState extends State<HomeScreen> {
       body: SafeArea(
         child: Consumer<EventProvider>(
           builder: (context, provider, _) {
-            if (provider.isLoading) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.primary),
-              );
-            }
-
-            if (provider.error != null) {
-              return _buildError(provider);
-            }
-
-            if (provider.eventsToday.isEmpty && provider.eventsWeekly.isEmpty) {
-              return _buildEmpty();
-            }
-
-            return _buildSuccess(provider);
+            return _buildContent(provider);
           },
         ),
       ),
     );
   }
 
-  Widget _buildSuccess(EventProvider provider) {
+  Widget _buildContent(EventProvider provider) {
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
@@ -154,31 +141,40 @@ class _HomeScreenState extends State<HomeScreen> {
         children: [
           _buildHeader(),
           _buildSearchBar(),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text(
-              'Cerca de ti hoy',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 22,
-                fontFamily: 'Outfit',
-              ),
-            ),
-          ),
-          _buildHorizontalList(provider.eventsToday),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-            child: Text(
-              'Este fin de semana',
-              style: TextStyle(
-                fontWeight: FontWeight.w900,
-                fontSize: 22,
-                fontFamily: 'Outfit',
-              ),
-            ),
-          ),
-          _buildVerticalGrid(provider),
-          const SizedBox(height: 20),
+          if (_searchQuery.isEmpty) ...[
+            // ── Recomanats per a tu ──────────────────────────────────
+            _buildSectionTitle('Recomanats per a tu'),
+            _buildRecommendedPlaceholder(),
+            const SizedBox(height: 8),
+            // ── Seccions per categoria ───────────────────────────────
+            if (provider.isLoadingCategories)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 40),
+                child: Center(
+                  child: CircularProgressIndicator(color: AppColors.primary),
+                ),
+              )
+            else if (provider.categories.isEmpty &&
+                !provider.isLoadingCategories)
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: Text(
+                  'No hay categorías disponibles',
+                  style: TextStyle(color: Colors.grey),
+                ),
+              )
+            else
+              ...provider.categories.map((cat) {
+                final id = cat['id'] as int?;
+                final name =
+                    cat['nombre'] as String? ?? cat['name'] as String? ?? '';
+                if (id == null) return const SizedBox.shrink();
+                final events = provider.eventsByCategory[id] ?? [];
+                if (events.isEmpty) return const SizedBox.shrink();
+                return _buildCategorySection(name, events);
+              }),
+            const SizedBox(height: 80),
+          ],
         ],
       ),
     );
@@ -186,23 +182,134 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.all(20.0),
+      padding: const EdgeInsets.fromLTRB(1, 20, 20, 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Text(
-            AppStrings.appTitle,
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w900,
-              color: AppColors.primary,
-              letterSpacing: -1,
-              fontFamily: 'Outfit',
+          Image.asset(
+            'assets/images/logo.png',
+            height: 56,
+            fit: BoxFit.contain,
+            errorBuilder: (context, error, stackTrace) => Text(
+              AppStrings.appTitle,
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: AppColors.primary,
+                letterSpacing: -1,
+                fontFamily: 'Outfit',
+              ),
             ),
           ),
           const NotificationBell(),
         ],
       ),
+    );
+  }
+
+  Widget _buildSectionTitle(String title) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      child: Text(
+        title,
+        style: const TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 22,
+          fontFamily: 'Outfit',
+        ),
+      ),
+    );
+  }
+
+  /// Placeholder visual per a la secció de recomanats (sense events de moment)
+  Widget _buildRecommendedPlaceholder() {
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          colors: [
+            AppColors.primary.withValues(alpha: 0.12),
+            AppColors.primary.withValues(alpha: 0.04),
+          ],
+          begin: Alignment.centerLeft,
+          end: Alignment.centerRight,
+        ),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.18),
+          width: 1.2,
+        ),
+      ),
+      child: Row(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.primary.withValues(alpha: 0.15),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              Icons.auto_awesome_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Aviat disponible',
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: AppColors.primary,
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Les recomanacions personalitzades arriben ben aviat.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey[600],
+                    fontFamily: 'Outfit',
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Secció horitzontal per a una categoria
+  Widget _buildCategorySection(String categoryName, List<EventModel> events) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 20,
+            bottom: 6,
+          ),
+          child: Text(
+            categoryName,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 20,
+              fontFamily: 'Outfit',
+            ),
+          ),
+        ),
+        _buildHorizontalList(events),
+      ],
     );
   }
 
@@ -226,7 +333,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Buscar eventos, artistas...',
+                hintText: 'Cerca esdeveniments, artistes...',
                 hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -463,136 +570,5 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     );
-  }
-
-  Widget _buildVerticalGrid(EventProvider provider) {
-    final events = provider.eventsWeekly;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Column(
-        children: [
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 2,
-              mainAxisSpacing: 15,
-              crossAxisSpacing: 15,
-              childAspectRatio: 0.8,
-            ),
-            itemCount: events.length,
-            itemBuilder: (context, index) {
-              final event = events[index];
-              return GestureDetector(
-                onTap: () => _navigateToDetail(event),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Container(
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          color: Colors.grey[300],
-                          image: event.imageUrl.isNotEmpty
-                              ? DecorationImage(
-                                  image: CachedNetworkImageProvider(
-                                    event.imageUrl,
-                                  ),
-                                  fit: BoxFit.cover,
-                                )
-                              : null,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      event.title,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          event.date,
-                          style: TextStyle(
-                            color: Colors.grey[600],
-                            fontSize: 12,
-                          ),
-                        ),
-                        Consumer<ChatProvider>(
-                          builder: (context, chat, _) {
-                            final count =
-                                chat.unreadCounts[int.parse(event.id)] ?? 0;
-                            if (count == 0) return const SizedBox.shrink();
-                            return Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 6,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Colors.red,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                count > 99 ? '99+' : '$count',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          if (provider.hasMore)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              child: provider.isLoadingMore
-                  ? const CircularProgressIndicator(color: AppColors.primary)
-                  : TextButton(
-                      onPressed: () =>
-                          context.read<EventProvider>().loadMoreEvents(),
-                      child: const Text('Cargar más eventos'),
-                    ),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildError(EventProvider provider) {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.error_outline, size: 60, color: Colors.red),
-          const SizedBox(height: 16),
-          Text(provider.error ?? AppStrings.error),
-          const SizedBox(height: 16),
-          ElevatedButton(
-            onPressed: provider.loadEvents,
-            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-            child: const Text(AppStrings.retry),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildEmpty() {
-    return const Center(child: Text(AppStrings.noData));
   }
 }
