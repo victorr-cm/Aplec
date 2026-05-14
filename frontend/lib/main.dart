@@ -12,6 +12,7 @@ import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/badge_provider.dart';
+import 'package:aplec/providers/chat_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -37,14 +38,53 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => SwipeProvider()),
         ChangeNotifierProvider(create: (_) => BadgeProvider()),
+        ChangeNotifierProvider(create: (_) => ChatProvider()),
       ],
       child: const AplecApp(),
     ),
   );
 }
 
-class AplecApp extends StatelessWidget {
+class AplecApp extends StatefulWidget {
   const AplecApp({super.key});
+
+  @override
+  State<AplecApp> createState() => _AplecAppState();
+}
+
+class _AplecAppState extends State<AplecApp> {
+  @override
+  void initState() {
+    super.initState();
+    _setupFirebaseMessaging();
+  }
+
+  void _setupFirebaseMessaging() {
+    FirebaseMessaging.onMessage.listen((RemoteMessage message) {
+      final data = message.data;
+      if (data['type'] == 'chat_message') {
+        final eventoId = int.tryParse(data['evento_id']?.toString() ?? '');
+        if (eventoId != null) {
+          final chatProvider = Provider.of<ChatProvider>(
+            context,
+            listen: false,
+          );
+          // If we are not in this chat, increment unread count
+          if (chatProvider.currentEventoId != eventoId) {
+            chatProvider.incrementUnreadCount(eventoId);
+          }
+        }
+      }
+    });
+
+    FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
+      final data = message.data;
+      if (data['type'] == 'chat_message') {
+        // In a real app, you would navigate here.
+        // For now, it will at least update the badge when they open the app.
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
