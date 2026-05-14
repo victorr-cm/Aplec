@@ -35,7 +35,7 @@ class FCMDevice(models.Model):
         related_name="fcm_devices",
     )
     registration_id = models.TextField(unique=True)
-    device_id = models.CharField(max_length=255, blank=True, null=True)
+    device_id = models.CharField(max_length=255, blank=True, default="")
     active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

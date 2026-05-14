@@ -40,10 +40,8 @@ android {
 
     buildTypes {
         debug {
-            signingConfig = signingConfigs.getByName("teamDebug")
         }
         release {
-            signingConfig = signingConfigs.getByName("teamDebug")
         }
     }
 }

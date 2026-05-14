@@ -47,8 +47,8 @@ def notify_assistants(event, title, body):
 
     from django.contrib.auth import get_user_model
 
-    User = get_user_model()
-    users = User.objects.filter(id__in=all_user_ids)
+    user_model = get_user_model()
+    users = user_model.objects.filter(id__in=all_user_ids)
 
     for user in users:
         send_push_notification(user, title, body)

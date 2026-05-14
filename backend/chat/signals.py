@@ -15,7 +15,7 @@ def create_chatroom_on_asistencia(sender, instance, created, **kwargs):
     """
     if created:
         evento = instance.evento
-        room, room_created = ChatRoom.objects.get_or_create(
+        room, _room_created = ChatRoom.objects.get_or_create(
             evento=evento,
             defaults={
                 "is_active": True,
@@ -38,7 +38,7 @@ def create_chatroom_on_solicitud_aceptada(sender, instance, created, **kwargs):
     """
     if instance.estado == "aceptada":
         evento = instance.evento_usuario.evento
-        room, room_created = ChatRoom.objects.get_or_create(
+        room, _room_created = ChatRoom.objects.get_or_create(
             evento=evento,
             defaults={
                 "is_active": True,

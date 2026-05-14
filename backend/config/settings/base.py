@@ -5,6 +5,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
+REDIS_URL = "redis://redis:6379/0"
+
+
 def env(key, default=None):
     """Lee una variable de entorno o devuelve el default."""
     return os.environ.get(key, default)
@@ -246,8 +249,8 @@ LOGGING = {
 
 # ---------- Celery ----------
 
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/0")
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", REDIS_URL)
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
@@ -267,7 +270,7 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [env("REDIS_URL", "redis://redis:6379/0")],
+            "hosts": [env("REDIS_URL", REDIS_URL)],
             "capacity": 1500,  # Máximo de mensajes en memoria por canal
             "expiry": 10,  # TTL de mensajes en segundos
         },
