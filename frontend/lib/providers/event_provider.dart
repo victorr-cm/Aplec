@@ -116,13 +116,13 @@ class EventProvider extends ChangeNotifier {
           ..addAll(events);
 
         if (kDebugMode) {
-          debugPrint('API RESPONSE (feed): ${events.length} recommended events');
+          debugPrint(
+            'API RESPONSE (feed): ${events.length} recommended events',
+          );
         }
       } else {
         if (kDebugMode) {
-          debugPrint(
-            'API ERROR (feed): status ${response.statusCode}',
-          );
+          debugPrint('API ERROR (feed): status ${response.statusCode}');
         }
       }
     } catch (e) {
