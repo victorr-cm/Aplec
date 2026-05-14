@@ -8,6 +8,7 @@ class Notification(models.Model):
         ("recordatorio", "Recordatorio"),
         ("decision", "Decisión"),
         ("chat", "Mensaje de chat"),
+        ("inactividad", "Inactividad"),
     ]
 
     user = models.ForeignKey(
