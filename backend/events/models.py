@@ -13,15 +13,15 @@ class Categoria(models.Model):
 class Ubicacion(models.Model):
     latitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
     longitud = models.DecimalField(max_digits=9, decimal_places=6, null=True, blank=True)
-    ciudad = models.CharField(max_length=100, null=True, blank=True)
-    direccion = models.CharField(max_length=255, blank=True, null=True)
-    codigo_postal = models.CharField(max_length=100, blank=True, null=True)
-    comarca = models.CharField(max_length=100, blank=True, null=True)
-    municipio = models.CharField(max_length=100, blank=True, null=True)
-    region = models.CharField(max_length=100, blank=True, null=True)
-    venue = models.CharField(max_length=255, blank=True, null=True)
+    ciudad = models.CharField(max_length=100, blank=True, default="")
+    direccion = models.CharField(max_length=255, blank=True, default="")
+    codigo_postal = models.CharField(max_length=100, blank=True, default="")
+    comarca = models.CharField(max_length=100, blank=True, default="")
+    municipio = models.CharField(max_length=100, blank=True, default="")
+    region = models.CharField(max_length=100, blank=True, default="")
+    venue = models.CharField(max_length=255, blank=True, default="")
     email = models.EmailField(blank=True, null=True)
-    telefono = models.CharField(max_length=100, blank=True, null=True)
+    telefono = models.CharField(max_length=100, blank=True, default="")
 
     class Meta:
         indexes = [
@@ -66,23 +66,23 @@ class Evento(models.Model):
     categorias = models.ManyToManyField(Categoria, blank=True, related_name="eventos")
     tipo = models.CharField(max_length=50, default="api")
     titulo = models.CharField(max_length=500)
-    subtitulo = models.CharField(max_length=500, blank=True, null=True)
-    descripcion = models.TextField(blank=True, null=True)
+    subtitulo = models.CharField(max_length=500, blank=True, default="")
+    descripcion = models.TextField(blank=True, default="")
     precio_entrada = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     url_web = models.URLField(max_length=2000, blank=True, null=True)  # web oficial del evento
     url_entrades = models.URLField(
         max_length=2000, blank=True, null=True
     )  # URL de compra de entradas
     nom_boto_entrades = models.CharField(
-        max_length=255, blank=True, null=True
+        max_length=255, blank=True, default=""
     )  # texto del botón de compra (anticpades, abonament... lo pone en el dataset si lo queremos)
-    horario = models.TextField(blank=True, null=True)
+    horario = models.TextField(blank=True, default="")
     es_gratuito = models.BooleanField(default=False)
     es_permanente = models.BooleanField(default=False)
     ocultar_fechas = models.BooleanField(
         default=False
     )  # eventos permanentes sin fechas concretas, util para el frontend
-    modalidad = models.CharField(max_length=255, blank=True, null=True)
+    modalidad = models.CharField(max_length=255, blank=True, default="")
     fecha_inicio = models.DateField(null=True, blank=True)
     fecha_fin = models.DateField(null=True, blank=True)
     fecha_fin_aproximada = models.BooleanField(default=False)
@@ -134,8 +134,8 @@ class EventoUsuario(models.Model):
         on_delete=models.CASCADE,
         related_name="eventos",
     )
-    visibilidad = models.CharField(max_length=100, blank=True, null=True)
-    estado_moderacion = models.CharField(max_length=100, blank=True, null=True)
+    visibilidad = models.CharField(max_length=100, blank=True, default="")
+    estado_moderacion = models.CharField(max_length=100, blank=True, default="")
     max_participantes = models.IntegerField(default=1)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -195,8 +195,8 @@ class Asistencia(models.Model):
     validation_method = models.CharField(
         max_length=15,
         choices=[("qr", "QR"), ("geolocation", "Geolocalización")],
-        null=True,
         blank=True,
+        default="",
     )
     validated_at = models.DateTimeField(null=True, blank=True)
 
@@ -235,7 +235,7 @@ class GoogleCalendarToken(models.Model):
         related_name="google_calendar_token",
     )
     access_token = models.TextField()
-    refresh_token = models.TextField(blank=True, null=True)
+    refresh_token = models.TextField(blank=True, default="")
     token_uri = models.CharField(
         max_length=255,
         default="https://oauth2.googleapis.com/token",

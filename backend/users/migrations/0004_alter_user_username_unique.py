@@ -2,8 +2,8 @@ from django.db import migrations, models
 
 
 def blank_to_null(apps, schema_editor):
-    User = apps.get_model("users", "User")
-    User.objects.filter(username="").update(username=None)
+    user_model = apps.get_model("users", "User")
+    user_model.objects.filter(username="").update(username=None)
 
 
 class Migration(migrations.Migration):

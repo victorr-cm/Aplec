@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../models/user_model.dart';
@@ -128,11 +129,10 @@ class AuthService {
         'success': false,
         'message': 'El servidor no responde. Inténtalo más tarde.',
       };
-    } catch (_) {
-      return {
-        'success': false,
-        'message': 'Error al iniciar sesión con Google. Inténtalo de nuevo.',
-      };
+    } catch (e, st) {
+      debugPrint('Google Sign-In exception: $e');
+      debugPrint('Stack trace: $st');
+      return {'success': false, 'message': 'DEBUG: ${e.runtimeType}: $e'};
     }
   }
 

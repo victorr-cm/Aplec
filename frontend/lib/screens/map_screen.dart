@@ -10,15 +10,16 @@ import '../providers/event_provider.dart';
 import '../models/event_model.dart';
 import '../screens/event_detail_screen.dart';
 import 'package:geolocator/geolocator.dart';
-import '../services/api_service_filtros.dart'; // <-- AÑADIDO: Importación del servicio
 
-const Map<String, List<String>> kLocationOptions = {
-  'Barcelona y alrededores': ['comarca', 'Barcelonès'],
-  'Girona y alrededores': ['comarca', 'Gironès'],
-  'Lleida': ['ciudad', 'Lleida'],
-  'Tarragona y alrededores': ['comarca', 'Tarragonès'],
-  'Vallès (Sabadell, Terrassa...)': ['comarca', 'Vallès'],
-  'Bages (Manresa...)': ['comarca', 'Bages'],
+// Opciones de zona: [tipo_filtro, valor_en_bd, coordenadas_mapa]
+// NOTA: el campo 'comarca' en la BD no está poblado en los datos externos.
+// El campo 'ciudad' tiene valores reales (en minúsculas: barcelona, girona, etc.)
+// por eso usamos 'ciudad' con icontains para todas las zonas.
+const Map<String, List<dynamic>> kLocationOptions = {
+  'Barcelona': ['ciudad', 'barcelona', LatLng(41.3851, 2.1734)],
+  'Girona': ['ciudad', 'girona', LatLng(41.9794, 2.8214)],
+  'Lleida': ['ciudad', 'lleida', LatLng(41.6167, 0.6222)],
+  'Tarragona': ['ciudad', 'tarragona', LatLng(41.1189, 1.2445)],
 };
 
 class MapScreen extends StatefulWidget {
@@ -41,14 +42,14 @@ class _MapScreenState extends State<MapScreen> {
   DateTime? _selectedDate;
   DateTimeRange? _selectedDateRange;
   String _dateQuickFilter = '';
-  RangeValues _priceRange = const RangeValues(0, 100);
+  RangeValues _priceRange = const RangeValues(0, 200);
   String _priceType = '';
   String _searchQuery = '';
 
   // User location state
   LatLng? _userLocation;
   StreamSubscription<Position>? _positionStreamSubscription;
-  // <-- AÑADIDO: Variables para la búsqueda en el backend
+
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
 
@@ -68,42 +69,43 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      _fetchCategories();
       _initLocationService();
       _updateEventsInView();
     });
+  }
+
+  Future<void> _fetchCategories() async {
+    final eventProvider = Provider.of<EventProvider>(context, listen: false);
+    await eventProvider.fetchCategories();
   }
 
   Future<void> _initLocationService() async {
     bool serviceEnabled;
     LocationPermission permission;
 
-    // Test if location services are enabled.
     serviceEnabled = await Geolocator.isLocationServiceEnabled();
     if (!serviceEnabled) return;
 
     permission = await Geolocator.checkPermission();
     if (permission == LocationPermission.denied) {
-      // Permission screen should have handled this, but just in case
       return;
     }
 
     if (permission == LocationPermission.deniedForever) return;
 
-    // Get initial position
     try {
       final position = await Geolocator.getCurrentPosition();
       if (mounted) {
         setState(() {
           _userLocation = LatLng(position.latitude, position.longitude);
         });
-        // Optionally move to user location on start
         _mapController.move(_userLocation!, 15.0);
       }
     } catch (e) {
       debugPrint('Error getting initial position: $e');
     }
 
-    // Listen to location changes
     _positionStreamSubscription =
         Geolocator.getPositionStream(
           locationSettings: const LocationSettings(
@@ -129,12 +131,7 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
 
-    context.read<EventProvider>().loadMapEvents(
-      latMin: bounds.south,
-      latMax: bounds.north,
-      lonMin: bounds.west,
-      lonMax: bounds.east,
-    );
+    _fetchMapEventsWithCurrentFilters(bounds);
   }
 
   void _onPositionChanged(MapCamera camera, bool hasGesture) {
@@ -145,7 +142,6 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
-  // <-- AÑADIDO: Nueva función de búsqueda similar a la del Home
   void _onSearchChanged(String value) {
     setState(() {
       _searchQuery = value;
@@ -158,7 +154,7 @@ class _MapScreenState extends State<MapScreen> {
         _searchResults = [];
         _isSearching = false;
       });
-      _applyFiltersToProvider(); // Refrescar los pines del mapa sin filtro de texto
+      _applyFiltersToProvider();
       return;
     }
 
@@ -167,14 +163,14 @@ class _MapScreenState extends State<MapScreen> {
         _isSearching = true;
       });
 
-      // 1. Actualizamos los pines del mapa aplicando el nuevo texto
       _applyFiltersToProvider();
 
-      // 2. Buscamos en el backend para rellenar el dropdown
       try {
-        final results = await ApiServiceFiltros().getFilteredEvents(
-          search: value,
+        final eventProvider = Provider.of<EventProvider>(
+          context,
+          listen: false,
         );
+        final results = await eventProvider.searchEvents(value);
         if (mounted) {
           setState(() {
             _searchResults = results;
@@ -232,6 +228,10 @@ class _MapScreenState extends State<MapScreen> {
   };
 
   void _openFilterDrawer() {
+    final availableCategories = Provider.of<EventProvider>(
+      context,
+      listen: false,
+    ).categories;
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -239,6 +239,7 @@ class _MapScreenState extends State<MapScreen> {
       builder: (context) => _FilterDrawer(
         selectedLocation: _selectedLocation,
         selectedCategories: _selectedCategories,
+        availableCategories: availableCategories,
         dateQuickFilter: _dateQuickFilter,
         selectedDate: _selectedDate,
         selectedDateRange: _selectedDateRange,
@@ -264,23 +265,35 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   void _applyFiltersToProvider() {
+    if (!mounted) return;
+
+    if (_selectedLocation != null &&
+        kLocationOptions.containsKey(_selectedLocation)) {
+      final option = kLocationOptions[_selectedLocation]!;
+      final LatLng targetCoords = option[2] as LatLng;
+      // Mover la cámara al centro de la zona seleccionada
+      _mapController.move(targetCoords, 12.0);
+    }
+    // Siempre lanzar el fetch de forma explícita con los filtros actuales.
+    // Cuando hay comarca/ciudad el bbox no se envía (ver _fetchMapEventsWithCurrentFilters),
+    // así que no hay riesgo de que el AND bbox+comarca devuelva 0 resultados.
+    final bounds = _mapController.camera.visibleBounds;
+    _fetchMapEventsWithCurrentFilters(bounds);
+  }
+
+  void _fetchMapEventsWithCurrentFilters(LatLngBounds bounds) {
     final eventProvider = Provider.of<EventProvider>(context, listen: false);
 
-    List<int> catIds = [];
-    for (String cat in _selectedCategories) {
-      if (cat == 'Música') {
-        catIds.add(1);
-      } else if (cat == 'Teatro') {
-        catIds.add(2);
-      } else if (cat == 'Museos/Arte') {
-        catIds.add(3);
-      } else if (cat == 'Literatura') {
-        catIds.add(4);
-      } else if (cat == 'Tradicional') {
-        catIds.add(5);
-      } else {
-        catIds.add(6); // default o crear mas mapeos
-      }
+    // Resolve selected category names to real backend IDs
+    final availableCategories = eventProvider.categories;
+    final List<int> catIds = [];
+    for (final cat in _selectedCategories) {
+      final match = availableCategories.firstWhere(
+        (c) => (c['nombre'] ?? '').toString() == cat,
+        orElse: () => {},
+      );
+      final id = match['id'];
+      if (id != null) catIds.add(id as int);
     }
 
     String? ciudadParam;
@@ -288,8 +301,8 @@ class _MapScreenState extends State<MapScreen> {
     if (_selectedLocation != null &&
         kLocationOptions.containsKey(_selectedLocation)) {
       final option = kLocationOptions[_selectedLocation]!;
-      final type = option[0];
-      final value = option[1];
+      final type = option[0] as String;
+      final value = option[1] as String;
       if (type == 'comarca') {
         comarcaParam = value;
       } else {
@@ -297,13 +310,31 @@ class _MapScreenState extends State<MapScreen> {
       }
     }
 
-    eventProvider.loadEvents(
+    // precio_max: solo enviar si el slider no está al máximo (200)
+    final double? precioMax =
+        (_priceType == 'gratis' || _priceRange.end >= 200.0)
+        ? null
+        : _priceRange.end;
+
+    // Siempre filtrar desde hoy si el usuario no ha elegido fecha de inicio.
+    final today = DateTime.now();
+    final defaultFechaDesde = DateTime(today.year, today.month, today.day);
+    final fechaDesde =
+        _selectedDate ?? _selectedDateRange?.start ?? defaultFechaDesde;
+    final fechaHasta = _selectedDate ?? _selectedDateRange?.end;
+    final bool hasLocationFilter = comarcaParam != null || ciudadParam != null;
+
+    eventProvider.loadMapEvents(
+      latMin: hasLocationFilter ? null : bounds.south,
+      latMax: hasLocationFilter ? null : bounds.north,
+      lonMin: hasLocationFilter ? null : bounds.west,
+      lonMax: hasLocationFilter ? null : bounds.east,
       ciudad: ciudadParam,
       comarca: comarcaParam,
       categorias: catIds.isNotEmpty ? catIds : null,
-      fechaDesde: _selectedDate ?? _selectedDateRange?.start,
-      fechaHasta: _selectedDate ?? _selectedDateRange?.end,
-      precioMax: _priceRange.end == 100.0 ? null : _priceRange.end,
+      fechaDesde: fechaDesde,
+      fechaHasta: fechaHasta,
+      precioMax: precioMax,
       esGratuito: _priceType == 'gratis'
           ? true
           : (_priceType == 'pago' ? false : null),
@@ -488,7 +519,7 @@ class _MapScreenState extends State<MapScreen> {
                               child: TextField(
                                 controller: _searchController,
                                 decoration: InputDecoration(
-                                  hintText: 'Buscar eventos, artistas...',
+                                  hintText: 'Cerca esdeveniments, artistes...',
                                   hintStyle: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 15,
@@ -497,7 +528,6 @@ class _MapScreenState extends State<MapScreen> {
                                     Icons.search,
                                     color: Colors.grey,
                                   ),
-                                  // <-- AÑADIDO: Botón para limpiar el buscador
                                   suffixIcon: _searchQuery.isNotEmpty
                                       ? IconButton(
                                           icon: const Icon(
@@ -516,8 +546,7 @@ class _MapScreenState extends State<MapScreen> {
                                     vertical: 15,
                                   ),
                                 ),
-                                onChanged:
-                                    _onSearchChanged, // <-- AÑADIDO: Llama a la nueva función
+                                onChanged: _onSearchChanged,
                               ),
                             ),
                           ),
@@ -796,7 +825,12 @@ class _MapScreenState extends State<MapScreen> {
       final label = _priceType == 'gratis' ? 'Gratis' : 'De pago';
       chips.add(
         _filterChip(label, () {
-          setState(() => _priceType = '');
+          setState(() {
+            _priceType = '';
+            // Bug fix: resetear el slider también, si no se envía precio_max=0
+            // al backend que excluye todos los eventos con precio null.
+            _priceRange = const RangeValues(0, 200);
+          });
           _applyFiltersToProvider();
         }),
       );
@@ -839,6 +873,7 @@ class _MapScreenState extends State<MapScreen> {
 class _FilterDrawer extends StatefulWidget {
   final String? selectedLocation;
   final Set<String> selectedCategories;
+  final List<Map<String, dynamic>> availableCategories;
   final String dateQuickFilter;
   final DateTime? selectedDate;
   final DateTimeRange? selectedDateRange;
@@ -858,6 +893,7 @@ class _FilterDrawer extends StatefulWidget {
   const _FilterDrawer({
     required this.selectedLocation,
     required this.selectedCategories,
+    required this.availableCategories,
     required this.dateQuickFilter,
     required this.selectedDate,
     required this.selectedDateRange,
@@ -878,14 +914,6 @@ class _FilterDrawerState extends State<_FilterDrawer> {
   late DateTime? _endDate;
   late RangeValues _priceRange;
   late String _priceType;
-
-  static const List<String> _allCategories = [
-    'Música',
-    'Teatro',
-    'Museos/Arte',
-    'Literatura',
-    'Tradicional',
-  ];
 
   static final List<String> _allLocations = kLocationOptions.keys.toList();
 
@@ -952,7 +980,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                           _dateQuick = '';
                           _startDate = null;
                           _endDate = null;
-                          _priceRange = const RangeValues(0, 100);
+                          _priceRange = const RangeValues(0, 200);
                           _priceType = '';
                         });
                       },
@@ -1068,44 +1096,61 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Category ----
   Widget _buildCategorySection() {
+    final cats = widget.availableCategories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _sectionTitle(Icons.category_outlined, 'Categoría'),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: _allCategories.map((cat) {
-            final selected = _categories.contains(cat);
-            return FilterChip(
-              label: Text(cat),
-              selected: selected,
-              onSelected: (val) {
-                setState(() {
-                  if (val) {
-                    _categories.add(cat);
-                  } else {
-                    _categories.remove(cat);
-                  }
-                });
-              },
-              selectedColor: AppColors.primary.withValues(alpha: 0.2),
-              checkmarkColor: AppColors.primary,
-              labelStyle: TextStyle(
-                color: selected ? AppColors.primary : Colors.black87,
-                fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-              ),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(
-                  color: selected ? AppColors.primary : Colors.grey[300]!,
+        if (cats.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+              child: SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  color: AppColors.primary,
                 ),
               ),
-              backgroundColor: Colors.white,
-            );
-          }).toList(),
-        ),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: cats.map((catMap) {
+              final catName = (catMap['nombre'] ?? '').toString();
+              final selected = _categories.contains(catName);
+              return FilterChip(
+                label: Text(catName),
+                selected: selected,
+                onSelected: (val) {
+                  setState(() {
+                    if (val) {
+                      _categories.add(catName);
+                    } else {
+                      _categories.remove(catName);
+                    }
+                  });
+                },
+                selectedColor: AppColors.primary.withValues(alpha: 0.2),
+                checkmarkColor: AppColors.primary,
+                labelStyle: TextStyle(
+                  color: selected ? AppColors.primary : Colors.black87,
+                  fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                  side: BorderSide(
+                    color: selected ? AppColors.primary : Colors.grey[300]!,
+                  ),
+                ),
+                backgroundColor: Colors.white,
+              );
+            }).toList(),
+          ),
       ],
     );
   }
@@ -1318,11 +1363,11 @@ class _FilterDrawerState extends State<_FilterDrawer> {
           child: RangeSlider(
             values: _priceRange,
             min: 0,
-            max: 100,
-            divisions: 20,
+            max: 200,
+            divisions: 40,
             labels: RangeLabels(
               '${_priceRange.start.round()} €',
-              '${_priceRange.end.round()} €',
+              _priceRange.end >= 200 ? 'Máx.' : '${_priceRange.end.round()} €',
             ),
             onChanged: (values) {
               setState(() {
@@ -1346,7 +1391,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
             if (_priceType == 'gratis') {
               _priceRange = const RangeValues(0, 0);
             } else if (_priceType == 'pago') {
-              _priceRange = const RangeValues(1, 100);
+              _priceRange = const RangeValues(1, 200);
             }
           });
         },

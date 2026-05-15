@@ -68,7 +68,7 @@ class FCMDeviceRegisterView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        device, created = FCMDevice.objects.update_or_create(
+        _device, created = FCMDevice.objects.update_or_create(
             registration_id=registration_id,
             defaults={
                 "user": request.user,

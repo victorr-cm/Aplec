@@ -21,7 +21,7 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate_username(self, value):
-        if not re.match(r"^[a-zA-Z0-9_]+$", value):
+        if not re.match(r"^[\w]+$", value):
             raise serializers.ValidationError(
                 "Solo se permiten letras, números y guiones bajos.",
             )
@@ -34,7 +34,7 @@ class RegisterSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
             raise serializers.ValidationError(
-                {"password_confirm": "Las contraseñas no coinciden."},
+                {"password_confirm": "Las contraseñas no coinciden."},  # NOSONAR
             )
         password_validation.validate_password(attrs["password"])
         return attrs
@@ -129,7 +129,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs["new_password"] != attrs["new_password_confirm"]:
             raise serializers.ValidationError(
-                {"new_password_confirm": "Las contraseñas no coinciden."},
+                {"new_password_confirm": "Las contraseñas no coinciden."},  # NOSONAR
             )
         password_validation.validate_password(
             attrs["new_password"],

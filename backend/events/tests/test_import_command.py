@@ -116,7 +116,7 @@ class ImportCommandTest(TestCase):
         call_command("importar_dades_obertes", desde="2026-10-10")
 
         # Verificar que el $where en el request incluye la fecha
-        args, kwargs = mock_get.call_args
+        _args, kwargs = mock_get.call_args
         params = kwargs.get("params", {})
         self.assertIn("data_inici >= '2026-10-10T00:00:00'", params.get("$where", ""))
 
@@ -128,7 +128,7 @@ class ImportCommandTest(TestCase):
 
         call_command("importar_dades_obertes", solo_activos=True)
 
-        args, kwargs = mock_get.call_args
+        _args, kwargs = mock_get.call_args
         params = kwargs.get("params", {})
         where = params.get("$where", "")
         self.assertIn("data_fi >= '", where)
@@ -144,7 +144,7 @@ class ImportCommandTest(TestCase):
         call_command("importar_dades_obertes")
 
         # Verificar que se envió el header X-App-Token desde el entorno
-        args, kwargs = mock_get.call_args
+        _args, kwargs = mock_get.call_args
         headers = kwargs.get("headers", {})
         self.assertEqual(headers.get("X-App-Token"), "token-del-env")
 

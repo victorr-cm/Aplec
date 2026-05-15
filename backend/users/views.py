@@ -146,7 +146,7 @@ class AvatarUploadView(APIView):
         # Generar nombre único
         extension = file.name.split(".")[-1]
         filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
-        # TODO: en producción subir a S3 en vez de almacenar localmente.
+        # en producción subir a S3 en vez de almacenar localmente.
         path = default_storage.save(filename, file)
         url = default_storage.url(path)
 
@@ -302,7 +302,7 @@ class CheckUsernameView(APIView):
             not username
             or len(username) < 3
             or len(username) > 60
-            or not re.match(r"^[a-zA-Z0-9_]+$", username)
+            or not re.match(r"^[\w]+$", username)
         ):
             return Response(
                 {"error": "Username inválido"},

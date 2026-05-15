@@ -19,11 +19,11 @@ class ModerationTest(TestCase):
         self.assertEqual(len(found), 0)
 
     def test_contains_banned_words_case_insensitive(self):
-        has_banned, found = contains_banned_words("MIERDA")
+        has_banned, _found = contains_banned_words("MIERDA")
         self.assertTrue(has_banned)
 
     def test_contains_banned_words_word_boundary(self):
-        has_banned, found = contains_banned_words("maravilloso")
+        has_banned, _found = contains_banned_words("maravilloso")
         self.assertFalse(has_banned)
 
     def test_sanitize_message(self):

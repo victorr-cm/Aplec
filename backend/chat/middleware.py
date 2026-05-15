@@ -21,7 +21,9 @@ class JWTAuthMiddleware(BaseMiddleware):
     async def __call__(self, scope, receive, send):
         # Extraer token de query string
         query_string = scope.get("query_string", b"").decode()
-        query_params = dict(qc.split("=") for qc in query_string.split("&") if "=" in qc)
+        query_params = {
+            qc.split("=")[0]: qc.split("=")[1] for qc in query_string.split("&") if "=" in qc
+        }
         token_string = query_params.get("token")
 
         if token_string:
