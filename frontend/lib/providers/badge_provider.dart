@@ -84,10 +84,7 @@ class BadgeProvider extends ChangeNotifier {
 
   /// Refresh everything (pull-to-refresh).
   Future<void> refreshAll() async {
-    await Future.wait([
-      loadBadges(),
-      loadComarcas(),
-    ]);
+    await Future.wait([loadBadges(), loadComarcas()]);
   }
 
   /// Refresh badges (pull-to-refresh or after an event attendance).
