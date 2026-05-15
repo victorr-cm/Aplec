@@ -146,4 +146,29 @@ class BadgeService {
       earnedBadges: totalEarned,
     );
   }
+
+  /// Fetches the comarca discovery progress for the authenticated user.
+  ///
+  /// Endpoint: `GET /api/usuarios/me/comarcas/`
+  ///
+  /// Returns a list of maps with comarca status, or an empty list if fails.
+  Future<List<dynamic>> fetchComarcas() async {
+    try {
+      final response = await _apiService.get(
+        '/usuarios/me/comarcas/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(response.bodyBytes));
+        if (data is Map<String, dynamic> && data.containsKey('comarcas')) {
+          return data['comarcas'] as List<dynamic>;
+        }
+      }
+      return [];
+    } catch (e) {
+      if (kDebugMode) debugPrint('BadgeService: Error fetching comarcas – $e');
+      return [];
+    }
+  }
 }
