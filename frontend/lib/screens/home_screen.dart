@@ -28,6 +28,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<EventProvider>().loadRecommendedEvents();
       context.read<EventProvider>().loadCategoriesAndEvents();
       context.read<EventProvider>().loadEvents().then((_) {
         // Load unread counts for visible events
@@ -142,9 +143,9 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildHeader(),
           _buildSearchBar(),
           if (_searchQuery.isEmpty) ...[
-            // ── Recomanats per a tu ──────────────────────────────────
+            // ── Recomanats per a tu ─────────────────────────────────────
             _buildSectionTitle('Recomanats per a tu'),
-            _buildRecommendedPlaceholder(),
+            _buildRecommendedSection(provider),
             const SizedBox(height: 8),
             // ── Seccions per categoria ───────────────────────────────
             if (provider.isLoadingCategories)
@@ -222,69 +223,98 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Placeholder visual per a la secció de recomanats (sense events de moment)
-  Widget _buildRecommendedPlaceholder() {
-    return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
-      padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppColors.primary.withValues(alpha: 0.12),
-            AppColors.primary.withValues(alpha: 0.04),
-          ],
-          begin: Alignment.centerLeft,
-          end: Alignment.centerRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppColors.primary.withValues(alpha: 0.18),
-          width: 1.2,
-        ),
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(12),
+  /// Secció de recomanats: mostra events reals, loading o missatge buit
+  Widget _buildRecommendedSection(EventProvider provider) {
+    if (provider.isLoadingRecommended) {
+      return SizedBox(
+        height: 200,
+        child: ListView.builder(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.only(left: 20),
+          itemCount: 3,
+          itemBuilder: (context, index) => Container(
+            width: 160,
+            margin: const EdgeInsets.only(right: 15),
             decoration: BoxDecoration(
-              color: AppColors.primary.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+              borderRadius: BorderRadius.circular(20),
+              color: Colors.grey[200],
             ),
-            child: Icon(
-              Icons.auto_awesome_rounded,
-              color: AppColors.primary,
-              size: 28,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Aviat disponible',
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 15,
-                    color: AppColors.primary,
-                    fontFamily: 'Outfit',
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Les recomanacions personalitzades arriben ben aviat.',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey[600],
-                    fontFamily: 'Outfit',
-                  ),
-                ),
-              ],
+            child: const Center(
+              child: CircularProgressIndicator(
+                color: AppColors.primary,
+                strokeWidth: 2,
+              ),
             ),
           ),
-        ],
-      ),
-    );
+        ),
+      );
+    }
+
+    if (provider.recommendedEvents.isEmpty) {
+      return Container(
+        margin: const EdgeInsets.symmetric(horizontal: 20),
+        padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.primary.withValues(alpha: 0.12),
+              AppColors.primary.withValues(alpha: 0.04),
+            ],
+            begin: Alignment.centerLeft,
+            end: Alignment.centerRight,
+          ),
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: AppColors.primary.withValues(alpha: 0.18),
+            width: 1.2,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.auto_awesome_rounded,
+                color: AppColors.primary,
+                size: 28,
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Explora esdeveniments',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                      color: AppColors.primary,
+                      fontFamily: 'Outfit',
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Guarda i valora esdeveniments per rebre recomanacions personalitzades.',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey[600],
+                      fontFamily: 'Outfit',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return _buildHorizontalList(provider.recommendedEvents);
   }
 
   /// Secció horitzontal per a una categoria

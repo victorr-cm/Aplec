@@ -11,6 +11,8 @@ class EventProvider extends ChangeNotifier {
   final List<EventModel> _eventsToday = [];
   final List<EventModel> _eventsWeekly = [];
   final List<EventModel> _mapEvents = [];
+  final List<EventModel> _recommendedEvents = [];
+  bool _isLoadingRecommended = false;
 
   // Categories
   final List<Map<String, dynamic>> _categories = [];
@@ -51,6 +53,8 @@ class EventProvider extends ChangeNotifier {
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;
   List<EventModel> get mapEvents => _mapEvents;
+  List<EventModel> get recommendedEvents => _recommendedEvents;
+  bool get isLoadingRecommended => _isLoadingRecommended;
   List<Map<String, dynamic>> get categories => _categories;
   Map<int, List<EventModel>> get eventsByCategory => _eventsByCategory;
   bool get isLoadingCategories => _isLoadingCategories;
@@ -71,6 +75,62 @@ class EventProvider extends ChangeNotifier {
     _eventsWeekly
       ..clear()
       ..addAll(events);
+  }
+
+  // ── Carga de eventos recomendados (/eventos/feed/) ─────────────────
+  Future<void> loadRecommendedEvents() async {
+    if (_isLoadingRecommended) return;
+    _isLoadingRecommended = true;
+    _notify();
+
+    try {
+      if (kDebugMode) debugPrint('API REQUEST: GET /eventos/feed/');
+      final response = await _apiService.get(
+        '/eventos/feed/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        List<dynamic> eventsJson;
+
+        if (decoded is List) {
+          eventsJson = decoded;
+        } else if (decoded is Map<String, dynamic> &&
+            decoded.containsKey('results')) {
+          eventsJson = decoded['results'] as List<dynamic>;
+        } else {
+          eventsJson = [];
+        }
+
+        final events = eventsJson
+            .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .toList();
+
+        for (final e in events) {
+          _cache[e.id] = e;
+        }
+
+        _recommendedEvents
+          ..clear()
+          ..addAll(events);
+
+        if (kDebugMode) {
+          debugPrint(
+            'API RESPONSE (feed): ${events.length} recommended events',
+          );
+        }
+      } else {
+        if (kDebugMode) {
+          debugPrint('API ERROR (feed): status ${response.statusCode}');
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error loading recommended events: $e');
+    } finally {
+      _isLoadingRecommended = false;
+      _notify();
+    }
   }
 
   // ── Carga solo de categorías (ligero, para el mapa) ────────────────
