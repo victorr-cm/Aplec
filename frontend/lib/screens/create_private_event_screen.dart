@@ -209,7 +209,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
               ),
               const SizedBox(height: 8),
               Autocomplete<GeocodingResult>(
-                displayStringForOption: (option) => option.address,
+                displayStringForOption: (option) => option.name,
                 optionsBuilder: (TextEditingValue textEditingValue) async {
                   if (textEditingValue.text.length < 3) {
                     return const Iterable<GeocodingResult>.empty();
@@ -249,7 +249,18 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                           itemBuilder: (BuildContext context, int index) {
                             final option = options.elementAt(index);
                             return ListTile(
-                              title: Text(option.address),
+                              title: Text(
+                                option.name,
+                                style: const TextStyle(fontWeight: FontWeight.bold),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                option.address,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 12),
+                              ),
                               onTap: () => onSelected(option),
                             );
                           },
@@ -279,7 +290,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                     ),
                     children: [
                       TileLayer(
-                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        urlTemplate: 'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
                         userAgentPackageName: 'com.aplec.app',
                       ),
                       MarkerLayer(
@@ -290,7 +301,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                             height: 40,
                             child: const Icon(
                               Icons.location_on,
-                              color: Colors.red,
+                              color: AppColors.primary,
                               size: 40,
                             ),
                           ),

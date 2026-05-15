@@ -3,11 +3,13 @@ import 'package:http/http.dart' as http;
 import 'package:latlong2/latlong.dart';
 
 class GeocodingResult {
-  final String address;
+  final String name; // Nombre corto (ej. calle)
+  final String address; // Dirección completa
   final LatLng location;
   final String? city;
 
   GeocodingResult({
+    required this.name,
     required this.address,
     required this.location,
     this.city,
@@ -37,7 +39,14 @@ class GeocodingService {
                        addressData?['village'] ?? 
                        addressData?['municipality'];
 
+          final name = addressData?['road'] ?? 
+                       addressData?['amenity'] ?? 
+                       addressData?['house_number'] ?? 
+                       item['name'] ??
+                       item['display_name']?.toString().split(',').first ?? '';
+
           return GeocodingResult(
+            name: name.toString(),
             address: item['display_name'] ?? '',
             location: LatLng(
               double.parse(item['lat']),
