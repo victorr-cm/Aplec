@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../services/private_event_service.dart';
+import '../services/geocoding_service.dart';
 import '../utils/constants.dart';
 
 class CreatePrivateEventScreen extends StatefulWidget {
@@ -22,6 +25,11 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _latController = TextEditingController(text: '41.3851');
   final _lonController = TextEditingController(text: '2.1734');
   final _maxParticipantsController = TextEditingController(text: '10');
+  final _addressController = TextEditingController();
+
+  final _geocodingService = GeocodingService();
+  final _mapController = MapController();
+  LatLng _currentLocation = const LatLng(41.3851, 2.1734);
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
@@ -34,6 +42,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     _latController.dispose();
     _lonController.dispose();
     _maxParticipantsController.dispose();
+    _addressController.dispose();
     super.dispose();
   }
 
@@ -194,34 +203,108 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _latController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Latitud *',
-                        border: OutlineInputBorder(),
+              const Text(
+                'Ubicación del evento',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 8),
+              Autocomplete<GeocodingResult>(
+                displayStringForOption: (option) => option.address,
+                optionsBuilder: (TextEditingValue textEditingValue) async {
+                  if (textEditingValue.text.length < 3) {
+                    return const Iterable<GeocodingResult>.empty();
+                  }
+                  return await _geocodingService.searchAddress(textEditingValue.text);
+                },
+                onSelected: (GeocodingResult selection) {
+                  setState(() {
+                    _currentLocation = selection.location;
+                    _latController.text = selection.location.latitude.toString();
+                    _lonController.text = selection.location.longitude.toString();
+                  });
+                  _mapController.move(selection.location, 15.0);
+                },
+                fieldViewBuilder: (context, controller, focusNode, onFieldSubmitted) {
+                  return TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    decoration: const InputDecoration(
+                      labelText: 'Buscar dirección *',
+                      prefixIcon: Icon(Icons.search),
+                      border: OutlineInputBorder(),
+                    ),
+                  );
+                },
+                optionsViewBuilder: (context, onSelected, options) {
+                  return Align(
+                    alignment: Alignment.topLeft,
+                    child: Material(
+                      elevation: 4.0,
+                      child: SizedBox(
+                        width: MediaQuery.of(context).size.width - 40,
+                        child: ListView.builder(
+                          padding: EdgeInsets.zero,
+                          shrinkWrap: true,
+                          itemCount: options.length,
+                          itemBuilder: (BuildContext context, int index) {
+                            final option = options.elementAt(index);
+                            return ListTile(
+                              title: Text(option.address),
+                              onTap: () => onSelected(option),
+                            );
+                          },
+                        ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _lonController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Longitud *',
-                        border: OutlineInputBorder(),
-                      ),
+                  );
+                },
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  height: 200,
+                  child: FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _currentLocation,
+                      initialZoom: 13.0,
+                      onTap: (tapPosition, point) {
+                        setState(() {
+                          _currentLocation = point;
+                          _latController.text = point.latitude.toString();
+                          _lonController.text = point.longitude.toString();
+                        });
+                      },
                     ),
+                    children: [
+                      TileLayer(
+                        urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+                        userAgentPackageName: 'com.aplec.app',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: _currentLocation,
+                            width: 40,
+                            height: 40,
+                            child: const Icon(
+                              Icons.location_on,
+                              color: Colors.red,
+                              size: 40,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Puedes tocar el mapa para ajustar la ubicación exacta.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
               TextField(
