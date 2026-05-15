@@ -92,10 +92,16 @@ final _comarcaData = [
   ('path1852', 'Montsià'),
 ];
 
-List<Comarca> _buildComarcas() {
+List<Comarca> _buildComarcas(Map<String, bool> status) {
   return List.generate(_comarcaData.length, (i) {
     final (id, name) = _comarcaData[i];
-    return Comarca(id: id, name: name, color: _colors[i % _colors.length]);
+    final isUnlocked = status[name] ?? false;
+    return Comarca(
+      id: id,
+      name: name,
+      color: _colors[i % _colors.length],
+      isUnlocked: isUnlocked,
+    );
   });
 }
 
@@ -109,7 +115,6 @@ class AlbumScreen extends StatefulWidget {
 }
 
 class _AlbumScreenState extends State<AlbumScreen> {
-  final List<Comarca> _comarcas = _buildComarcas();
   late final PageController _pageController;
   bool _badgesRequested = false;
 
@@ -125,7 +130,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
     if (!_badgesRequested) {
       _badgesRequested = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) context.read<BadgeProvider>().loadBadges();
+        if (mounted) {
+          final p = context.read<BadgeProvider>();
+          p.loadBadges();
+          p.loadComarcas();
+        }
       });
     }
   }
@@ -227,19 +236,14 @@ class _AlbumScreenState extends State<AlbumScreen> {
     );
   }
 
-  // TEST: unlock / lock a comarca for demo
-  void _toggleDemo(int index) {
-    setState(() {
-      final c = _comarcas[index];
-      _comarcas[index] = c.copyWith(isUnlocked: !c.isUnlocked);
-    });
-  }
+  // Removed _toggleDemo as we now use backend API
 
   @override
   Widget build(BuildContext context) {
     final badgeProvider = context.watch<BadgeProvider>();
-    final unlocked = _comarcas.where((c) => c.isUnlocked).length;
-    final total = _comarcas.length;
+    final comarcas = _buildComarcas(badgeProvider.comarcasStatus);
+    final unlocked = comarcas.where((c) => c.isUnlocked).length;
+    final total = comarcas.length;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -347,83 +351,11 @@ class _AlbumScreenState extends State<AlbumScreen> {
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
                         child: CataloniaMapWidget(
-                          comarcas: _comarcas,
+                          comarcas: comarcas,
                           onComarcaTap: _onTap,
                         ),
                       ),
                     ),
-                  ),
-                ),
-
-                const SizedBox(height: 14),
-
-                // ── Comarca list (horizontal chips) ──────────────────────────
-                SizedBox(
-                  height: 40,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    itemCount: _comarcas.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 8),
-                    itemBuilder: (_, i) {
-                      final c = _comarcas[i];
-                      return GestureDetector(
-                        onTap: () => _toggleDemo(i),
-                        child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 300),
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          decoration: BoxDecoration(
-                            color: c.isUnlocked
-                                ? c.color.withValues(alpha: 0.1)
-                                : Colors.grey[100],
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: c.isUnlocked
-                                  ? c.color.withValues(alpha: 0.5)
-                                  : Colors.transparent,
-                              width: 1.5,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              if (c.isUnlocked)
-                                Container(
-                                  width: 8,
-                                  height: 8,
-                                  margin: const EdgeInsets.only(right: 6),
-                                  decoration: BoxDecoration(
-                                    color: c.color,
-                                    shape: BoxShape.circle,
-                                  ),
-                                ),
-                              if (!c.isUnlocked)
-                                Icon(
-                                  Icons.lock_rounded,
-                                  size: 12,
-                                  color: Colors.grey[400],
-                                ),
-                              const SizedBox(width: 4),
-                              Text(
-                                c.name,
-                                style: GoogleFonts.outfit(
-                                  fontSize: 12,
-                                  color: c.isUnlocked
-                                      ? c.color
-                                      : Colors.grey[600],
-                                  fontWeight: c.isUnlocked
-                                      ? FontWeight.w600
-                                      : FontWeight.normal,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      );
-                    },
                   ),
                 ),
 
