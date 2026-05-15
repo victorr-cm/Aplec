@@ -43,3 +43,24 @@ class FCMDevice(models.Model):
 
     def __str__(self):
         return f"{self.user.email} - {self.registration_id[:20]}..."
+
+
+class UserNotificationSetting(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="notification_settings",
+    )
+    # Preferencias (True = activado, False = silenciado)
+    solicitud = models.BooleanField(default=True, verbose_name="Alertas de solicitudes")
+    recordatorio = models.BooleanField(default=True, verbose_name="Alertas de recordatorios")
+    decision = models.BooleanField(default=True, verbose_name="Alertas de decisiones")
+    chat = models.BooleanField(default=True, verbose_name="Alertas de chat")
+    inactividad = models.BooleanField(default=True, verbose_name="Alertas de inactividad")
+
+    class Meta:
+        verbose_name = "Ajuste de notificación de usuario"
+        verbose_name_plural = "Ajustes de notificación de usuarios"
+
+    def __str__(self):
+        return f"Ajustes de {self.user.email}"

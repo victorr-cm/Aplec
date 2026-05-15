@@ -5,6 +5,7 @@ from .views import (
     MarkAllAsReadView,
     NotificationListView,
     NotificationUpdateView,
+    UserNotificationSettingView,
 )
 
 urlpatterns = [
@@ -23,5 +24,10 @@ urlpatterns = [
         "notifications/dispositivo/",
         FCMDeviceRegisterView.as_view(),
         name="fcm-device-register",
+    ),
+    path(
+        "notifications/settings/",
+        UserNotificationSettingView.as_view(),
+        name="user-notification-settings",
     ),
 ]
