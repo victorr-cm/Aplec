@@ -778,3 +778,128 @@ class AttendanceValidationTests(_EventsSetupMixin, APITestCase):
         response = self.client.patch(url, data)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["status"], "fallida")
+
+
+# ───────────────────── Próximos eventos ─────────────────────
+
+
+class ProximosEventosViewTest(_EventsSetupMixin, APITestCase):
+    """Tests para GET /api/eventos/proximos/ (issue #109)."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("proximos-eventos")
+
+        today = timezone.now().date()
+        # evento_futuro_1: fecha_inicio en 10 días
+        self.evento_futuro_1 = Evento.objects.create(
+            titulo="Festival Futur 1",
+            descripcion="Un festival futur",
+            modalidad="popular",
+            ubicacion=self.ubicacion_bcn,
+            precio_entrada="0.00",
+            es_gratuito=True,
+            fecha_inicio=today + timedelta(days=10),
+            fecha_fin=today + timedelta(days=11),
+            imagen_url="https://example.com/futur1.jpg",
+            activo=True,
+        )
+        self.evento_futuro_1.categorias.add(self.categoria_trad)
+
+        # evento_futuro_2: fecha_inicio en 30 días (más lejano)
+        self.evento_futuro_2 = Evento.objects.create(
+            titulo="Festival Futur 2",
+            descripcion="Un altre festival",
+            modalidad="musica",
+            ubicacion=self.ubicacion_gir,
+            precio_entrada="5.00",
+            es_gratuito=False,
+            fecha_inicio=today + timedelta(days=30),
+            fecha_fin=today + timedelta(days=30),
+            imagen_url="https://example.com/futur2.jpg",
+            activo=True,
+        )
+        self.evento_futuro_2.categorias.add(self.categoria_musica)
+
+        # evento_pasado: fecha_inicio hace 5 días
+        self.evento_pasado = Evento.objects.create(
+            titulo="Festival Passat",
+            descripcion="Ja va passar",
+            modalidad="popular",
+            ubicacion=self.ubicacion_bcn,
+            precio_entrada="0.00",
+            es_gratuito=True,
+            fecha_inicio=today - timedelta(days=5),
+            fecha_fin=today - timedelta(days=4),
+            imagen_url="https://example.com/passat.jpg",
+            activo=True,
+        )
+
+    def _results(self, response):
+        """Extrae la lista de resultados gestionando paginación si existe."""
+        data = response.data
+        if isinstance(data, dict) and "results" in data:
+            return data["results"]
+        return list(data)
+
+    def test_unauthenticated_returns_401(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_empty_list_when_no_asistencias(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._results(response)), 0)
+
+    def test_returns_future_registrada_asistencias(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento_futuro_1, status="registrada")
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        results = self._results(response)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0]["titulo"], "Festival Futur 1")
+
+    def test_completada_asistencias_not_included(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento_futuro_1, status="completada")
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._results(response)), 0)
+
+    def test_past_events_not_included_even_if_registrada(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento_pasado, status="registrada")
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._results(response)), 0)
+
+    def test_ordered_by_fecha_inicio_ascending(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento_futuro_2, status="registrada")
+        Asistencia.objects.create(user=self.user, evento=self.evento_futuro_1, status="registrada")
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        results = self._results(response)
+        self.assertEqual(len(results), 2)
+        self.assertEqual(results[0]["titulo"], "Festival Futur 1")
+        self.assertEqual(results[1]["titulo"], "Festival Futur 2")
+
+    def test_response_shape_has_required_fields(self):
+        Asistencia.objects.create(user=self.user, evento=self.evento_futuro_1, status="registrada")
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        item = self._results(response)[0]
+        for field in ["evento_id", "titulo", "descripcion", "fecha_inicio", "imagen_url"]:
+            self.assertIn(field, item)
+
+    def test_other_user_asistencias_not_visible(self):
+        Asistencia.objects.create(
+            user=self.other_user, evento=self.evento_futuro_1, status="registrada"
+        )
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(self._results(response)), 0)

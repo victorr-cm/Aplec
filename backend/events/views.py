@@ -41,6 +41,7 @@ from .models import (
 )
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
+    AsistenciaProximoSerializer,
     AsistenciaSerializer,
     CategoriaSerializer,
     EventoDetailSerializer,
@@ -546,6 +547,28 @@ class HistorialEventosView(generics.ListAPIView):
             .select_related("evento", "evento__ubicacion")
             .prefetch_related("evento__categorias")
             .order_by("-evento__fecha_fin")
+        )
+
+
+class ProximosEventosView(generics.ListAPIView):
+    """
+    GET /api/eventos/proximos/
+    Devuelve los eventos futuros en los que el usuario está registrado (status='registrada').
+    """
+
+    serializer_class = AsistenciaProximoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Asistencia.objects.filter(
+                user=self.request.user,
+                status="registrada",
+                evento__fecha_inicio__gte=timezone.now().date(),
+            )
+            .select_related("evento", "evento__ubicacion")
+            .prefetch_related("evento__categorias")
+            .order_by("evento__fecha_inicio")
         )
 
 
