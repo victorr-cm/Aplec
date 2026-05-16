@@ -53,6 +53,7 @@ from .serializers import (
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
 )
+from .utils.comarcas import es_comarca_valida, resolve_comarca
 from .utils.geo import haversine_distance
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
@@ -66,6 +67,80 @@ def _calendar_oauth_configured():
         and settings.GOOGLE_CALENDAR_CLIENT_SECRET
         and settings.GOOGLE_CALENDAR_REDIRECT_URI
     )
+
+
+class ComarcaCoordenadasView(APIView):
+    """
+    GET /api/geo/comarca/?lat=&lon=
+    Resuelve la comarca catalana (una de las 43 oficiales) para unas coordenadas WGS84.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        lat_str = request.query_params.get("lat")
+        lon_str = request.query_params.get("lon")
+
+        if lat_str is None or lon_str is None:
+            return Response(
+                {"error": "Los parámetros 'lat' y 'lon' son obligatorios."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            lat = float(lat_str)
+            lon = float(lon_str)
+        except ValueError:
+            return Response(
+                {"error": "Los parámetros 'lat' y 'lon' deben ser números."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return Response(
+                {"error": "Coordenadas fuera de rango."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        comarca = resolve_comarca(lat, lon)
+        return Response(
+            {
+                "lat": lat,
+                "lon": lon,
+                "comarca": comarca,
+                "es_comarca_valida": es_comarca_valida(lat, lon),
+            }
+        )
+
+
+class EventoComarcaView(APIView):
+    """
+    GET /api/eventos/<id>/comarca/
+    Devuelve la comarca inferida a partir de las coordenadas del evento.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, id):
+        evento = get_object_or_404(
+            Evento.objects.select_related("ubicacion"),
+            id=id,
+            activo=True,
+        )
+        ubicacion = evento.ubicacion
+        if not ubicacion or ubicacion.latitud is None or ubicacion.longitud is None:
+            return Response(
+                {"error": "El evento no tiene coordenadas."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            {
+                "evento_id": evento.id,
+                "comarca": ubicacion.comarca_desde_coordenadas(),
+                "es_comarca_valida": ubicacion.es_comarca_valida(),
+            }
+        )
 
 
 class CategoriaListView(generics.ListAPIView):
@@ -957,10 +1032,13 @@ class ValidarAsistenciaView(APIView):
             asistencia.validated_at = timezone.now()
             asistencia.save()
 
+            ubicacion = evento.ubicacion
             return Response(
                 {
                     "message": "Asistencia validada correctamente vía QR",
                     "asistente": asistencia.user.email,
+                    "comarca": ubicacion.comarca if ubicacion else None,
+                    "es_comarca_valida": ubicacion.es_comarca_valida() if ubicacion else False,
                 },
                 status=status.HTTP_200_OK,
             )
@@ -1019,10 +1097,15 @@ class CheckInGPSView(APIView):
         asistencia.validated_at = timezone.now()
         asistencia.save()
 
-        # grant_attendance_rewards(request.user, evento)
+        ubicacion = evento.ubicacion
+        comarca = ubicacion.comarca if ubicacion else None
 
         return Response(
-            {"message": "Asistencia confirmada."},
+            {
+                "message": "Asistencia confirmada.",
+                "comarca": comarca,
+                "es_comarca_valida": ubicacion.es_comarca_valida() if ubicacion else False,
+            },
             status=status.HTTP_200_OK,
         )
 

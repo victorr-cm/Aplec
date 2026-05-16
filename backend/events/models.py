@@ -29,6 +29,18 @@ class Ubicacion(models.Model):
             models.Index(fields=["comarca"], name="events_ubicacion_comarca_idx"),
         ]
 
+    def comarca_desde_coordenadas(self):
+        from .utils.comarcas import resolve_comarca_desde_ubicacion
+
+        return resolve_comarca_desde_ubicacion(self)
+
+    def es_comarca_valida(self):
+        from .utils.comarcas import es_comarca_valida as coordenadas_en_comarca_valida
+
+        if self.latitud is None or self.longitud is None:
+            return False
+        return coordenadas_en_comarca_valida(float(self.latitud), float(self.longitud))
+
     def __str__(self):
         # Django Admin llama a `str(obj)`; nunca debe devolver None.
         # Algunos registros vienen con `ciudad=NULL` (por el import), por eso aquí normalizamos.
