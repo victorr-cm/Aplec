@@ -41,7 +41,7 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "users",
-    "events",
+    "events.apps.EventsConfig",
     "gamification",
     "moderation",
     "notifications",

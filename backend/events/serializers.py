@@ -21,6 +21,9 @@ class CategoriaSerializer(serializers.ModelSerializer):
 
 
 class UbicacionSerializer(serializers.ModelSerializer):
+    comarca_detectada = serializers.SerializerMethodField()
+    es_comarca_valida = serializers.SerializerMethodField()
+
     class Meta:
         model = Ubicacion
         fields = [
@@ -31,7 +34,15 @@ class UbicacionSerializer(serializers.ModelSerializer):
             "codigo_postal",
             "latitud",
             "longitud",
+            "comarca_detectada",
+            "es_comarca_valida",
         ]
+
+    def get_comarca_detectada(self, obj):
+        return obj.comarca_desde_coordenadas()
+
+    def get_es_comarca_valida(self, obj):
+        return obj.es_comarca_valida()
 
 
 class EventoDatasetSerializer(serializers.ModelSerializer):
@@ -183,11 +194,32 @@ class EventoDetailSerializer(serializers.ModelSerializer):
 class EventoMapaSerializer(serializers.ModelSerializer):
     lat = serializers.DecimalField(source="ubicacion.latitud", max_digits=9, decimal_places=6)
     lon = serializers.DecimalField(source="ubicacion.longitud", max_digits=9, decimal_places=6)
+    comarca_detectada = serializers.SerializerMethodField()
+    es_comarca_valida = serializers.SerializerMethodField()
     categorias = CategoriaSerializer(many=True, read_only=True)
 
     class Meta:
         model = Evento
-        fields = ["id", "titulo", "lat", "lon", "imagen_url", "categorias"]
+        fields = [
+            "id",
+            "titulo",
+            "lat",
+            "lon",
+            "comarca_detectada",
+            "es_comarca_valida",
+            "imagen_url",
+            "categorias",
+        ]
+
+    def get_comarca_detectada(self, obj):
+        if not obj.ubicacion:
+            return None
+        return obj.ubicacion.comarca_desde_coordenadas()
+
+    def get_es_comarca_valida(self, obj):
+        if not obj.ubicacion:
+            return False
+        return obj.ubicacion.es_comarca_valida()
 
 
 class SolicitudAccesoSerializer(serializers.ModelSerializer):
@@ -293,7 +325,10 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
         max_participantes = validated_data.pop("max_participantes", 1)
         categorias = validated_data.pop("categorias", [])
 
+        from .utils.comarcas import actualizar_comarca_desde_coordenadas
+
         ubicacion = Ubicacion.objects.create(latitud=ubicacion_lat, longitud=ubicacion_lon)
+        actualizar_comarca_desde_coordenadas(ubicacion)
 
         evento = Evento.objects.create(ubicacion=ubicacion, tipo="usuario", **validated_data)
 

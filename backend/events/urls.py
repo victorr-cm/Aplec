@@ -5,7 +5,9 @@ from .views import (
     AsistenciaListCreateView,
     CategoriaListView,
     CheckInGPSView,
+    ComarcaCoordenadasView,
     EventoAceptarView,
+    EventoComarcaView,
     EventoDetailView,
     EventoGuardadoCreateView,
     EventoGuardadoDeleteView,
@@ -29,6 +31,7 @@ from .views import (
 )
 
 urlpatterns = [
+    path("geo/comarca/", ComarcaCoordenadasView.as_view(), name="geo-comarca"),
     path("categorias/", CategoriaListView.as_view(), name="categorias-list"),
     path("eventos/", EventoListView.as_view(), name="eventos-list"),
     path("eventos/mapa/", EventoMapaView.as_view(), name="eventos-mapa"),
@@ -47,6 +50,11 @@ urlpatterns = [
         name="eventos-guardados-delete",
     ),
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
+    path(
+        "eventos/<int:id>/comarca/",
+        EventoComarcaView.as_view(),
+        name="evento-comarca",
+    ),
     path("eventos/<int:id>/aceptar/", EventoAceptarView.as_view(), name="evento-aceptar"),
     path("eventos/<int:id>/rechazar/", EventoRechazarView.as_view(), name="evento-rechazar"),
     path("eventos-privados/", EventoPrivadoCreateView.as_view(), name="evento-privado-create"),

@@ -56,6 +56,8 @@ class UbicacionSerializerTest(TestCase):
             "codigo_postal",
             "latitud",
             "longitud",
+            "comarca_detectada",
+            "es_comarca_valida",
         }
         self.assertEqual(set(data.keys()), expected_keys)
         self.assertEqual(data["ciudad"], "Barcelona")

@@ -69,15 +69,20 @@ def evaluate_n_comarcas(user, badge):
     """
     Evalúa si el usuario ha visitado N comarcas distintas.
     """
+    from events.constants import COMARCAS_CATALUNYA_SET
+    from events.utils.comarcas import comarca_canonica_de_ubicacion
+
     required_comarcas = badge.condition_value.get("n", 5)
-    comarcas_visitadas = (
-        Asistencia.objects.filter(user=user)
-        .values_list("evento__ubicacion__comarca", flat=True)
-        .distinct()
+    comarcas_visitadas = set()
+    asistencias = Asistencia.objects.filter(user=user, status="completada").select_related(
+        "evento__ubicacion"
     )
-    # Filtrar None y contar
-    valid_comarcas = [c for c in comarcas_visitadas if c]
-    return len(valid_comarcas) >= required_comarcas
+    for asistencia in asistencias:
+        comarca = comarca_canonica_de_ubicacion(asistencia.evento.ubicacion)
+        if comarca and comarca in COMARCAS_CATALUNYA_SET:
+            comarcas_visitadas.add(comarca)
+
+    return len(comarcas_visitadas) >= required_comarcas
 
 
 @receiver(post_save, sender=Asistencia)
