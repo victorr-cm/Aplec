@@ -426,3 +426,32 @@ class AsistenciaSerializer(serializers.ModelSerializer):
             "qr_token",
             "qr_token_expires_at",
         ]
+
+
+class AsistenciaProximoSerializer(serializers.ModelSerializer):
+    """Serializer para ProximosEventosView — incluye detalle del evento anidado."""
+
+    evento_id = serializers.IntegerField(source="evento.id")
+    titulo = serializers.CharField(source="evento.titulo")
+    descripcion = serializers.CharField(source="evento.descripcion")
+    fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
+    fecha_fin = serializers.DateField(source="evento.fecha_fin")
+    imagen_url = serializers.URLField(source="evento.imagen_url")
+    ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
+    categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+
+    class Meta:
+        model = Asistencia
+        fields = [
+            "id",
+            "evento_id",
+            "titulo",
+            "descripcion",
+            "fecha_inicio",
+            "fecha_fin",
+            "imagen_url",
+            "ubicacion",
+            "categorias",
+            "status",
+            "created_at",
+        ]

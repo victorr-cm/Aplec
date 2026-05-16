@@ -27,8 +27,13 @@ Future<void> main() async {
   //solicitar permisos de notificaciones y obtener el token
   final messaging = FirebaseMessaging.instance;
   await messaging.requestPermission();
-  final token = await messaging.getToken();
-  debugPrint('FCM Token: $token');
+  try {
+    final token = await messaging.getToken();
+    debugPrint('FCM Token: $token');
+  } catch (e) {
+    // El simulador de iOS no soporta APNS; ignoramos el error en desarrollo
+    debugPrint('FCM Token no disponible: $e');
+  }
   runApp(
     MultiProvider(
       providers: [

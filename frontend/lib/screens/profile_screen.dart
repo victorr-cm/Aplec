@@ -5,7 +5,9 @@ import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../services/auth_service.dart';
+import '../services/proximos_events_service.dart';
 import 'my_events_screen.dart';
+import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
 import '../utils/constants.dart';
@@ -19,12 +21,24 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int _proximosCount = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
+      _loadProximosCount();
     });
+  }
+
+  Future<void> _loadProximosCount() async {
+    try {
+      final events = await ProximosEventsService().getProximos();
+      if (mounted) setState(() => _proximosCount = events.length);
+    } catch (_) {
+      // Count stays 0 on error
+    }
   }
 
   void _showNotificationsPanel(BuildContext context) {
@@ -83,7 +97,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.calendar_today_outlined,
                 'Próximos',
-                () => _showComingSoon(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ProximosEventsScreen(),
+                  ),
+                ),
               ),
               _buildDivider(),
               _buildTile(
@@ -240,7 +258,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
               Icons.bookmark_border,
             ),
             const SizedBox(width: 10),
-            _buildStatCard('Próximos', '0', Icons.calendar_today_outlined),
+            _buildStatCard(
+              'Próximos',
+              '$_proximosCount',
+              Icons.calendar_today_outlined,
+            ),
             const SizedBox(width: 10),
             _buildStatCard('Historial', '0', Icons.history),
           ],
