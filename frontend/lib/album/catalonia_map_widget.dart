@@ -235,7 +235,7 @@ class _MapPainter extends CustomPainter {
     canvas.scale(scale);
     canvas.translate(-bounds.left, -bounds.top);
 
-    // Draw all paths
+    // Pass 1: draw all comarca fills, borders, icons, and glows
     for (final cp in paths) {
       final comarca = comarcas.firstWhere(
         (c) => c.id == cp.id,
@@ -302,25 +302,33 @@ class _MapPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round,
         );
       }
+    }
 
-      // Selected comarca: dark shadow + white highlight on top
-      if (cp.id == selectedId) {
-        // Shadow layer
+    // Pass 2: draw selection highlight on top of everything so no adjacent
+    // comarca fill overwrites it.
+    if (selectedId != null) {
+      final selected = paths.where((cp) => cp.id == selectedId).firstOrNull;
+      if (selected != null) {
+        // Outer shadow
         canvas.drawPath(
-          cp.path,
+          selected.path,
           Paint()
-            ..color = Colors.black.withValues(alpha: 0.4)
+            ..color = Colors.black.withValues(alpha: 0.45)
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 5.0 / scale
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+            ..strokeWidth = 6.0 / scale
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
         );
         // White highlight
         canvas.drawPath(
-          cp.path,
+          selected.path,
           Paint()
             ..color = Colors.white
             ..style = PaintingStyle.stroke
-            ..strokeWidth = 3.0 / scale,
+            ..strokeWidth = 3.5 / scale
+            ..strokeCap = StrokeCap.round
+            ..strokeJoin = StrokeJoin.round,
         );
       }
     }

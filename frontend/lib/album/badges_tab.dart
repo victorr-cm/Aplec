@@ -51,6 +51,7 @@ class _BadgesTabState extends State<BadgesTab>
     with SingleTickerProviderStateMixin {
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnim;
+  bool _loadRequested = false;
 
   @override
   void initState() {
@@ -65,6 +66,22 @@ class _BadgesTabState extends State<BadgesTab>
   }
 
   @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_loadRequested) {
+      _loadRequested = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final p = context.read<BadgeProvider>();
+        if (!p.hasData && !p.isLoading) {
+          p.loadBadges();
+          p.loadComarcas();
+        }
+      });
+    }
+  }
+
+  @override
   void dispose() {
     _pulseController.dispose();
     super.dispose();
@@ -75,6 +92,14 @@ class _BadgesTabState extends State<BadgesTab>
     return Consumer<BadgeProvider>(
       builder: (context, badgeProvider, _) {
         if (badgeProvider.isLoading && badgeProvider.categories.isEmpty) {
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.primary),
+          );
+        }
+
+        if (!badgeProvider.hasData &&
+            !badgeProvider.isLoading &&
+            badgeProvider.error == null) {
           return const Center(
             child: CircularProgressIndicator(color: AppColors.primary),
           );
