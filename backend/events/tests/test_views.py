@@ -498,8 +498,10 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
             "titulo": "Mi Evento Privado",
             "descripcion": "Una descripción genial",
             "fecha_inicio": "2030-10-10",
-            "ubicacion_lat": "41.3851",
-            "ubicacion_lon": "2.1734",
+            "direccion": "Carrer de la Diputació, 185",
+            "municipio": "Barcelona",
+            "codigo_postal": "08011",
+            "provincia": "Barcelona",
             "max_participantes": 10,
         }
         response = self.client.post("/api/eventos-privados/", data, format="json")
