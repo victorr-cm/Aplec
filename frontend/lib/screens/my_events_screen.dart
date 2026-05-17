@@ -67,6 +67,13 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     final description = (raw['descripcion'] ?? '').toString();
     final fechaInicio = _parseDate(raw['fecha_inicio']);
     final fechaFin = _parseDate(raw['fecha_fin']);
+    final imagenUrl = raw['imagen_url']?.toString();
+
+    final ubicacion = raw['ubicacion'] as Map<String, dynamic>? ?? {};
+    final direccion = (ubicacion['direccion'] ?? '').toString();
+    final municipio = (ubicacion['municipio'] ?? '').toString();
+    final codigoPostal = (ubicacion['codigo_postal'] ?? '').toString();
+    final provincia = (ubicacion['region'] ?? '').toString();
 
     return OwnedEventModel(
       eventoUsuarioId: eventoUsuarioId,
@@ -77,6 +84,11 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
       fechaFin: fechaFin,
       maxParticipantes: maxParticipantes,
       visibilidad: visibilidad,
+      direccion: direccion,
+      municipio: municipio,
+      codigoPostal: codigoPostal,
+      provincia: provincia,
+      imagenUrl: imagenUrl,
     );
   }
 

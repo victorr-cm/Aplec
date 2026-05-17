@@ -7,6 +7,11 @@ class OwnedEventModel {
   final DateTime? fechaFin;
   final int maxParticipantes;
   final String visibilidad;
+  final String direccion;
+  final String municipio;
+  final String codigoPostal;
+  final String provincia;
+  final String? imagenUrl;
 
   const OwnedEventModel({
     required this.eventoUsuarioId,
@@ -17,5 +22,10 @@ class OwnedEventModel {
     required this.fechaFin,
     required this.maxParticipantes,
     required this.visibilidad,
+    this.direccion = '',
+    this.municipio = '',
+    this.codigoPostal = '',
+    this.provincia = '',
+    this.imagenUrl,
   });
 }
