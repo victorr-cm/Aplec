@@ -76,6 +76,7 @@ class UserBadgeProgressView(APIView):
                     "level": badge.level,
                     "icon_url": badge.icon_url,
                     "icon_locked_url": badge.icon_locked_url,
+                    "is_special": badge.is_special,
                     "earned": is_earned,
                     "earned_at": earned_at,
                     "progress": {
