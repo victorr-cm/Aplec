@@ -20,8 +20,10 @@ class CreatePrivateEventScreen extends StatefulWidget {
 class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _latController = TextEditingController(text: '41.3851');
-  final _lonController = TextEditingController(text: '2.1734');
+  final _direccionController = TextEditingController();
+  final _municipioController = TextEditingController();
+  final _codigoPostalController = TextEditingController();
+  final _provinciaController = TextEditingController();
   final _maxParticipantsController = TextEditingController(text: '10');
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
@@ -32,8 +34,10 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _latController.dispose();
-    _lonController.dispose();
+    _direccionController.dispose();
+    _municipioController.dispose();
+    _codigoPostalController.dispose();
+    _provinciaController.dispose();
     _maxParticipantsController.dispose();
     super.dispose();
   }
@@ -74,17 +78,15 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final lat = double.tryParse(_latController.text.trim());
-    final lon = double.tryParse(_lonController.text.trim());
+    final direccion = _direccionController.text.trim();
+    final municipio = _municipioController.text.trim();
+    final codigoPostal = _codigoPostalController.text.trim();
+    final provincia = _provinciaController.text.trim();
     final maxParticipantes =
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
     if (titulo.isEmpty) {
       _showMessage(l10n.titolObligatori, isError: true);
-      return;
-    }
-    if (lat == null || lon == null) {
-      _showMessage(l10n.latLonNumeriques, isError: true);
       return;
     }
     if (maxParticipantes <= 0) {
@@ -100,8 +102,10 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         descripcion: descripcion,
         fechaInicio: _fechaInicio,
         fechaFin: _fechaFin,
-        lat: lat,
-        lon: lon,
+        direccion: direccion,
+        municipio: municipio,
+        codigoPostal: codigoPostal,
+        provincia: provincia,
         maxParticipantes: maxParticipantes,
       );
 
@@ -198,34 +202,45 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _direccionController,
+                decoration: const InputDecoration(
+                  labelText: 'Adreça',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _latController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: l10n.latitudLabel,
-                        border: const OutlineInputBorder(),
+                      controller: _municipioController,
+                      decoration: const InputDecoration(
+                        labelText: 'Municipi',
+                        border: OutlineInputBorder(),
                       ),
                     ),
                   ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
-                      controller: _lonController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: l10n.longitudLabel,
-                        border: const OutlineInputBorder(),
+                      controller: _codigoPostalController,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'Codi postal',
+                        border: OutlineInputBorder(),
                       ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _provinciaController,
+                decoration: const InputDecoration(
+                  labelText: 'Província',
+                  border: OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(

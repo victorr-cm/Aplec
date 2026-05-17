@@ -18,6 +18,10 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _maxParticipantsController;
+  late final TextEditingController _direccionController;
+  late final TextEditingController _municipioController;
+  late final TextEditingController _codigoPostalController;
+  late final TextEditingController _provinciaController;
 
   final PrivateEventService _service = PrivateEventService();
 
@@ -36,6 +40,10 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     _maxParticipantsController = TextEditingController(
       text: widget.event.maxParticipantes.toString(),
     );
+    _direccionController = TextEditingController();
+    _municipioController = TextEditingController();
+    _codigoPostalController = TextEditingController();
+    _provinciaController = TextEditingController();
 
     _fechaInicio =
         widget.event.fechaInicio ?? DateTime(now.year, now.month, now.day);
@@ -47,6 +55,10 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     _titleController.dispose();
     _descriptionController.dispose();
     _maxParticipantsController.dispose();
+    _direccionController.dispose();
+    _municipioController.dispose();
+    _codigoPostalController.dispose();
+    _provinciaController.dispose();
     super.dispose();
   }
 
@@ -91,6 +103,10 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
+    final direccion = _direccionController.text.trim();
+    final municipio = _municipioController.text.trim();
+    final codigoPostal = _codigoPostalController.text.trim();
+    final provincia = _provinciaController.text.trim();
     final maxParticipantes = int.tryParse(
       _maxParticipantsController.text.trim(),
     );
@@ -113,6 +129,10 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
       descripcion: descripcion,
       fechaInicio: _fechaInicio,
       fechaFin: _fechaFin,
+      direccion: direccion,
+      municipio: municipio,
+      codigoPostal: codigoPostal,
+      provincia: provincia,
       maxParticipantes: maxParticipantes,
     );
 
@@ -188,6 +208,47 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
                 _fechaFin == null
                     ? l10n.fiOpcional
                     : '${l10n.fiColon} ${_formatDate(_fechaFin!)}',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _direccionController,
+              decoration: const InputDecoration(
+                labelText: 'Adreça',
+                border: OutlineInputBorder(),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _municipioController,
+                    decoration: const InputDecoration(
+                      labelText: 'Municipi',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: TextField(
+                    controller: _codigoPostalController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Codi postal',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _provinciaController,
+              decoration: const InputDecoration(
+                labelText: 'Província',
+                border: OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),

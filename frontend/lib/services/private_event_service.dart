@@ -11,29 +11,34 @@ class PrivateEventService {
   Future<Map<String, dynamic>> createPrivateEvent({
     required String titulo,
     required DateTime fechaInicio,
-    required double lat,
-    required double lon,
+    required String direccion,
+    required String municipio,
+    required String codigoPostal,
+    required String provincia,
     String descripcion = '',
     DateTime? fechaFin,
     int maxParticipantes = 1,
+    String? imagePath,
   }) async {
-    final payload = <String, dynamic>{
+    final fields = <String, String>{
       'titulo': titulo,
       'descripcion': descripcion,
       'fecha_inicio': _toYmd(fechaInicio),
-      'ubicacion_lat': lat.toStringAsFixed(6),
-      'ubicacion_lon': lon.toStringAsFixed(6),
-      'max_participantes': maxParticipantes,
+      'direccion': direccion,
+      'municipio': municipio,
+      'codigo_postal': codigoPostal,
+      'provincia': provincia,
+      'max_participantes': maxParticipantes.toString(),
     };
 
     if (fechaFin != null) {
-      payload['fecha_fin'] = _toYmd(fechaFin);
+      fields['fecha_fin'] = _toYmd(fechaFin);
     }
 
-    final response = await _apiService.post(
+    final response = await _apiService.postMultipart(
       '/eventos-privados/',
-      payload,
-      requiresAuth: true,
+      fields,
+      filePath: imagePath,
     );
 
     if (response.statusCode == 201) {
@@ -88,30 +93,56 @@ class PrivateEventService {
     required int eventId,
     required String titulo,
     required DateTime fechaInicio,
+    required String direccion,
+    required String municipio,
+    required String codigoPostal,
+    required String provincia,
     String descripcion = '',
     DateTime? fechaFin,
     int? maxParticipantes,
+    String? imagePath,
   }) async {
-    final payload = <String, dynamic>{
+    final fields = <String, String>{
       'titulo': titulo,
       'descripcion': descripcion,
       'fecha_inicio': _toYmd(fechaInicio),
+      'direccion': direccion,
+      'municipio': municipio,
+      'codigo_postal': codigoPostal,
+      'provincia': provincia,
     };
 
     if (fechaFin != null) {
-      payload['fecha_fin'] = _toYmd(fechaFin);
+      fields['fecha_fin'] = _toYmd(fechaFin);
     }
     if (maxParticipantes != null) {
-      payload['max_participantes'] = maxParticipantes;
+      fields['max_participantes'] = maxParticipantes.toString();
     }
 
-    final response = await _apiService.put(
+    final response = await _apiService.putMultipart(
       '/eventos-privados/$eventId/',
-      payload,
-      requiresAuth: true,
+      fields,
+      filePath: imagePath,
     );
 
     if (response.statusCode == 200) {
+      return {'success': true};
+    }
+
+    return {
+      'success': false,
+      'statusCode': response.statusCode,
+      'message': _extractError(response.body),
+    };
+  }
+
+  Future<Map<String, dynamic>> deletePrivateEvent(int eventId) async {
+    final response = await _apiService.delete(
+      '/eventos-privados/$eventId/eliminar/',
+      requiresAuth: true,
+    );
+
+    if (response.statusCode == 204) {
       return {'success': true};
     }
 
