@@ -32,6 +32,15 @@ class BadgeProvider extends ChangeNotifier {
   /// True once badges have been successfully loaded at least once.
   bool get hasData => _badgeResponse != null;
 
+  /// Returns all [BadgeItem]s across all categories where [BadgeItem.isSpecial]
+  /// is `true`. Used by [BadgesTab] to render the specials section.
+  List<BadgeItem> get specialBadges => _badgeResponse == null
+      ? []
+      : _badgeResponse!.categories
+          .expand((cat) => cat.badges)
+          .where((badge) => badge.isSpecial)
+          .toList();
+
   // ── Actions ─────────────────────────────────────────────────────────
 
   /// Fetches badge progress from the API.
