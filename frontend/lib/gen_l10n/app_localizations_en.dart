@@ -672,4 +672,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get eliminant => 'Deleting...';
+
+  @override
+  String get cancelarInscripcio => 'Cancel registration';
+
+  @override
+  String get cancelarInscripcioMissatge =>
+      'Are you sure you want to cancel your registration for this event?';
+
+  @override
+  String get confirmar => 'Confirm';
+
+  @override
+  String get errorCancellarInscripcio => 'Could not cancel registration.';
 }

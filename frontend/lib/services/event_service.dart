@@ -98,6 +98,35 @@ class EventService {
     }
   }
 
+  /// Unregister attendance for a public event.
+  /// DELETE /eventos/asistencias/{eventoId}/
+  Future<Map<String, dynamic>> unregisterAttendance(int eventoId) async {
+    try {
+      final response = await _apiService.delete(
+        '/eventos/asistencias/$eventoId/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 204) {
+        return {'success': true};
+      }
+
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin conexión a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La solicitud tardó demasiado. Intenta nuevamente.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error desconocido: ${e.toString()}',
+      };
+    }
+  }
+
   /// Add event to Google Calendar.
   /// POST /eventos/{id}/calendario/
   Future<Map<String, dynamic>> addToGoogleCalendar(int eventId) async {

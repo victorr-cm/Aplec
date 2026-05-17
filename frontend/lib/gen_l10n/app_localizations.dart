@@ -1383,6 +1383,30 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Eliminant...'**
   String get eliminant;
+
+  /// No description provided for @cancelarInscripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cancel·lar inscripció'**
+  String get cancelarInscripcio;
+
+  /// No description provided for @cancelarInscripcioMissatge.
+  ///
+  /// In ca, this message translates to:
+  /// **'Segur que vols desapuntar-te d\'aquest esdeveniment?'**
+  String get cancelarInscripcioMissatge;
+
+  /// No description provided for @confirmar.
+  ///
+  /// In ca, this message translates to:
+  /// **'Confirmar'**
+  String get confirmar;
+
+  /// No description provided for @errorCancellarInscripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'No s\'ha pogut cancel·lar la inscripció.'**
+  String get errorCancellarInscripcio;
 }
 
 class _AppLocalizationsDelegate

@@ -248,5 +248,9 @@
   "confirmarEliminarEsdeveniment": "Eliminar evento",
   "confirmarEliminarEsdevenimentMissatge": "¿Estás seguro de que quieres eliminar este evento privado? Esta acción no se puede deshacer.",
   "esdevenimentEliminat": "Evento eliminado correctamente",
-  "eliminant": "Eliminando..."
+  "eliminant": "Eliminando...",
+  "cancelarInscripcio": "Cancelar inscripción",
+  "cancelarInscripcioMissatge": "¿Seguro que quieres cancelar tu inscripción en este evento?",
+  "confirmar": "Confirmar",
+  "errorCancellarInscripcio": "No se pudo cancelar la inscripción."
 }

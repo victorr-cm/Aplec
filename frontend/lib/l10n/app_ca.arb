@@ -248,5 +248,9 @@
   "confirmarEliminarEsdeveniment": "Eliminar esdeveniment",
   "confirmarEliminarEsdevenimentMissatge": "Estàs segur que vols eliminar aquest esdeveniment privat? Aquesta acció no es pot desfer.",
   "esdevenimentEliminat": "Esdeveniment eliminat correctament",
-  "eliminant": "Eliminant..."
+  "eliminant": "Eliminant...",
+  "cancelarInscripcio": "Cancel·lar inscripció",
+  "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
+  "confirmar": "Confirmar",
+  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció."
 }
