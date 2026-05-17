@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
+import '../gen_l10n/app_localizations.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
@@ -381,9 +382,11 @@ class _MapScreenState extends State<MapScreen> {
                         );
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
+                          SnackBar(
                             content: Text(
-                              'No se han podido cargar los detalles de este evento',
+                              AppLocalizations.of(
+                                context,
+                              )!.noPodenCarregarDetalls,
                             ),
                           ),
                         );
@@ -519,7 +522,9 @@ class _MapScreenState extends State<MapScreen> {
                               child: TextField(
                                 controller: _searchController,
                                 decoration: InputDecoration(
-                                  hintText: 'Cerca esdeveniments, artistes...',
+                                  hintText: AppLocalizations.of(
+                                    context,
+                                  )!.cercaHintText,
                                   hintStyle: const TextStyle(
                                     color: Colors.grey,
                                     fontSize: 15,
@@ -690,10 +695,10 @@ class _MapScreenState extends State<MapScreen> {
               ),
             ],
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'No se encontraron eventos',
-              style: TextStyle(color: Colors.grey),
+              AppLocalizations.of(context)!.noEventsTrobats,
+              style: const TextStyle(color: Colors.grey),
             ),
           ),
         ),
@@ -822,7 +827,8 @@ class _MapScreenState extends State<MapScreen> {
       );
     }
     if (_priceType.isNotEmpty) {
-      final label = _priceType == 'gratis' ? 'Gratis' : 'De pago';
+      final l10n = AppLocalizations.of(context)!;
+      final label = _priceType == 'gratis' ? l10n.gratuit : l10n.dePagament;
       chips.add(
         _filterChip(label, () {
           setState(() {
@@ -931,6 +937,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return DraggableScrollableSheet(
       initialChildSize: 0.85,
       minChildSize: 0.5,
@@ -964,9 +971,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
-                      'Filtros',
-                      style: TextStyle(
+                    Text(
+                      l10n.filtres,
+                      style: const TextStyle(
                         fontSize: 22,
                         fontWeight: FontWeight.w900,
                         fontFamily: 'Outfit',
@@ -984,9 +991,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                           _priceType = '';
                         });
                       },
-                      child: const Text(
-                        'Limpiar todo',
-                        style: TextStyle(
+                      child: Text(
+                        l10n.netejaFiltres,
+                        style: const TextStyle(
                           color: AppColors.primary,
                           fontWeight: FontWeight.w600,
                         ),
@@ -1052,7 +1059,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                         fontFamily: 'Outfit',
                       ),
                     ),
-                    child: const Text('Aplicar filtros'),
+                    child: Text(l10n.aplicaFiltres),
                   ),
                 ),
               ),
@@ -1065,10 +1072,11 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Location ----
   Widget _buildLocationSection() {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(Icons.location_on_outlined, 'Ubicación'),
+        _sectionTitle(Icons.location_on_outlined, l10n.ubicacioLabel),
         const SizedBox(height: 10),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -1080,7 +1088,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
             child: DropdownButton<String>(
               value: _location,
               isExpanded: true,
-              hint: const Text('Seleccionar ubicación'),
+              hint: Text(l10n.seleccionaUbicacio),
               icon: const Icon(Icons.keyboard_arrow_down),
               borderRadius: BorderRadius.circular(12),
               items: _allLocations.map((loc) {
@@ -1096,11 +1104,12 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Category ----
   Widget _buildCategorySection() {
+    final l10n = AppLocalizations.of(context)!;
     final cats = widget.availableCategories;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(Icons.category_outlined, 'Categoría'),
+        _sectionTitle(Icons.category_outlined, l10n.categoriaLabel),
         const SizedBox(height: 10),
         if (cats.isEmpty)
           const Padding(
@@ -1157,10 +1166,11 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Date ----
   Widget _buildDateSection() {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(Icons.calendar_today_outlined, 'Fecha'),
+        _sectionTitle(Icons.calendar_today_outlined, l10n.data),
         const SizedBox(height: 10),
         Row(
           children: [
@@ -1220,7 +1230,7 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                         child: Text(
                           _startDate != null
                               ? _formatDate(_startDate!)
-                              : 'Inicio',
+                              : AppLocalizations.of(context)!.iniciData,
                           style: TextStyle(
                             color: _startDate != null
                                 ? Colors.black87
@@ -1296,7 +1306,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          _endDate != null ? _formatDate(_endDate!) : 'Final',
+                          _endDate != null
+                              ? _formatDate(_endDate!)
+                              : AppLocalizations.of(context)!.finalData,
                           style: TextStyle(
                             color: _endDate != null
                                 ? Colors.black87
@@ -1318,16 +1330,17 @@ class _FilterDrawerState extends State<_FilterDrawer> {
 
   // ---- Price ----
   Widget _buildPriceSection() {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _sectionTitle(Icons.euro_outlined, 'Precio'),
+        _sectionTitle(Icons.euro_outlined, l10n.preuLabel),
         const SizedBox(height: 10),
         Row(
           children: [
-            _priceToggle('Gratis', 'gratis'),
+            _priceToggle(l10n.gratuit, 'gratis'),
             const SizedBox(width: 10),
-            _priceToggle('De pago', 'pago'),
+            _priceToggle(l10n.dePagament, 'pago'),
           ],
         ),
         const SizedBox(height: 16),
@@ -1367,7 +1380,9 @@ class _FilterDrawerState extends State<_FilterDrawer> {
             divisions: 40,
             labels: RangeLabels(
               '${_priceRange.start.round()} €',
-              _priceRange.end >= 200 ? 'Máx.' : '${_priceRange.end.round()} €',
+              _priceRange.end >= 200
+                  ? AppLocalizations.of(context)!.maxAbreviatura
+                  : '${_priceRange.end.round()} €',
             ),
             onChanged: (values) {
               setState(() {

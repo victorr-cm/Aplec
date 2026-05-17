@@ -1,14 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/physics.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/widgets/swipe_card.dart';
 
-enum _DragAxis { horizontal, vertical }
+const double _kSpringStiffness = 180.0;
+const double _kSpringDamping = 20.0;
 
 class SwipeCardDraggable extends StatefulWidget {
   final EventModel event;
-  final VoidCallback? onSwipeLeft;
-  final VoidCallback? onSwipeRight;
+  // Callbacks carry the card's drag offset + rotation angle at the moment of
+  // release so the stack can continue the animation from that exact position.
+  final void Function(Offset offset, double angle)? onSwipeLeft;
+  final void Function(Offset offset, double angle)? onSwipeRight;
   final VoidCallback? onSwipeUp;
 
   const SwipeCardDraggable({
@@ -28,11 +32,6 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
   late final AnimationController _controller;
   late Animation<Offset> _snapAnimation;
   Offset _dragOffset = Offset.zero;
-  _DragAxis? _lockedAxis;
-
-  static const double _horizontalThreshold = 100.0;
-  static const double _verticalThreshold = 200.0;
-  static const double _axisLockThreshold = 6.0;
 
   @override
   void initState() {
@@ -44,7 +43,7 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
     _snapAnimation = Tween<Offset>(
       begin: Offset.zero,
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
+    ).animate(_controller);
     _controller.addListener(() {
       setState(() => _dragOffset = _snapAnimation.value);
     });
@@ -58,58 +57,32 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
 
   void _onPanStart(DragStartDetails _) {
     _controller.stop();
-    setState(() {
-      _lockedAxis = null;
-      _dragOffset = Offset.zero;
-    });
+    setState(() => _dragOffset = Offset.zero);
   }
 
   void _onPanUpdate(DragUpdateDetails details) {
     _controller.stop();
-
-    if (_lockedAxis == null) {
-      final absDx = details.delta.dx.abs();
-      final absDy = details.delta.dy.abs();
-      if (absDx > _axisLockThreshold || absDy > _axisLockThreshold) {
-        final isVertical = absDy > absDx;
-        setState(() {
-          _lockedAxis = isVertical ? _DragAxis.vertical : _DragAxis.horizontal;
-          _dragOffset += isVertical
-              ? Offset(0, details.delta.dy)
-              : Offset(details.delta.dx, 0);
-        });
-      }
-      return;
-    }
-
-    setState(() {
-      if (_lockedAxis == _DragAxis.horizontal) {
-        _dragOffset += Offset(details.delta.dx, 0);
-      } else {
-        _dragOffset += Offset(0, details.delta.dy);
-      }
-    });
+    setState(() => _dragOffset += details.delta);
   }
 
-  void _onPanEnd(DragEndDetails _, double screenWidth) {
-    if (_lockedAxis == _DragAxis.vertical &&
-        _dragOffset.dy <= -_verticalThreshold) {
+  void _onPanEnd(DragEndDetails details, double screenWidth) {
+    final vel = details.velocity.pixelsPerSecond;
+    final absVx = vel.dx.abs();
+    final absVy = vel.dy.abs();
+    const double threshold = 500.0;
+
+    final angle = (_dragOffset.dx / screenWidth) * 0.35;
+
+    if (vel.dy < -threshold && absVy > absVx) {
       setState(() => _dragOffset = Offset.zero);
       widget.onSwipeUp?.call();
-      return;
+    } else if (vel.dx > threshold) {
+      widget.onSwipeRight?.call(_dragOffset, angle);
+    } else if (vel.dx < -threshold) {
+      widget.onSwipeLeft?.call(_dragOffset, angle);
+    } else {
+      _snapBack();
     }
-
-    if (_lockedAxis == _DragAxis.horizontal &&
-        _dragOffset.dx.abs() >= _horizontalThreshold) {
-      if (_dragOffset.dx > 0) {
-        widget.onSwipeRight?.call();
-      } else {
-        widget.onSwipeLeft?.call();
-      }
-      return;
-    }
-
-    _snapBack();
   }
 
   void _snapBack() {
@@ -117,26 +90,47 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
     _snapAnimation = Tween<Offset>(
       begin: from,
       end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _controller, curve: Curves.elasticOut));
-    _controller.forward(from: 0);
+    ).animate(_controller);
+    _controller.stop();
+    _controller.value = 0.0;
+    const spring = SpringDescription(
+      mass: 1.0,
+      stiffness: _kSpringStiffness,
+      damping: _kSpringDamping,
+    );
+    _controller.animateWith(SpringSimulation(spring, 0.0, 1.0, 0.0));
   }
 
   @override
   Widget build(BuildContext context) {
     final screenSize = MediaQuery.of(context).size;
     final dx = _dragOffset.dx;
-    final isHorizontal = _lockedAxis == _DragAxis.horizontal;
+    final dy = _dragOffset.dy;
+    final magnitude = _dragOffset.distance;
 
-    final angle = isHorizontal ? (dx / screenSize.width) * 0.35 : 0.0;
-    final overlayOpacity = isHorizontal
-        ? (dx.abs() / (screenSize.width * 0.5)).clamp(0.0, 0.4)
-        : 0.0;
-    final overlayColor = dx > 0
+    final isUp = dy < 0 && dy.abs() > dx.abs();
+    final isRight = dx > 0 && !isUp;
+    final isLeft = dx < 0 && !isUp;
+
+    final angle = (dx / screenSize.width) * 0.35;
+    final overlayOpacity = (magnitude / (screenSize.width * 0.5)).clamp(
+      0.0,
+      0.4,
+    );
+    final overlayColor = isRight
         ? Colors.green.withValues(alpha: overlayOpacity)
-        : Colors.red.withValues(alpha: overlayOpacity);
+        : isLeft
+        ? Colors.red.withValues(alpha: overlayOpacity)
+        : Colors.transparent;
 
-    final likeOpacity = isHorizontal ? ((dx - 50) / 150).clamp(0.0, 1.0) : 0.0;
-    final nopeOpacity = isHorizontal ? ((-dx - 50) / 150).clamp(0.0, 1.0) : 0.0;
+    final likeOpacity = isRight
+        ? ((magnitude - 50) / 150).clamp(0.0, 1.0)
+        : 0.0;
+    final nopeOpacity = isLeft ? ((magnitude - 50) / 150).clamp(0.0, 1.0) : 0.0;
+
+    Color cardShadow = Colors.black;
+    if (isRight) cardShadow = Colors.green.shade400;
+    if (isLeft) cardShadow = Colors.red.shade400;
 
     return GestureDetector(
       onPanStart: _onPanStart,
@@ -144,11 +138,15 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
       onPanEnd: (details) => _onPanEnd(details, screenSize.width),
       child: Transform.translate(
         offset: _dragOffset,
-        child: Transform.rotate(
-          angle: angle,
+        child: Transform(
+          alignment: Alignment.bottomCenter,
+          transform: Matrix4.identity()
+            // Perspective entry: 0.001 is the standard Flutter depth cue for mobile cards
+            ..setEntry(3, 2, 0.001)
+            ..rotateZ(angle),
           child: Stack(
             children: [
-              SwipeCard(event: widget.event),
+              SwipeCard(event: widget.event, shadowColor: cardShadow),
               Positioned.fill(
                 child: ClipRRect(
                   borderRadius: BorderRadius.circular(20),
@@ -179,7 +177,7 @@ class _SwipeCardDraggableState extends State<SwipeCardDraggable>
                     child: Transform.rotate(
                       angle: 0.26,
                       child: _StampLabel(
-                        text: 'PASSA',
+                        text: 'PASSO',
                         color: Colors.red.shade400,
                       ),
                     ),

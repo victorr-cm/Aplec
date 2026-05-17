@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../gen_l10n/app_localizations.dart';
 import '../models/chat_model.dart';
 import '../providers/chat_provider.dart';
 import '../providers/auth_provider.dart';
@@ -62,7 +63,6 @@ class _ChatScreenState extends State<ChatScreen> {
         }
       }
 
-      // Check if we need to load more messages
       if (_scrollController.position.pixels <= 100) {
         Provider.of<ChatProvider>(context, listen: false).loadMoreMessages();
       }
@@ -107,7 +107,6 @@ class _ChatScreenState extends State<ChatScreen> {
     _textController.clear();
     _onTextChanged('');
 
-    // Auto scroll to bottom
     Future.delayed(const Duration(milliseconds: 100), () {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -135,6 +134,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final chatProvider = context.watch<ChatProvider>();
     final currentUserId = context.watch<AuthProvider>().currentUser?.id;
 
@@ -146,7 +146,7 @@ class _ChatScreenState extends State<ChatScreen> {
             Text(widget.eventoTitulo),
             if (chatProvider.typingUsers.isNotEmpty)
               Text(
-                '${chatProvider.typingUsers.values.join(", ")} ${chatProvider.typingUsers.length > 1 ? "están escribiendo..." : "está escribiendo..."}',
+                '${chatProvider.typingUsers.values.join(", ")} ${chatProvider.typingUsers.length > 1 ? l10n.estanEscrivint : l10n.estaEscrivint}',
                 style: const TextStyle(
                   fontSize: 10,
                   fontWeight: FontWeight.normal,
@@ -155,12 +155,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ],
         ),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.info_outline),
-            onPressed: () {
-              // Show event info or chat settings
-            },
-          ),
+          IconButton(icon: const Icon(Icons.info_outline), onPressed: () {}),
         ],
       ),
       body: Column(
@@ -169,9 +164,9 @@ class _ChatScreenState extends State<ChatScreen> {
             child: chatProvider.isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : chatProvider.error != null && chatProvider.messages.isEmpty
-                ? _buildErrorView(chatProvider.error!)
+                ? _buildErrorView(chatProvider.error!, l10n)
                 : chatProvider.messages.isEmpty
-                ? _buildEmptyView()
+                ? _buildEmptyView(l10n)
                 : Stack(
                     children: [
                       ListView.builder(
@@ -201,7 +196,8 @@ class _ChatScreenState extends State<ChatScreen> {
                           return MessageBubble(
                             message: message,
                             isMe: isMe,
-                            onLongPress: () => _showMessageOptions(message),
+                            onLongPress: () =>
+                                _showMessageOptions(message, l10n),
                           );
                         },
                       ),
@@ -221,13 +217,13 @@ class _ChatScreenState extends State<ChatScreen> {
                     ],
                   ),
           ),
-          _buildInputArea(),
+          _buildInputArea(l10n),
         ],
       ),
     );
   }
 
-  Widget _buildEmptyView() {
+  Widget _buildEmptyView(AppLocalizations l10n) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -235,7 +231,7 @@ class _ChatScreenState extends State<ChatScreen> {
           Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
-            'No hay mensajes aún',
+            l10n.noHiHaMissatges,
             style: TextStyle(
               fontSize: 18,
               color: Colors.grey[600],
@@ -244,7 +240,7 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '¡Sé el primero en saludar!',
+            l10n.siguiElPrimerASaludar,
             style: TextStyle(color: Colors.grey[500]),
           ),
         ],
@@ -252,7 +248,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildErrorView(String error) {
+  Widget _buildErrorView(String error, AppLocalizations l10n) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24.0),
@@ -261,9 +257,9 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             const Icon(Icons.lock_outline, size: 64, color: Colors.orange),
             const SizedBox(height: 16),
-            const Text(
-              'Acceso restringido',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              l10n.accessRestringit,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             const SizedBox(height: 8),
             Text(
@@ -277,7 +273,7 @@ class _ChatScreenState extends State<ChatScreen> {
               children: [
                 TextButton(
                   onPressed: () => Navigator.pop(context),
-                  child: const Text('Volver al evento'),
+                  child: Text(l10n.tornarAlEsdeveniment),
                 ),
                 const SizedBox(width: 16),
                 ElevatedButton(
@@ -285,7 +281,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     context,
                     listen: false,
                   ).enterChat(widget.eventoId),
-                  child: const Text('Reintentar'),
+                  child: Text(l10n.reintenta),
                 ),
               ],
             ),
@@ -295,7 +291,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  Widget _buildInputArea() {
+  Widget _buildInputArea(AppLocalizations l10n) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
@@ -316,9 +312,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 Icons.add_circle_outline,
                 color: AppColors.primary,
               ),
-              onPressed: () {
-                // Placeholder for attachments
-              },
+              onPressed: () {},
             ),
             Expanded(
               child: TextField(
@@ -327,7 +321,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 maxLines: 4,
                 minLines: 1,
                 decoration: InputDecoration(
-                  hintText: 'Escribe un mensaje...',
+                  hintText: l10n.escriuUnMissatge,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(24),
                     borderSide: BorderSide.none,
@@ -359,7 +353,7 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showMessageOptions(ChatMessage message) {
+  void _showMessageOptions(ChatMessage message, AppLocalizations l10n) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -372,23 +366,21 @@ class _ChatScreenState extends State<ChatScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.flag_outlined),
-                title: const Text('Reportar mensaje'),
+                title: Text(l10n.reportarMissatgeOpcio),
                 onTap: () {
                   Navigator.pop(context);
-                  _showReportDialog(message.id);
+                  _showReportDialog(message.id, l10n);
                 },
               ),
-              // Only show delete if user has permissions (this logic should be refined based on backend data)
-              // For now, let's assume we can try to delete and the backend will reject if no permission
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: const Text(
-                  'Eliminar mensaje',
-                  style: TextStyle(color: Colors.red),
+                title: Text(
+                  l10n.eliminarMissatgeOpcio,
+                  style: const TextStyle(color: Colors.red),
                 ),
                 onTap: () {
                   Navigator.pop(context);
-                  _confirmDelete(message.id);
+                  _confirmDelete(message.id, l10n);
                 },
               ),
               const SizedBox(height: 8),
@@ -399,33 +391,42 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showReportDialog(int messageId) {
+  void _showReportDialog(int messageId, AppLocalizations l10n) {
     String? selectedReason;
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Reportar mensaje'),
+          title: Text(l10n.reportarMissatgeOpcio),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('¿Por qué quieres reportar este mensaje?'),
+              Text(l10n.perQueReportar),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
-                items: const [
+                items: [
                   DropdownMenuItem(value: 'spam', child: Text('Spam')),
-                  DropdownMenuItem(value: 'offensive', child: Text('Ofensivo')),
-                  DropdownMenuItem(value: 'harassment', child: Text('Acoso')),
+                  DropdownMenuItem(
+                    value: 'offensive',
+                    child: Text(l10n.ofensiu),
+                  ),
+                  DropdownMenuItem(
+                    value: 'harassment',
+                    child: Text(l10n.assetjament),
+                  ),
                   DropdownMenuItem(
                     value: 'inappropriate',
-                    child: Text('Inapropiado'),
+                    child: Text(l10n.inapropiat),
                   ),
-                  DropdownMenuItem(value: 'other', child: Text('Otro')),
+                  DropdownMenuItem(
+                    value: 'other',
+                    child: Text(l10n.altreOpcio),
+                  ),
                 ],
                 onChanged: (value) => selectedReason = value,
-                decoration: const InputDecoration(
-                  labelText: 'Razón',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.rao,
+                  border: const OutlineInputBorder(),
                 ),
               ),
             ],
@@ -433,7 +434,7 @@ class _ChatScreenState extends State<ChatScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+              child: Text(l10n.cancelar),
             ),
             ElevatedButton(
               onPressed: () async {
@@ -446,7 +447,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ).reportMessage(messageId, selectedReason!);
                     if (mounted) {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Mensaje reportado')),
+                        SnackBar(content: Text(l10n.missatgeReportat)),
                       );
                     }
                   } catch (e) {
@@ -458,7 +459,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   }
                 }
               },
-              child: const Text('Reportar'),
+              child: Text(l10n.reportar),
             ),
           ],
         );
@@ -466,19 +467,17 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _confirmDelete(int messageId) {
+  void _confirmDelete(int messageId, AppLocalizations l10n) {
     showDialog(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Eliminar mensaje'),
-          content: const Text(
-            '¿Estás seguro de que quieres eliminar este mensaje?',
-          ),
+          title: Text(l10n.eliminarMissatgeOpcio),
+          content: Text(l10n.estasSegurEliminar),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Cancelar'),
+              child: Text(l10n.cancelar),
             ),
             TextButton(
               onPressed: () async {
@@ -496,9 +495,9 @@ class _ChatScreenState extends State<ChatScreen> {
                   }
                 }
               },
-              child: const Text(
-                'Eliminar',
-                style: TextStyle(color: Colors.red),
+              child: Text(
+                l10n.eliminar,
+                style: const TextStyle(color: Colors.red),
               ),
             ),
           ],
@@ -522,6 +521,8 @@ class MessageBubble extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return GestureDetector(
       onLongPress: onLongPress,
       child: Padding(
@@ -583,7 +584,7 @@ class MessageBubble extends StatelessWidget {
                     ),
                     child: Text(
                       message.isDeleted
-                          ? '[Mensaje eliminado]'
+                          ? l10n.missatgeEliminat
                           : message.content,
                       style: TextStyle(
                         color: message.isDeleted

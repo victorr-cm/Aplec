@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:aplec/utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 
 class LocationPermissionScreen extends StatefulWidget {
   const LocationPermissionScreen({super.key});
@@ -71,6 +72,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
       );
     }
 
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
@@ -88,7 +90,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
               ),
               const SizedBox(height: 32),
               Text(
-                'Obtener mi ubicación',
+                l10n.obtenirUbicacio,
                 style: GoogleFonts.outfit(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -98,7 +100,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
               ),
               const SizedBox(height: 16),
               Text(
-                'Aplec necesita conocer tu ubicación para mostrarte los eventos e información relevante cerca de ti.',
+                l10n.aplecNecessitaUbicacio,
                 style: GoogleFonts.outfit(
                   fontSize: 16,
                   color: Colors.grey[600],
@@ -123,7 +125,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
                     ),
                   ),
                   child: Text(
-                    'Permitir ubicación',
+                    l10n.permetUbicacio,
                     style: GoogleFonts.outfit(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -136,7 +138,7 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
               TextButton(
                 onPressed: _skipPermission,
                 child: Text(
-                  'Ahora no',
+                  l10n.araNoe,
                   style: GoogleFonts.outfit(
                     fontSize: 16,
                     color: Colors.grey[600],

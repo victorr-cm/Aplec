@@ -5,6 +5,7 @@ import '../providers/notification_provider.dart';
 import '../services/api_service_filtros.dart';
 import '../services/auth_service.dart';
 import '../utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
@@ -71,6 +72,9 @@ class _MainScreenState extends State<MainScreen> {
     final categories = await ApiServiceFiltros().getCategorias();
     if (!mounted) return;
 
+    if (!mounted) return;
+    final l10n = AppLocalizations.of(context)!;
+
     final selected = await showDialog<Set<int>>(
       context: context,
       barrierDismissible: false,
@@ -79,16 +83,14 @@ class _MainScreenState extends State<MainScreen> {
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
-              title: const Text('Tus gustos culturales'),
+              title: Text(l10n.gustosCulturals),
               content: SizedBox(
                 width: 420,
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'Selecciona lo que más te interesa para mejorar tus recomendaciones.',
-                      ),
+                      Text(l10n.seleccionaInteressos),
                       const SizedBox(height: 12),
                       Wrap(
                         spacing: 8,
@@ -96,7 +98,7 @@ class _MainScreenState extends State<MainScreen> {
                         children: categories.map((cat) {
                           final catId = cat['id'] as int;
                           final catName =
-                              cat['nombre'] ?? cat['name'] ?? 'Sin nombre';
+                              cat['nombre'] ?? cat['name'] ?? l10n.sinNom;
                           final isSelected = selectedIds.contains(catId);
 
                           return FilterChip(
@@ -127,13 +129,13 @@ class _MainScreenState extends State<MainScreen> {
                   onPressed: () {
                     Navigator.of(dialogContext).pop(<int>{});
                   },
-                  child: const Text('Omitir'),
+                  child: Text(l10n.ometre),
                 ),
                 ElevatedButton(
                   onPressed: () {
                     Navigator.of(dialogContext).pop(selectedIds);
                   },
-                  child: const Text('Guardar'),
+                  child: Text(l10n.desa),
                 ),
               ],
             );
@@ -152,9 +154,8 @@ class _MainScreenState extends State<MainScreen> {
         SnackBar(
           content: Text(
             result['success'] == true
-                ? 'Gustos guardados correctamente.'
-                : (result['message']?.toString() ??
-                      'No se pudieron guardar los gustos.'),
+                ? l10n.gustosDesats
+                : (result['message']?.toString() ?? l10n.noPodenDesarGustos),
           ),
           behavior: SnackBarBehavior.floating,
           backgroundColor: result['success'] == true
@@ -169,9 +170,13 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       body: PageView(
         controller: _pageController,
+        physics: _selectedIndex == 1
+            ? const NeverScrollableScrollPhysics()
+            : const ClampingScrollPhysics(),
         onPageChanged: (index) {
           setState(() => _selectedIndex = index);
         },
@@ -206,31 +211,31 @@ class _MainScreenState extends State<MainScreen> {
             fontSize: 12,
           ),
           unselectedLabelStyle: const TextStyle(fontSize: 12),
-          items: const [
+          items: [
             BottomNavigationBarItem(
-              icon: Icon(Icons.home_outlined),
-              activeIcon: Icon(Icons.home),
-              label: AppStrings.tabInicio,
+              icon: const Icon(Icons.home_outlined),
+              activeIcon: const Icon(Icons.home),
+              label: l10n.tabInici,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.explore_outlined),
-              activeIcon: Icon(Icons.explore),
-              label: AppStrings.tabDescubrir,
+              icon: const Icon(Icons.explore_outlined),
+              activeIcon: const Icon(Icons.explore),
+              label: l10n.tabDescobrir,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.map_outlined),
-              activeIcon: Icon(Icons.map),
-              label: AppStrings.tabMapa,
+              icon: const Icon(Icons.map_outlined),
+              activeIcon: const Icon(Icons.map),
+              label: l10n.tabMapa,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.photo_album_outlined),
-              activeIcon: Icon(Icons.photo_album),
-              label: AppStrings.tabGamificacion,
+              icon: const Icon(Icons.photo_album_outlined),
+              activeIcon: const Icon(Icons.photo_album),
+              label: l10n.tabAlbumCultural,
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.person_outline),
-              activeIcon: Icon(Icons.person),
-              label: AppStrings.tabPerfil,
+              icon: const Icon(Icons.person_outline),
+              activeIcon: const Icon(Icons.person),
+              label: l10n.tabPerfil,
             ),
           ],
         ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../services/proximos_events_service.dart';
 import '../utils/constants.dart';
 
@@ -54,9 +56,9 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
           color: Colors.black87,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Próximos eventos',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context)!.proximsEsdeveniments,
+          style: const TextStyle(
             fontFamily: 'Outfit',
             fontWeight: FontWeight.w700,
             fontSize: 18,
@@ -113,9 +115,9 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
                   ElevatedButton.icon(
                     onPressed: _loadProximos,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text(
-                      'Reintentar',
-                      style: TextStyle(fontFamily: 'Outfit'),
+                    label: Text(
+                      AppLocalizations.of(context)!.reintenta,
+                      style: const TextStyle(fontFamily: 'Outfit'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
@@ -150,7 +152,7 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No tienes eventos próximos',
+                    AppLocalizations.of(context)!.noTensEsdevenimentsProxims,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Outfit',
@@ -161,7 +163,7 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Regístrate en eventos para verlos aquí',
+                    AppLocalizations.of(context)!.registraTePerVeureLsAqui,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Outfit',
@@ -195,27 +197,15 @@ class _ProximoEventoCard extends StatelessWidget {
 
   const _ProximoEventoCard({required this.event});
 
-  String _formatDate(DateTime? date) {
+  String _formatDate(DateTime? date, String locale) {
     if (date == null) return '-';
-    const months = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    return DateFormat('d MMM y', locale).format(date);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final hasImage = event.imagenUrl != null && event.imagenUrl!.isNotEmpty;
 
     return Container(
@@ -303,8 +293,8 @@ class _ProximoEventoCard extends StatelessWidget {
                         child: Text(
                           event.fechaFin != null &&
                                   event.fechaFin != event.fechaInicio
-                              ? '${_formatDate(event.fechaInicio)} – ${_formatDate(event.fechaFin)}'
-                              : _formatDate(event.fechaInicio),
+                              ? '${_formatDate(event.fechaInicio, locale)} – ${_formatDate(event.fechaFin, locale)}'
+                              : _formatDate(event.fechaInicio, locale),
                           style: TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 12,
@@ -365,7 +355,7 @@ class _ProximoEventoCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 3),
                         Text(
-                          'Registrado',
+                          l10n.registratBadge,
                           style: TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 11,

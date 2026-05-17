@@ -25,17 +25,20 @@ class SwipeCardStack extends StatefulWidget {
   });
 
   @override
-  State<SwipeCardStack> createState() => _SwipeCardStackState();
+  State<SwipeCardStack> createState() => SwipeCardStackState();
 }
 
-class _SwipeCardStackState extends State<SwipeCardStack>
+class SwipeCardStackState extends State<SwipeCardStack>
     with TickerProviderStateMixin {
   late AnimationController _flyController;
   late AnimationController _deckController;
 
-  // Tracks the pending commit direction: 1 = right, -1 = left, 0 = none
   int _pendingDirection = 0;
   bool _isCommitting = false;
+  // Start position/angle for the flying card — set from the drag offset when
+  // the user swipes, Offset.zero when triggered by a button.
+  Offset _flyStartOffset = Offset.zero;
+  double _flyStartAngle = 0.0;
 
   @override
   void initState() {
@@ -57,18 +60,26 @@ class _SwipeCardStackState extends State<SwipeCardStack>
     super.dispose();
   }
 
-  void _onSwipeCommit(int direction) {
+  void triggerSwipe(int direction) => _onSwipeCommit(direction);
+
+  void _onSwipeCommit(
+    int direction, {
+    Offset startOffset = Offset.zero,
+    double startAngle = 0.0,
+  }) {
     if (_isCommitting) return;
     setState(() {
       _isCommitting = true;
       _pendingDirection = direction;
+      _flyStartOffset = startOffset;
+      _flyStartAngle = startAngle;
     });
 
     _flyController.reset();
     _deckController.reset();
 
     _flyController.forward();
-    _deckController.forward();
+    if (direction != 0) _deckController.forward();
 
     _flyController.addStatusListener(_onFlyComplete);
   }
@@ -79,14 +90,18 @@ class _SwipeCardStackState extends State<SwipeCardStack>
 
     if (_pendingDirection > 0) {
       widget.onSwipeRight?.call();
-    } else {
+    } else if (_pendingDirection < 0) {
       widget.onSwipeLeft?.call();
+    } else {
+      widget.onSwipeUp?.call(widget.events[widget.topIndex]);
     }
 
     if (mounted) {
       setState(() {
         _isCommitting = false;
         _pendingDirection = 0;
+        _flyStartOffset = Offset.zero;
+        _flyStartAngle = 0.0;
       });
     }
   }
@@ -114,10 +129,12 @@ class _SwipeCardStackState extends State<SwipeCardStack>
             : SwipeCardDraggable(
                 key: widget.topCardKey ?? ValueKey(widget.events[i].id),
                 event: widget.events[i],
-                onSwipeLeft: () => _onSwipeCommit(-1),
-                onSwipeRight: () => _onSwipeCommit(1),
+                onSwipeLeft: (offset, angle) =>
+                    _onSwipeCommit(-1, startOffset: offset, startAngle: angle),
+                onSwipeRight: (offset, angle) =>
+                    _onSwipeCommit(1, startOffset: offset, startAngle: angle),
                 onSwipeUp: widget.onSwipeUp != null
-                    ? () => widget.onSwipeUp!(widget.events[i])
+                    ? () => _onSwipeCommit(0)
                     : null,
               );
       } else {
@@ -139,11 +156,15 @@ class _SwipeCardStackState extends State<SwipeCardStack>
   }
 
   Widget _buildFlyingTopCard(Size screenSize) {
-    final endDx = _pendingDirection > 0
+    final endDx = _pendingDirection == 0
+        ? 0.0
+        : _pendingDirection > 0
         ? screenSize.width * 1.5
         : -screenSize.width * 1.5;
-    final endDy = -screenSize.height * 0.15;
-    final endAngle = _pendingDirection * 0.5;
+    final endDy = _pendingDirection == 0
+        ? -screenSize.height * 1.5
+        : -screenSize.height * 0.15;
+    final endAngle = _pendingDirection == 0 ? 0.0 : _pendingDirection * 0.5;
 
     return AnimatedBuilder(
       animation: _flyController,
@@ -152,9 +173,12 @@ class _SwipeCardStackState extends State<SwipeCardStack>
           parent: _flyController,
           curve: Curves.easeIn,
         ).value;
+        final dx = _flyStartOffset.dx + (endDx - _flyStartOffset.dx) * t;
+        final dy = _flyStartOffset.dy + (endDy - _flyStartOffset.dy) * t;
+        final angle = _flyStartAngle + (endAngle - _flyStartAngle) * t;
         return Transform.translate(
-          offset: Offset(endDx * t, endDy * t),
-          child: Transform.rotate(angle: endAngle * t, child: child),
+          offset: Offset(dx, dy),
+          child: Transform.rotate(angle: angle, child: child),
         );
       },
       child: SwipeCard(event: widget.events[widget.topIndex]),

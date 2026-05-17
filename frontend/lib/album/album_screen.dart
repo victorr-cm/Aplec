@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -154,6 +155,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
   }
 
   void _showLockedSnack(Comarca c) {
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -169,7 +171,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
             const Icon(Icons.lock_rounded, color: AppColors.primary, size: 20),
             const SizedBox(width: 10),
             Text(
-              '${c.name} encara no s\'ha desbloquejat',
+              l10n.comarcaBlocada(c.name),
               style: GoogleFonts.outfit(color: Colors.black87),
             ),
           ],
@@ -180,6 +182,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
   }
 
   void _showUnlockedDialog(Comarca c) {
+    final l10n = AppLocalizations.of(context)!;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
@@ -206,14 +209,14 @@ class _AlbumScreenState extends State<AlbumScreen> {
           ],
         ),
         content: Text(
-          'Obre l\'àlbum cultural de ${c.name}?',
+          l10n.obreAlbumComarca(c.name),
           style: GoogleFonts.outfit(color: Colors.black54),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
             child: Text(
-              'Cancel·la',
+              l10n.cancella,
               style: GoogleFonts.outfit(color: Colors.grey),
             ),
           ),
@@ -229,7 +232,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
               Navigator.pop(context);
               // TODO: navega a l'àlbum de la comarca
             },
-            child: const Text('Obre'),
+            child: Text(l10n.obre),
           ),
         ],
       ),
@@ -240,6 +243,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final badgeProvider = context.watch<BadgeProvider>();
     final comarcas = _buildComarcas(badgeProvider.comarcasStatus);
     final unlocked = comarcas.where((c) => c.isUnlocked).length;
@@ -267,7 +271,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Àlbum Cultural',
+                            l10n.albumCultural,
                             style: GoogleFonts.outfit(
                               color: AppColors.primary,
                               fontSize: 28,
@@ -277,7 +281,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Descobreix Catalunya comarca a comarca',
+                            l10n.descobreixCatalunyaComarques,
                             style: GoogleFonts.outfit(
                               color: Colors.grey[600],
                               fontSize: 14,
@@ -366,7 +370,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      'Llisca per veure les col·leccions',
+                      l10n.lliscaColleccions,
                       style: GoogleFonts.outfit(
                         color: Colors.grey[400],
                         fontSize: 12,
@@ -410,8 +414,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            badgeProvider.error ??
-                                'Llisca per veure les insígnies',
+                            badgeProvider.error ?? l10n.lliscaInsignies,
                             style: GoogleFonts.outfit(color: Colors.grey[400]),
                             textAlign: TextAlign.center,
                           ),
@@ -420,7 +423,7 @@ class _AlbumScreenState extends State<AlbumScreen> {
                             TextButton(
                               onPressed: () => badgeProvider.refreshBadges(),
                               child: Text(
-                                'Reintentar',
+                                l10n.reintenta,
                                 style: GoogleFonts.outfit(
                                   color: AppColors.primary,
                                   fontWeight: FontWeight.bold,
@@ -592,7 +595,7 @@ class _CategoryPage extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(bottom: 20),
           child: Text(
-            'Llisca per canviar de categoria',
+            AppLocalizations.of(context)!.lliscaCategoria,
             style: GoogleFonts.outfit(color: Colors.grey[400], fontSize: 11),
           ),
         ),
@@ -752,7 +755,9 @@ class _StickerWidget extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 4),
                   child: Text(
-                    badge.name.isNotEmpty ? badge.name : 'TROBAT',
+                    badge.name.isNotEmpty
+                        ? badge.name
+                        : AppLocalizations.of(context)!.trobat,
                     style: GoogleFonts.outfit(
                       fontSize: 8,
                       color: color,
