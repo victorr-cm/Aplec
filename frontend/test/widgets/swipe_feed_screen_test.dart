@@ -1,3 +1,4 @@
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/swipe_provider.dart';
@@ -7,6 +8,7 @@ import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/swipe_service.dart';
 import 'package:aplec/widgets/swipe_card_draggable.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
@@ -74,7 +76,17 @@ Widget _buildTestApp({
         create: (_) => EventProvider(filtrosService: f, apiService: a),
       ),
     ],
-    child: const MaterialApp(home: SwipeFeedScreen()),
+    child: MaterialApp(
+      locale: const Locale('ca'),
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
+      home: const SwipeFeedScreen(),
+    ),
   );
 }
 
@@ -154,7 +166,11 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -200),
+      600,
+    );
     await tester.pumpAndSettle();
 
     expect(find.text('Descarta'), findsOneWidget);
@@ -169,7 +185,11 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -200),
+      600,
+    );
     await tester.pumpAndSettle();
     expect(find.text('Descarta'), findsOneWidget);
 
@@ -184,8 +204,6 @@ void main() {
     //   pump(350ms) → second tick at T₀+350ms, elapsed = 350ms > 300ms → complete
     //                 → _dismiss resumes, onClose called, Overlay.setState queued
     //   pump()      → Overlay.setState rebuild flushes → entry removed
-    // Avoids pumpAndSettle which would push fake time past the 2-second
-    // SwipeCard._pillController.repeat() threshold.
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
     await tester.pump();
@@ -202,7 +220,11 @@ void main() {
     await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
     await tester.pumpAndSettle();
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -200),
+      600,
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text("M'agrada"));
@@ -222,7 +244,11 @@ void main() {
       await tester.pumpWidget(_buildTestApp(swipe: mockSwipe));
       await tester.pumpAndSettle();
 
-      await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+      await tester.fling(
+        find.byType(SwipeCardDraggable),
+        const Offset(0, -200),
+        600,
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Descarta'));

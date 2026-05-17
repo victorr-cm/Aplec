@@ -1,4 +1,7 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/screens/login_screen.dart';
@@ -13,18 +16,27 @@ import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/providers/chat_provider.dart';
+import 'package:aplec/providers/locale_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'firebase_options.dart';
+import 'gen_l10n/app_localizations.dart';
+
+class _DevHttpOverrides extends HttpOverrides {
+  @override
+  HttpClient createHttpClient(SecurityContext? context) {
+    return super.createHttpClient(context)
+      ..badCertificateCallback = (cert, host, port) => true;
+  }
+}
 
 Future<void> main() async {
+  if (kDebugMode) HttpOverrides.global = _DevHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
-  //inicializar firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  //solicitar permisos de notificaciones y obtener el token
   final messaging = FirebaseMessaging.instance;
   await messaging.requestPermission();
   try {
@@ -34,6 +46,9 @@ Future<void> main() async {
     // El simulador de iOS no soporta APNS; ignoramos el error en desarrollo
     debugPrint('FCM Token no disponible: $e');
   }
+
+  final localeProvider = LocaleProvider();
+  await localeProvider.load();
   runApp(
     MultiProvider(
       providers: [
@@ -44,6 +59,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => SwipeProvider()),
         ChangeNotifierProvider(create: (_) => BadgeProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider.value(value: localeProvider),
       ],
       child: const AplecApp(),
     ),
@@ -74,7 +90,6 @@ class _AplecAppState extends State<AplecApp> {
             context,
             listen: false,
           );
-          // If we are not in this chat, increment unread count
           if (chatProvider.currentEventoId != eventoId) {
             chatProvider.incrementUnreadCount(eventoId);
           }
@@ -85,8 +100,7 @@ class _AplecAppState extends State<AplecApp> {
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final data = message.data;
       if (data['type'] == 'chat_message') {
-        // In a real app, you would navigate here.
-        // For now, it will at least update the badge when they open the app.
+        // Navigation handled elsewhere.
       }
     });
   }
@@ -96,6 +110,14 @@ class _AplecAppState extends State<AplecApp> {
     return MaterialApp(
       title: AppStrings.appTitle,
       debugShowCheckedModeBanner: false,
+      locale: context.watch<LocaleProvider>().locale,
+      supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(

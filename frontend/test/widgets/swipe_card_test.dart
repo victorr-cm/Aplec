@@ -28,30 +28,28 @@ void main() {
     expect(find.text('Festival'), findsOneWidget);
   });
 
-  testWidgets('SwipeCard muestra placeholder cuando imageUrl está vacío', (
-    tester,
-  ) async {
+  testWidgets(
+    'SwipeCard muestra gradiente sin icono roto cuando imageUrl está vacío',
+    (tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(body: SwipeCard(event: event)),
+        ),
+      );
+
+      expect(find.byIcon(Icons.image_not_supported), findsNothing);
+    },
+  );
+
+  // TC-CARD-03 — pill movido fuera de SwipeCard (ahora vive en SwipeFeedScreen)
+  testWidgets('SwipeCard no contiene el pill Més detalls', (tester) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: Scaffold(body: SwipeCard(event: event)),
       ),
     );
 
-    expect(find.byIcon(Icons.image_not_supported), findsOneWidget);
-  });
-
-  // TC-CARD-03
-  testWidgets('SwipeCard renderiza el handle pill con texto Més detalls', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(body: SwipeCard(event: event)),
-      ),
-    );
-
-    expect(find.text('Més detalls'), findsOneWidget);
-    expect(find.byIcon(Icons.keyboard_arrow_up), findsOneWidget);
+    expect(find.text('Més detalls'), findsNothing);
   });
 
   // TC-CARD-04
@@ -97,5 +95,20 @@ void main() {
     );
 
     expect(find.text('15€'), findsOneWidget);
+  });
+
+  // TC-CARD-05 — T-4.1: shadowColor param accepted; no legacy Card widget in tree
+  testWidgets('SwipeCard acepta shadowColor y no usa el widget Card', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: SwipeCard(event: event, shadowColor: Colors.green),
+        ),
+      ),
+    );
+
+    expect(find.byType(Card), findsNothing);
   });
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
@@ -133,7 +134,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Mis eventos'),
+        title: Text(AppLocalizations.of(context)!.elsmeusEsdeveniments),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -162,9 +163,9 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
 
     if (_events.isEmpty) {
       return ListView(
-        children: const [
-          SizedBox(height: 80),
-          Center(child: Text('Aun no has creado eventos.')),
+        children: [
+          const SizedBox(height: 80),
+          Center(child: Text(AppLocalizations.of(context)!.encaraNoHasCriat)),
         ],
       );
     }
@@ -174,6 +175,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
       itemCount: _events.length,
       separatorBuilder: (_, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
+        final l10n = AppLocalizations.of(context)!;
         final event = _events[index];
         final isPrivate = event.visibilidad == 'privado';
 
@@ -206,22 +208,22 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                       ),
                     ),
                     Chip(
-                      label: Text(isPrivate ? 'Privado' : 'Publico'),
+                      label: Text(isPrivate ? l10n.privat : l10n.publicLabel),
                       visualDensity: VisualDensity.compact,
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Inicio: ${_formatDate(event.fechaInicio)}',
+                  '${l10n.iniciColon} ${_formatDate(event.fechaInicio)}',
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
                 Text(
-                  'Fin: ${_formatDate(event.fechaFin)}',
+                  '${l10n.fiColon} ${_formatDate(event.fechaFin)}',
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
                 Text(
-                  'Max participantes: ${event.maxParticipantes}',
+                  '${l10n.maxParticipantsColon} ${event.maxParticipantes}',
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
                 const SizedBox(height: 12),
@@ -231,7 +233,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                       child: OutlinedButton.icon(
                         onPressed: () => _openEdit(event),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Editar'),
+                        label: Text(l10n.editar),
                       ),
                     ),
                     if (isPrivate) ...[
@@ -240,7 +242,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                         child: ElevatedButton.icon(
                           onPressed: () => _openRequests(event),
                           icon: const Icon(Icons.how_to_reg_outlined),
-                          label: const Text('Solicitudes'),
+                          label: Text(l10n.solicituds),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,

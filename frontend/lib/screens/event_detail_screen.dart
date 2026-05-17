@@ -1,5 +1,6 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../gen_l10n/app_localizations.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
 import '../services/event_service.dart';
@@ -49,6 +50,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final eventToShow = _detailedEvent ?? widget.event;
 
     return Scaffold(
@@ -121,14 +123,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     _buildInfoRow(
                       Icons.calendar_today,
-                      'Fecha inicio',
+                      l10n.dataInici,
                       eventToShow.date,
                     ),
-
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
-                      'Ubicación',
+                      l10n.ubicacioLabel,
                       [
                         if (eventToShow.address != null &&
                             eventToShow.address!.isNotEmpty)
@@ -139,26 +140,26 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.category,
-                      'Categoría',
+                      l10n.categoriaLabel,
                       eventToShow.category,
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.euro,
-                      'Precio',
+                      l10n.preuLabel,
                       eventToShow.isFree
-                          ? 'Gratuito'
+                          ? l10n.gratuit
                           : eventToShow.price > 0
                           ? '${eventToShow.price}€'
-                          : 'Gratuito',
+                          : l10n.gratuit,
                     ),
 
                     if (eventToShow.description != null &&
                         eventToShow.description!.isNotEmpty) ...[
                       const SizedBox(height: 25),
-                      const Text(
-                        'Información del Evento',
-                        style: TextStyle(
+                      Text(
+                        l10n.informacioEvent,
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Outfit',
@@ -177,7 +178,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleButtonPress,
+                        onPressed: _isLoading
+                            ? null
+                            : () => _handleButtonPress(l10n),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           padding: const EdgeInsets.symmetric(vertical: 15),
@@ -197,13 +200,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               )
                             : Text(
                                 widget.isPrivate
-                                    ? 'Solicitar unirse'
+                                    ? l10n.solicitarUnirse
                                     : (eventToShow.ticketButtonLabel != null &&
                                               eventToShow
                                                   .ticketButtonLabel!
                                                   .isNotEmpty
                                           ? eventToShow.ticketButtonLabel!
-                                          : 'Reservar / Entradas'),
+                                          : l10n.reservarEntrades),
                                 style: const TextStyle(color: Colors.white),
                               ),
                       ),
@@ -212,7 +215,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton.icon(
-                        onPressed: _isAttendLoading ? null : _handleAttendance,
+                        onPressed: _isAttendLoading
+                            ? null
+                            : () => _handleAttendance(l10n),
                         icon: _isAttendLoading
                             ? const SizedBox(
                                 height: 20,
@@ -228,9 +233,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 Icons.check_circle_outline_rounded,
                                 color: Colors.white,
                               ),
-                        label: const Text(
-                          'Asistiré',
-                          style: TextStyle(
+                        label: Text(
+                          l10n.assistire,
+                          style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                             fontSize: 16,
@@ -264,9 +269,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                           Icons.chat_bubble_outline,
                           color: AppColors.primary,
                         ),
-                        label: const Text(
-                          'Chat del evento',
-                          style: TextStyle(color: AppColors.primary),
+                        label: Text(
+                          l10n.chatDelEsdeveniment,
+                          style: const TextStyle(color: AppColors.primary),
                         ),
                         style: OutlinedButton.styleFrom(
                           padding: const EdgeInsets.symmetric(vertical: 15),
@@ -287,12 +292,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Future<void> _handleButtonPress() async {
+  Future<void> _handleButtonPress(AppLocalizations l10n) async {
     if (!widget.isPrivate) {
-      // Para eventos públicos, simplemente mostrar un mensaje
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Funcionalidad próximamente')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l10n.proxIamentDisponible)));
       return;
     }
 
@@ -304,8 +308,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (mounted) {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Solicitud enviada correctamente'),
+            SnackBar(
+              content: Text(l10n.solicitudEnviadaCorrectament),
               backgroundColor: Colors.green,
             ),
           );
@@ -313,9 +317,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Error: ${result['message'] ?? 'Error desconocido'}',
-              ),
+              content: Text(result['message']?.toString() ?? ''),
               backgroundColor: Colors.red,
             ),
           );
@@ -337,8 +339,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
   }
 
-  /// Registra la asistencia al evento y ofrece añadirlo a Google Calendar.
-  Future<void> _handleAttendance() async {
+  Future<void> _handleAttendance(AppLocalizations l10n) async {
     setState(() => _isAttendLoading = true);
     try {
       final eventId = int.parse(widget.event.id);
@@ -350,20 +351,17 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         final alreadyRegistered = result['already_registered'] == true;
         if (!alreadyRegistered) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('¡Asistencia registrada correctamente!'),
+            SnackBar(
+              content: Text(l10n.solicitudEnviadaCorrectament),
               backgroundColor: Colors.green,
             ),
           );
         }
-        // Mostrar popup para Google Calendar
-        await _showCalendarDialog();
+        await _showCalendarDialog(l10n);
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(
-              'Error: ${result['message'] ?? 'No se pudo registrar la asistencia'}',
-            ),
+            content: Text(result['message']?.toString() ?? ''),
             backgroundColor: Colors.red,
           ),
         );
@@ -384,8 +382,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
   }
 
-  /// Muestra el diálogo preguntando si guardar en Google Calendar.
-  Future<void> _showCalendarDialog() async {
+  Future<void> _showCalendarDialog(AppLocalizations l10n) async {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -398,28 +395,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               size: 28,
             ),
             const SizedBox(width: 10),
-            const Expanded(
+            Expanded(
               child: Text(
-                '¿Guardar en Google Calendar?',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                l10n.guardarAGoogleCalendar,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ),
           ],
         ),
-        content: const Text(
-          '¿Quieres que te añadamos este evento en tu Google Calendar para que no te lo pierdas?',
-        ),
+        content: Text(l10n.volsAfegirEsdeveniment),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('No, gracias'),
+            child: Text(l10n.noGracies),
           ),
           ElevatedButton.icon(
             onPressed: () => Navigator.of(ctx).pop(true),
             icon: const Icon(Icons.add, color: Colors.white),
-            label: const Text(
-              'Sí, añadir',
-              style: TextStyle(color: Colors.white),
+            label: Text(
+              l10n.siAfegir,
+              style: const TextStyle(color: Colors.white),
             ),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppColors.primary,
@@ -433,11 +431,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
 
     if (confirm == true && mounted) {
-      await _addToCalendar();
+      await _addToCalendar(l10n);
     }
   }
 
-  Future<void> _addToCalendar() async {
+  Future<void> _addToCalendar(AppLocalizations l10n) async {
     try {
       final eventId = int.parse(widget.event.id);
       final result = await _eventService.addToGoogleCalendar(eventId);
@@ -447,7 +445,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (result['success'] == true) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(result['message'] ?? 'Añadido al calendario'),
+            content: Text(result['message'] ?? l10n.afegitAlCalendari),
             backgroundColor: Colors.green,
           ),
         );
@@ -466,8 +464,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
           } else {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No se pudo abrir la página de autenticación'),
+              SnackBar(
+                content: Text(l10n.noPodenObrirAutenticacio),
                 backgroundColor: Colors.red,
               ),
             );
@@ -476,7 +474,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${result['message'] ?? 'Error desconocido'}'),
+            content: Text(result['message']?.toString() ?? ''),
             backgroundColor: Colors.red,
           ),
         );
@@ -490,7 +488,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           ),
         );
       }
-    } finally {}
+    }
   }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
