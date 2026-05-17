@@ -519,8 +519,10 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         self.client.force_authenticate(user=self.user)
         data = {
             "fecha_inicio": "2030-10-10",
-            "ubicacion_lat": "41.3851",
-            "ubicacion_lon": "2.1734",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         response = self.client.post("/api/eventos-privados/", data, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
