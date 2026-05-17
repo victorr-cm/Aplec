@@ -215,8 +215,7 @@ class AsistenciaModelTest(TestCase):
 class EventoImagenFieldTest(TestCase):
     def test_evento_has_imagen_field(self):
         """Evento debe tener ImageField opcional."""
-        from events.models import Evento
-
         field = Evento._meta.get_field("imagen")
         self.assertTrue(field.null)
         self.assertTrue(field.blank)
+        self.assertEqual(field.upload_to, "eventos/privados/")
