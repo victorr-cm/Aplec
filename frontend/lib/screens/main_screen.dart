@@ -174,7 +174,7 @@ class _MainScreenState extends State<MainScreen> {
     return Scaffold(
       body: PageView(
         controller: _pageController,
-        physics: _selectedIndex == 1
+        physics: (_selectedIndex == 1 || _selectedIndex == 3)
             ? const NeverScrollableScrollPhysics()
             : const ClampingScrollPhysics(),
         onPageChanged: (index) {

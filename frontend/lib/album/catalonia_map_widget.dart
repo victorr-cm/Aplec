@@ -10,10 +10,20 @@ class CataloniaMapWidget extends StatefulWidget {
   final List<Comarca> comarcas;
   final Function(Comarca) onComarcaTap;
 
+  /// When non-null, the matching comarca shape is highlighted with a white
+  /// border and a dark shadow. Owned by [MapTab] (transient selection state).
+  final String? selectedId;
+
+  /// When provided, tap coordinates are corrected through the inverse of the
+  /// InteractiveViewer transform before SVG-coordinate mapping.
+  final TransformationController? transformationController;
+
   const CataloniaMapWidget({
     super.key,
     required this.comarcas,
     required this.onComarcaTap,
+    this.selectedId,
+    this.transformationController,
   });
 
   @override
@@ -96,7 +106,17 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
   }
 
   void _onTap(Offset local, Size size) {
-    final svgPt = _toSvgCoord(local, size);
+    // When wrapped in an InteractiveViewer, `local` is in the viewer's
+    // untransformed coordinate space. We must invert the transformation matrix
+    // to map back to scene (SVG) space before calling _toSvgCoord.
+    final corrected = widget.transformationController != null
+        ? MatrixUtils.transformPoint(
+            Matrix4.inverted(widget.transformationController!.value),
+            local,
+          )
+        : local;
+
+    final svgPt = _toSvgCoord(corrected, size);
     for (final cp in _paths) {
       if (cp.path.contains(svgPt)) {
         final comarca = widget.comarcas.firstWhere(
@@ -164,6 +184,7 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
                   comarcas: widget.comarcas,
                   hoveredId: _hoveredId,
                   pulse: _pulseAnim.value,
+                  selectedId: widget.selectedId,
                 ),
                 size: size,
               ),
@@ -184,6 +205,9 @@ class _MapPainter extends CustomPainter {
   final String? hoveredId;
   final double pulse;
 
+  /// When non-null, this comarca is drawn with a shadow + white highlight.
+  final String? selectedId;
+
   static final _lockedFill = const Color(0xFFF8F9FA);
   static final _lockedStroke = const Color(0xFFE9ECEF);
   static final _unlockedStroke = const Color(0xFFFFFFFF);
@@ -195,6 +219,7 @@ class _MapPainter extends CustomPainter {
     required this.comarcas,
     required this.hoveredId,
     required this.pulse,
+    this.selectedId,
   });
 
   @override
@@ -277,6 +302,27 @@ class _MapPainter extends CustomPainter {
             ..strokeCap = StrokeCap.round,
         );
       }
+
+      // Selected comarca: dark shadow + white highlight on top
+      if (cp.id == selectedId) {
+        // Shadow layer
+        canvas.drawPath(
+          cp.path,
+          Paint()
+            ..color = Colors.black.withValues(alpha: 0.4)
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 5.0 / scale
+            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 2),
+        );
+        // White highlight
+        canvas.drawPath(
+          cp.path,
+          Paint()
+            ..color = Colors.white
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 3.0 / scale,
+        );
+      }
     }
 
     canvas.restore();
@@ -305,7 +351,8 @@ class _MapPainter extends CustomPainter {
   bool shouldRepaint(covariant _MapPainter old) =>
       old.hoveredId != hoveredId ||
       old.pulse != pulse ||
-      old.comarcas != comarcas;
+      old.comarcas != comarcas ||
+      old.selectedId != selectedId;
 }
 
 // ─── Data class ─────────────────────────────────────────────────────────────
