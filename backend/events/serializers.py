@@ -298,10 +298,10 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
     descripcion = serializers.CharField(required=False, allow_blank=True, default="")
     fecha_inicio = serializers.DateField(required=True)
     fecha_fin = serializers.DateField(required=False, allow_null=True)
-    direccion = serializers.CharField(max_length=255, required=False, default="")
-    municipio = serializers.CharField(max_length=100, required=False, default="")
-    codigo_postal = serializers.CharField(max_length=20, required=False, default="")
-    provincia = serializers.CharField(max_length=100, required=False, default="")
+    direccion = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    municipio = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    codigo_postal = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    provincia = serializers.CharField(max_length=100, required=False, allow_blank=True)
     max_participantes = serializers.IntegerField(required=False, default=1)
     categorias = serializers.PrimaryKeyRelatedField(
         many=True, required=False, queryset=Categoria.objects.all()
@@ -359,11 +359,10 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
             ciudad=municipio,
         )
 
-        evento = Evento.objects.create(ubicacion=ubicacion, tipo="usuario", **validated_data)
-
         if imagen is not None:
-            evento.imagen = imagen
-            evento.save()
+            validated_data["imagen"] = imagen
+
+        evento = Evento.objects.create(ubicacion=ubicacion, tipo="usuario", **validated_data)
 
         if categorias:
             evento.categorias.set(categorias)

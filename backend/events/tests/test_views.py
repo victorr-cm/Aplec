@@ -528,21 +528,35 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_editar_siendo_creador_ok(self):
-        """Tests: editar siendo creador -> 200"""
+        """Tests: editar siendo creador -> 200 y ubicacion se preserva"""
         self.client.force_authenticate(user=self.user)
-        ubi = Ubicacion.objects.create(latitud="41.3851", longitud="2.1734")
+        ubi = Ubicacion.objects.create(
+            direccion="Carrer Original, 1",
+            municipio="Barcelona",
+            codigo_postal="08001",
+            region="Barcelona",
+        )
         evento = Evento.objects.create(
             titulo="Original", fecha_inicio=date(2030, 1, 1), ubicacion=ubi, tipo="usuario"
         )
         EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
 
         url_update = f"/api/eventos-privados/{evento.id}/"
-        data_update = {"titulo": "Evento Editado", "fecha_inicio": "2030-10-10"}
+        data_update = {
+            "titulo": "Evento Editado",
+            "fecha_inicio": "2030-10-10",
+            "direccion": "Carrer Nou, 99",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
+        }
 
         response_update = self.client.put(url_update, data_update, format="json")
         self.assertEqual(response_update.status_code, status.HTTP_200_OK)
         evento.refresh_from_db()
         self.assertEqual(evento.titulo, "Evento Editado")
+        ubi.refresh_from_db()
+        self.assertEqual(ubi.direccion, "Carrer Nou, 99")
 
     def test_editar_sin_ser_creador(self):
         """Tests: editar sin ser creador -> 403"""
