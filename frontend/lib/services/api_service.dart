@@ -190,10 +190,18 @@ class ApiService {
         await http.MultipartFile.fromPath(fileFieldName, filePath),
       );
     }
-    final streamed = await _client
-        .send(request)
-        .timeout(const Duration(seconds: 30));
-    return http.Response.fromStream(streamed);
+    try {
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      return http.Response.fromStream(streamed);
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
   }
 
   Future<http.Response> putMultipart(
@@ -213,9 +221,17 @@ class ApiService {
         await http.MultipartFile.fromPath(fileFieldName, filePath),
       );
     }
-    final streamed = await _client
-        .send(request)
-        .timeout(const Duration(seconds: 30));
-    return http.Response.fromStream(streamed);
+    try {
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      return http.Response.fromStream(streamed);
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
   }
 }
