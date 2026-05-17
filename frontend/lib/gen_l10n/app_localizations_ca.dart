@@ -680,4 +680,18 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get eliminant => 'Eliminant...';
+
+  @override
+  String get cancelarInscripcio => 'Cancel·lar inscripció';
+
+  @override
+  String get cancelarInscripcioMissatge =>
+      'Segur que vols desapuntar-te d\'aquest esdeveniment?';
+
+  @override
+  String get confirmar => 'Confirmar';
+
+  @override
+  String get errorCancellarInscripcio =>
+      'No s\'ha pogut cancel·lar la inscripció.';
 }

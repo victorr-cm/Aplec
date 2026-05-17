@@ -248,5 +248,9 @@
   "confirmarEliminarEsdeveniment": "Delete event",
   "confirmarEliminarEsdevenimentMissatge": "Are you sure you want to delete this private event? This action cannot be undone.",
   "esdevenimentEliminat": "Event deleted successfully",
-  "eliminant": "Deleting..."
+  "eliminant": "Deleting...",
+  "cancelarInscripcio": "Cancel registration",
+  "cancelarInscripcioMissatge": "Are you sure you want to cancel your registration for this event?",
+  "confirmar": "Confirm",
+  "errorCancellarInscripcio": "Could not cancel registration."
 }
