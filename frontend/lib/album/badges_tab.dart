@@ -105,6 +105,23 @@ class _BadgesTabState extends State<BadgesTab>
           );
         }
 
+        if (badgeProvider.hasData && badgeProvider.categories.isEmpty) {
+          return Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey[300]),
+                const SizedBox(height: 12),
+                Text(
+                  'Encara no hi ha insígnies disponibles.',
+                  style: GoogleFonts.outfit(color: Colors.grey[400]),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ),
+          );
+        }
+
         if (badgeProvider.error != null && badgeProvider.categories.isEmpty) {
           return Center(
             child: Column(
