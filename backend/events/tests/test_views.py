@@ -592,6 +592,7 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         response = self.client.delete(f"/api/eventos-privados/{evento.id}/eliminar/")
         self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
         self.assertFalse(Evento.objects.filter(id=evento.id).exists())
+        self.assertFalse(Ubicacion.objects.filter(id=ubi.id).exists())
 
     def test_eliminar_sin_ser_creador(self):
         """DELETE por otro usuario -> 403."""
@@ -630,7 +631,7 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         )
         EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
 
-        self.client.logout()
+        self.client.force_authenticate(user=None)
         response = self.client.delete(f"/api/eventos-privados/{evento.id}/eliminar/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 

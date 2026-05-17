@@ -494,6 +494,12 @@ class EventoPrivadoDeleteView(generics.DestroyAPIView):
     def get_queryset(self):
         return Evento.objects.filter(tipo="usuario")
 
+    def perform_destroy(self, instance):
+        ubicacion = instance.ubicacion
+        instance.delete()
+        if ubicacion is not None:
+            ubicacion.delete()
+
 
 class EventoGuardadoListView(generics.ListAPIView):
     """
