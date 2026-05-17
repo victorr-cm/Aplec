@@ -8,7 +8,7 @@ import '../services/ranking_service.dart';
 // Private value object: state for one ranking sub-tab
 // ──────────────────────────────────────────────────────────────────────────────
 
-class _RankingTabState {
+class RankingTabState {
   final List<RankingEntry> entries;
   final RankingEntry? userRanking;
   final int totalCount;
@@ -17,7 +17,7 @@ class _RankingTabState {
   final bool isLoading;
   final String? error;
 
-  const _RankingTabState({
+  const RankingTabState({
     required this.entries,
     this.userRanking,
     required this.totalCount,
@@ -28,7 +28,7 @@ class _RankingTabState {
   });
 
   /// Creates an empty/initial state.
-  const _RankingTabState.empty()
+  const RankingTabState.empty()
       : entries = const [],
         userRanking = null,
         totalCount = 0,
@@ -37,7 +37,7 @@ class _RankingTabState {
         isLoading = false,
         error = null;
 
-  _RankingTabState copyWith({
+  RankingTabState copyWith({
     List<RankingEntry>? entries,
     Object? userRanking = _sentinel,
     int? totalCount,
@@ -46,7 +46,7 @@ class _RankingTabState {
     bool? isLoading,
     Object? error = _sentinel,
   }) {
-    return _RankingTabState(
+    return RankingTabState(
       entries: entries ?? this.entries,
       userRanking: userRanking == _sentinel
           ? this.userRanking
@@ -80,9 +80,9 @@ class RankingProvider extends ChangeNotifier {
 
   // ── Sub-tab state ─────────────────────────────────────────────────────
 
-  _RankingTabState _globalState = const _RankingTabState.empty();
-  _RankingTabState _comarcaState = const _RankingTabState.empty();
-  _RankingTabState _categoriaState = const _RankingTabState.empty();
+  RankingTabState _globalState = const RankingTabState.empty();
+  RankingTabState _comarcaState = const RankingTabState.empty();
+  RankingTabState _categoriaState = const RankingTabState.empty();
 
   // ── Filter state ──────────────────────────────────────────────────────
 
@@ -92,9 +92,9 @@ class RankingProvider extends ChangeNotifier {
 
   // ── Getters ───────────────────────────────────────────────────────────
 
-  _RankingTabState get globalState => _globalState;
-  _RankingTabState get comarcaState => _comarcaState;
-  _RankingTabState get categoriaState => _categoriaState;
+  RankingTabState get globalState => _globalState;
+  RankingTabState get comarcaState => _comarcaState;
+  RankingTabState get categoriaState => _categoriaState;
 
   RankingOptions? get options => _options;
   String? get selectedComarca => _selectedComarca;
@@ -119,7 +119,7 @@ class RankingProvider extends ChangeNotifier {
     try {
       final page = await _rankingService.fetchGlobal(page: 1);
       if (page != null) {
-        _globalState = _RankingTabState(
+        _globalState = RankingTabState(
           entries: page.entries,
           userRanking: page.userRanking,
           totalCount: page.totalCount,
@@ -166,7 +166,7 @@ class RankingProvider extends ChangeNotifier {
     try {
       final page = await _rankingService.fetchGlobal(page: nextPage);
       if (page != null) {
-        _globalState = _RankingTabState(
+        _globalState = RankingTabState(
           entries: [..._globalState.entries, ...page.entries],
           userRanking: page.userRanking ?? _globalState.userRanking,
           totalCount: page.totalCount,
@@ -188,7 +188,7 @@ class RankingProvider extends ChangeNotifier {
 
   /// Resets and reloads the global ranking from page 1.
   Future<void> refreshGlobal() async {
-    _globalState = const _RankingTabState.empty();
+    _globalState = const RankingTabState.empty();
     await loadGlobal();
   }
 
@@ -205,7 +205,7 @@ class RankingProvider extends ChangeNotifier {
     try {
       final page = await _rankingService.fetchByComarca(comarca: comarca, page: 1);
       if (page != null) {
-        _comarcaState = _RankingTabState(
+        _comarcaState = RankingTabState(
           entries: page.entries,
           userRanking: page.userRanking,
           totalCount: page.totalCount,
@@ -244,7 +244,7 @@ class RankingProvider extends ChangeNotifier {
     try {
       final page = await _rankingService.fetchByComarca(comarca: comarca, page: nextPage);
       if (page != null) {
-        _comarcaState = _RankingTabState(
+        _comarcaState = RankingTabState(
           entries: [..._comarcaState.entries, ...page.entries],
           userRanking: page.userRanking ?? _comarcaState.userRanking,
           totalCount: page.totalCount,
@@ -265,7 +265,7 @@ class RankingProvider extends ChangeNotifier {
   }
 
   Future<void> refreshComarca() async {
-    _comarcaState = const _RankingTabState.empty();
+    _comarcaState = const RankingTabState.empty();
     await loadComarca();
   }
 
@@ -283,7 +283,7 @@ class RankingProvider extends ChangeNotifier {
       final page =
           await _rankingService.fetchByCategoria(categoriaId: categoriaId, page: 1);
       if (page != null) {
-        _categoriaState = _RankingTabState(
+        _categoriaState = RankingTabState(
           entries: page.entries,
           userRanking: page.userRanking,
           totalCount: page.totalCount,
@@ -325,7 +325,7 @@ class RankingProvider extends ChangeNotifier {
       final page = await _rankingService.fetchByCategoria(
           categoriaId: categoriaId, page: nextPage);
       if (page != null) {
-        _categoriaState = _RankingTabState(
+        _categoriaState = RankingTabState(
           entries: [..._categoriaState.entries, ...page.entries],
           userRanking: page.userRanking ?? _categoriaState.userRanking,
           totalCount: page.totalCount,
@@ -346,7 +346,7 @@ class RankingProvider extends ChangeNotifier {
   }
 
   Future<void> refreshCategoria() async {
-    _categoriaState = const _RankingTabState.empty();
+    _categoriaState = const RankingTabState.empty();
     await loadCategoria();
   }
 
@@ -355,14 +355,14 @@ class RankingProvider extends ChangeNotifier {
   /// Updates the selected comarca and triggers a comarca refresh.
   Future<void> setSelectedComarca(String comarca) async {
     _selectedComarca = comarca;
-    _comarcaState = const _RankingTabState.empty();
+    _comarcaState = const RankingTabState.empty();
     await loadComarca();
   }
 
   /// Updates the selected categoria and triggers a categoria refresh.
   Future<void> setSelectedCategoria(int categoriaId) async {
     _selectedCategoriaId = categoriaId;
-    _categoriaState = const _RankingTabState.empty();
+    _categoriaState = const RankingTabState.empty();
     await loadCategoria();
   }
 
