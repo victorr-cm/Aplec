@@ -634,4 +634,50 @@ class AppLocalizationsCa extends AppLocalizations {
   String comarcaBlocada(String comarca) {
     return '$comarca encara no s\'ha desbloquejat';
   }
+
+  @override
+  String get direccioLabel => 'Adreça *';
+
+  @override
+  String get municipiLabel => 'Municipi *';
+
+  @override
+  String get codiPostalLabel => 'Codi postal *';
+
+  @override
+  String get provinciaLabel => 'Província *';
+
+  @override
+  String get afegirFoto => 'Afegir foto';
+
+  @override
+  String get canviarFoto => 'Canviar foto';
+
+  @override
+  String get titolNoEmojis => 'El títol no pot contenir emojis';
+
+  @override
+  String get direccioObligatoria => 'L\'adreça és obligatòria';
+
+  @override
+  String get municipiObligatori => 'El municipi és obligatori';
+
+  @override
+  String get codiPostalObligatori => 'El codi postal és obligatori';
+
+  @override
+  String get provinciaObligatoria => 'La província és obligatòria';
+
+  @override
+  String get confirmarEliminarEsdeveniment => 'Eliminar esdeveniment';
+
+  @override
+  String get confirmarEliminarEsdevenimentMissatge =>
+      'Estàs segur que vols eliminar aquest esdeveniment privat? Aquesta acció no es pot desfer.';
+
+  @override
+  String get esdevenimentEliminat => 'Esdeveniment eliminat correctament';
+
+  @override
+  String get eliminant => 'Eliminant...';
 }

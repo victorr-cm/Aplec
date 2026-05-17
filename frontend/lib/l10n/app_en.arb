@@ -233,5 +233,20 @@
   "comarcaBlocada": "{comarca} hasn't been unlocked yet",
   "@comarcaBlocada": {
     "placeholders": { "comarca": { "type": "String" } }
-  }
+  },
+  "direccioLabel": "Address *",
+  "municipiLabel": "Municipality *",
+  "codiPostalLabel": "Postal code *",
+  "provinciaLabel": "Province *",
+  "afegirFoto": "Add photo",
+  "canviarFoto": "Change photo",
+  "titolNoEmojis": "Title cannot contain emojis",
+  "direccioObligatoria": "Address is required",
+  "municipiObligatori": "Municipality is required",
+  "codiPostalObligatori": "Postal code is required",
+  "provinciaObligatoria": "Province is required",
+  "confirmarEliminarEsdeveniment": "Delete event",
+  "confirmarEliminarEsdevenimentMissatge": "Are you sure you want to delete this private event? This action cannot be undone.",
+  "esdevenimentEliminat": "Event deleted successfully",
+  "eliminant": "Deleting..."
 }
