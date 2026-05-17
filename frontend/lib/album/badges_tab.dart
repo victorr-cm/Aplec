@@ -377,12 +377,14 @@ class _BadgeCard extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: CustomPaint(
-              painter: BadgeHexagonPainter(
-                categoryColor: color,
-                categoryIcon: icon,
-                isLocked: !badge.earned,
-                level: badge.level,
+            child: SizedBox.expand(
+              child: CustomPaint(
+                painter: BadgeHexagonPainter(
+                  categoryColor: color,
+                  categoryIcon: icon,
+                  isLocked: !badge.earned,
+                  level: badge.level,
+                ),
               ),
             ),
           ),
@@ -444,12 +446,14 @@ class _SpecialBadgeCard extends StatelessWidget {
         child: Column(
           children: [
             Expanded(
-              child: CustomPaint(
-                painter: BadgeHexagonPainter(
-                  categoryColor: _goldenColor,
-                  categoryIcon: icon,
-                  isLocked: !badge.earned,
-                  level: badge.level,
+              child: SizedBox.expand(
+                child: CustomPaint(
+                  painter: BadgeHexagonPainter(
+                    categoryColor: _goldenColor,
+                    categoryIcon: icon,
+                    isLocked: !badge.earned,
+                    level: badge.level,
+                  ),
                 ),
               ),
             ),

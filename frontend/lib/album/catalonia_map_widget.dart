@@ -5,32 +5,25 @@ import 'package:path_drawing/path_drawing.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'comarca_model.dart';
+import 'map_coordinate_utils.dart';
 
 class CataloniaMapWidget extends StatefulWidget {
   final List<Comarca> comarcas;
-  final Function(Comarca) onComarcaTap;
 
-  /// When non-null, the matching comarca shape is highlighted with a white
-  /// border and a dark shadow. Owned by [MapTab] (transient selection state).
-  final String? selectedId;
-
-  /// When provided, tap coordinates are corrected through the inverse of the
-  /// InteractiveViewer transform before SVG-coordinate mapping.
-  final TransformationController? transformationController;
+  /// Selected comarca — drives highlight stroke in the painter.
+  final Comarca? selectedComarca;
 
   const CataloniaMapWidget({
     super.key,
     required this.comarcas,
-    required this.onComarcaTap,
-    this.selectedId,
-    this.transformationController,
+    this.selectedComarca,
   });
 
   @override
-  State<CataloniaMapWidget> createState() => _CataloniaMapWidgetState();
+  State<CataloniaMapWidget> createState() => CataloniaMapWidgetState();
 }
 
-class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
+class CataloniaMapWidgetState extends State<CataloniaMapWidget>
     with SingleTickerProviderStateMixin {
   List<_ComarcaPath> _paths = [];
   bool _isLoading = true;
@@ -38,6 +31,46 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
   String? _hoveredId;
   late AnimationController _pulseController;
   late Animation<double> _pulseAnim;
+
+  MapCoordinateMapper get _mapper => MapCoordinateMapper(bounds: _bounds);
+
+  /// Hit-test in scene coordinates (child space, before InteractiveViewer transform).
+  Comarca? comarcaAtScenePoint(Offset scene, Size size) {
+    final svgPt = _mapper.toSvgCoord(scene, size);
+    for (final cp in _paths) {
+      if (cp.path.contains(svgPt)) {
+        return widget.comarcas.firstWhere(
+          (c) => c.id == cp.id,
+          orElse: () => Comarca(id: cp.id, name: cp.id),
+        );
+      }
+    }
+    return null;
+  }
+
+  /// Scene centroid for anchoring the callout overlay.
+  Offset? centroidFor(String id, Size size) {
+    final cp = _paths.where((p) => p.id == id).firstOrNull;
+    if (cp == null) return null;
+    return _mapper.fromSvgCoord(cp.bounds.center, size);
+  }
+
+  /// Updates hover highlight from a scene-coordinate pointer position.
+  void updateHoverAtScenePoint(Offset? scene, Size size) {
+    if (scene == null) {
+      if (_hoveredId != null) setState(() => _hoveredId = null);
+      return;
+    }
+    final svgPt = _mapper.toSvgCoord(scene, size);
+    String? found;
+    for (final cp in _paths) {
+      if (cp.path.contains(svgPt)) {
+        found = cp.id;
+        break;
+      }
+    }
+    if (found != _hoveredId) setState(() => _hoveredId = found);
+  }
 
   @override
   void initState() {
@@ -93,54 +126,6 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
     }
   }
 
-  Offset _toSvgCoord(Offset local, Size size) {
-    final scaleX = size.width / _bounds.width;
-    final scaleY = size.height / _bounds.height;
-    final scale = scaleX < scaleY ? scaleX : scaleY;
-    final dx = (size.width - _bounds.width * scale) / 2;
-    final dy = (size.height - _bounds.height * scale) / 2;
-    return Offset(
-      (local.dx - dx) / scale + _bounds.left,
-      (local.dy - dy) / scale + _bounds.top,
-    );
-  }
-
-  void _onTap(Offset local, Size size) {
-    // When wrapped in an InteractiveViewer, `local` is in the viewer's
-    // untransformed coordinate space. We must invert the transformation matrix
-    // to map back to scene (SVG) space before calling _toSvgCoord.
-    final corrected = widget.transformationController != null
-        ? MatrixUtils.transformPoint(
-            Matrix4.inverted(widget.transformationController!.value),
-            local,
-          )
-        : local;
-
-    final svgPt = _toSvgCoord(corrected, size);
-    for (final cp in _paths) {
-      if (cp.path.contains(svgPt)) {
-        final comarca = widget.comarcas.firstWhere(
-          (c) => c.id == cp.id,
-          orElse: () => Comarca(id: cp.id, name: cp.id),
-        );
-        widget.onComarcaTap(comarca);
-        break;
-      }
-    }
-  }
-
-  void _onHover(Offset local, Size size) {
-    final svgPt = _toSvgCoord(local, size);
-    String? found;
-    for (final cp in _paths) {
-      if (cp.path.contains(svgPt)) {
-        found = cp.id;
-        break;
-      }
-    }
-    if (found != _hoveredId) setState(() => _hoveredId = found);
-  }
-
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -170,25 +155,20 @@ class _CataloniaMapWidgetState extends State<CataloniaMapWidget>
     return LayoutBuilder(
       builder: (ctx, constraints) {
         final size = Size(constraints.maxWidth, constraints.maxHeight);
+        final selected = widget.selectedComarca;
+
         return AnimatedBuilder(
           animation: _pulseAnim,
-          builder: (_, _) => MouseRegion(
-            onHover: (e) => _onHover(e.localPosition, size),
-            onExit: (_) => setState(() => _hoveredId = null),
-            child: GestureDetector(
-              onTapUp: (d) => _onTap(d.localPosition, size),
-              child: CustomPaint(
-                painter: _MapPainter(
-                  paths: _paths,
-                  bounds: _bounds,
-                  comarcas: widget.comarcas,
-                  hoveredId: _hoveredId,
-                  pulse: _pulseAnim.value,
-                  selectedId: widget.selectedId,
-                ),
-                size: size,
-              ),
+          builder: (_, _) => CustomPaint(
+            painter: _MapPainter(
+              paths: _paths,
+              bounds: _bounds,
+              comarcas: widget.comarcas,
+              hoveredId: _hoveredId,
+              pulse: _pulseAnim.value,
+              selectedId: selected?.id,
             ),
+            size: size,
           ),
         );
       },

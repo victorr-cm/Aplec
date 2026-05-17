@@ -4,9 +4,13 @@ import 'package:provider/provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/badge_provider.dart';
-import 'badge_model.dart';
 import 'comarca_model.dart';
 import 'catalonia_map_widget.dart';
+import 'comarca_map_callout.dart';
+import 'map_coordinate_utils.dart';
+
+const _calloutWidth = 280.0;
+const _calloutHeight = 130.0;
 
 // ── Comarca data (duplicated from album_screen to allow independent use) ──────
 
@@ -48,44 +52,44 @@ const _comarcaColors = [
 
 const _comarcaData = [
   ('path8', "Val d'Aran"),
-  ('path12', 'Alta Ribagorça'),
-  ('path18', 'Pallars Sobirà'),
+  ('path12', 'Pallars Sobirà'),
+  ('path18', 'Alta Ribagorça'),
   ('path24', 'Cerdanya'),
   ('path30', 'Alt Urgell'),
   ('path40', 'Alt Empordà'),
   ('path42', 'Garrotxa'),
   ('path50', 'Pallars Jussà'),
-  ('path62', 'Berguedà'),
-  ('path74', 'Ripollès'),
-  ('path76', 'Baix Empordà'),
+  ('path62', 'Solsonès'), 
+  ('path74', 'Berguedà'), 
+  ('path76', "Pla de l'Estany"),
   ('path80', 'Noguera'),
   ('path84', 'Osona'),
-  ('path90', 'Gironès'),
-  ('path100', "Pla de l'Estany"),
-  ('path104', 'La Selva'),
+  ('path90', 'La Selvas'), 
+  ('path100', 'Baix Empordà'),
+  ('path104', 'Gironès'),
   ('path106', 'Segarra'),
   ('path116', 'Vallès Oriental'),
   ('path120', 'Segrià'),
-  ('path122', 'Vallès Occidental'),
-  ('path136', "Pla d'Urgell"),
-  ('path138', 'Maresme'),
-  ('path140', 'Urgell'),
-  ('path144', 'Anoia'),
-  ('path152', 'Bages'),
-  ('path156', 'Barcelonès'),
-  ('path166', 'Baix Llobregat'),
-  ('path238', 'Solsonès'),
-  ('path982', 'Garrigues'),
-  ('path1014', 'Alt Penedès'),
-  ('path1202', 'Garraf'),
-  ('path1210', 'Baix Penedès'),
+  ('path122', 'Bages'), 
+  ('path136', "Urgell"),
+  ('path138', 'Vallès Occidental'),
+  ('path140', 'Anoia'),
+  ('path144', 'Alt Penedès'),
+  ('path152', 'Alt Camp'),
+  ('path156', 'Baix Penedès'),
+  ('path166', 'Baix Camp'),
+  ('path238', 'Ripollès'),
+  ('path982', "Pla d'Urgell"),
+  ('path1014', 'Maresme'),
+  ('path1202', 'Baix Llobregat'),
+  ('path1210', 'Garrigues'),
   ('path1242', 'Conca de Barberà'),
-  ('path1414', 'Alt Camp'),
-  ('path1538', 'Tarragonès'),
-  ('path1562', 'Priorat'),
-  ('path1588', 'Baix Camp'),
-  ('path1662', "Ribera d'Ebre"),
-  ('path1664', 'Terra Alta'),
+  ('path1414', 'Barcelonès'),
+  ('path1538', 'Priorat'),
+  ('path1562', "Ribera d'Ebre"),
+  ('path1588', 'Garraf'),
+  ('path1662', 'Terra Alta'),
+  ('path1664', 'Tarragonès'),
   ('path1828', 'Baix Ebre'),
   ('path1852', 'Montsià'),
 ];
@@ -109,7 +113,7 @@ List<Comarca> _buildComarcas(Map<String, bool> status) {
 ///
 /// Owns:
 /// - A [TransformationController] for the [InteractiveViewer].
-/// - The transient [_selectedComarcaId] (reset when dialog/snack is dismissed).
+/// - The transient [_selectedComarca] (highlight + callout share this state).
 /// - The badge-load guard ([_badgesRequested]) so it only fires once.
 class MapTab extends StatefulWidget {
   const MapTab({super.key});
@@ -120,7 +124,9 @@ class MapTab extends StatefulWidget {
 
 class _MapTabState extends State<MapTab> {
   final TransformationController _ctrl = TransformationController();
-  String? _selectedComarcaId;
+  final GlobalKey<CataloniaMapWidgetState> _mapKey =
+      GlobalKey<CataloniaMapWidgetState>();
+  Comarca? _selectedComarca;
   bool _badgesRequested = false;
 
   @override
@@ -144,110 +150,56 @@ class _MapTabState extends State<MapTab> {
     super.dispose();
   }
 
+  void _clearSelection() => setState(() => _selectedComarca = null);
+
   void _onComarcaTap(Comarca comarca) {
-    setState(() => _selectedComarcaId = comarca.id);
-    if (comarca.isUnlocked) {
-      _showUnlockedDialog(comarca);
+    setState(() {
+      _selectedComarca =
+          _selectedComarca?.id == comarca.id ? null : comarca;
+    });
+  }
+
+  void _onOpenAlbum(Comarca comarca) {
+    // TODO: navigate to comarca album when route exists.
+    _clearSelection();
+  }
+
+  void _handleMapTap(Offset viewportPoint, Size mapSize) {
+    final scenePoint = _ctrl.toScene(viewportPoint);
+    final comarca =
+        _mapKey.currentState?.comarcaAtScenePoint(scenePoint, mapSize);
+    if (comarca != null) {
+      _onComarcaTap(comarca);
     } else {
-      _showLockedSnack(comarca);
+      _clearSelection();
     }
   }
 
-  void _showLockedSnack(Comarca c) {
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(
-          SnackBar(
-            behavior: SnackBarBehavior.floating,
-            margin: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-            backgroundColor: AppColors.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side:
-                  BorderSide(color: AppColors.primary.withValues(alpha: 0.2)),
-            ),
-            content: Row(
-              children: [
-                const Icon(
-                  Icons.lock_rounded,
-                  color: AppColors.primary,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.comarcaBlocada(c.name),
-                    style: GoogleFonts.outfit(color: Colors.black87),
-                  ),
-                ),
-              ],
-            ),
-            duration: const Duration(seconds: 2),
-          ),
-        )
-        .closed
-        .then((_) {
-      if (mounted) setState(() => _selectedComarcaId = null);
-    });
+  void _handleMapHover(Offset? viewportPoint, Size mapSize) {
+    final scene = viewportPoint != null
+        ? _ctrl.toScene(viewportPoint)
+        : null;
+    _mapKey.currentState?.updateHoverAtScenePoint(scene, mapSize);
   }
 
-  void _showUnlockedDialog(Comarca c) {
-    final l10n = AppLocalizations.of(context)!;
-    showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.white,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Row(
-          children: [
-            Container(
-              width: 16,
-              height: 16,
-              decoration: BoxDecoration(
-                color: c.color,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              c.name,
-              style: GoogleFonts.outfit(
-                color: Colors.black87,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
-          ],
-        ),
-        content: Text(
-          l10n.obreAlbumComarca(c.name),
-          style: GoogleFonts.outfit(color: Colors.black54),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              l10n.cancella,
-              style: GoogleFonts.outfit(color: Colors.grey),
-            ),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: c.color,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
-              ),
-            ),
-            onPressed: () => Navigator.pop(context),
-            child: Text(l10n.obre),
-          ),
-        ],
+  Widget _buildCalloutOverlay(Size mapSize, Comarca selected) {
+    final sceneCentroid =
+        _mapKey.currentState?.centroidFor(selected.id, mapSize);
+    if (sceneCentroid == null) return const SizedBox.shrink();
+
+    final viewportPos = sceneToViewport(_ctrl, sceneCentroid);
+    return Positioned(
+      left: (viewportPos.dx - _calloutWidth / 2)
+          .clamp(8.0, mapSize.width - _calloutWidth - 8),
+      top: (viewportPos.dy - _calloutHeight - 12)
+          .clamp(8.0, mapSize.height - _calloutHeight - 8),
+      width: _calloutWidth,
+      child: ComarcaMapCallout(
+        comarca: selected,
+        onDismiss: _clearSelection,
+        onOpen: selected.isUnlocked ? () => _onOpenAlbum(selected) : null,
       ),
-    ).then((_) {
-      if (mounted) setState(() => _selectedComarcaId = null);
-    });
+    );
   }
 
   @override
@@ -362,16 +314,49 @@ class _MapTabState extends State<MapTab> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(20),
-                        child: InteractiveViewer(
-                          transformationController: _ctrl,
-                          minScale: 1.0,
-                          maxScale: 4.0,
-                          child: CataloniaMapWidget(
-                            comarcas: comarcas,
-                            onComarcaTap: _onComarcaTap,
-                            selectedId: _selectedComarcaId,
-                            transformationController: _ctrl,
-                          ),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final mapSize = Size(
+                              constraints.maxWidth,
+                              constraints.maxHeight,
+                            );
+                            return Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                MouseRegion(
+                                  onHover: (e) =>
+                                      _handleMapHover(e.localPosition, mapSize),
+                                  onExit: (_) =>
+                                      _handleMapHover(null, mapSize),
+                                  child: GestureDetector(
+                                    behavior: HitTestBehavior.opaque,
+                                    onTapUp: (d) => _handleMapTap(
+                                      d.localPosition,
+                                      mapSize,
+                                    ),
+                                    child: InteractiveViewer(
+                                      transformationController: _ctrl,
+                                      minScale: 1.0,
+                                      maxScale: 4.0,
+                                      child: CataloniaMapWidget(
+                                        key: _mapKey,
+                                        comarcas: comarcas,
+                                        selectedComarca: _selectedComarca,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                if (_selectedComarca != null)
+                                  ListenableBuilder(
+                                    listenable: _ctrl,
+                                    builder: (context, _) => _buildCalloutOverlay(
+                                      mapSize,
+                                      _selectedComarca!,
+                                    ),
+                                  ),
+                              ],
+                            );
+                          },
                         ),
                       ),
                     ),
