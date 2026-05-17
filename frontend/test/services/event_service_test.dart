@@ -385,5 +385,20 @@ void main() {
         expect(result['message'], contains('tardó demasiado'));
       },
     );
+
+    // Boundary Value: error genérico inesperado → capturado
+    test(
+      'TC-ES-19: captura errores inesperados y devuelve success:false',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(Exception('Unexpected error'));
+
+        final result = await service.unregisterAttendance(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
   });
 }
