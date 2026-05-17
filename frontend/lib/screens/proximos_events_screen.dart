@@ -211,6 +211,7 @@ class _ProximoEventoCard extends StatefulWidget {
 
 class _ProximoEventoCardState extends State<_ProximoEventoCard> {
   bool _isUnregistering = false;
+  final EventService _eventService = EventService();
 
   Future<void> _showUnregisterDialog() async {
     final l10n = AppLocalizations.of(context)!;
@@ -248,11 +249,11 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
       ),
     );
 
-    if (confirmed != true || !mounted) return;
+    if (!mounted || confirmed != true) return;
 
     setState(() => _isUnregistering = true);
 
-    final result = await EventService().unregisterAttendance(
+    final result = await _eventService.unregisterAttendance(
       widget.event.eventoId,
     );
 
@@ -458,18 +459,22 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
           top: 2,
           right: 2,
           child: _isUnregistering
-              ? const Padding(
-                  padding: EdgeInsets.all(8.0),
-                  child: SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: AppColors.primary,
+              ? const SizedBox(
+                  width: 32,
+                  height: 32,
+                  child: Center(
+                    child: SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                 )
               : PopupMenuButton<String>(
+                  padding: EdgeInsets.zero,
                   icon: Icon(
                     Icons.more_vert,
                     size: 18,
