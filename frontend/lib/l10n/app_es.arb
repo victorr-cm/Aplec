@@ -233,5 +233,20 @@
   "comarcaBlocada": "{comarca} todavía no se ha desbloqueado",
   "@comarcaBlocada": {
     "placeholders": { "comarca": { "type": "String" } }
-  }
+  },
+  "direccioLabel": "Dirección *",
+  "municipiLabel": "Municipio *",
+  "codiPostalLabel": "Código postal *",
+  "provinciaLabel": "Provincia *",
+  "afegirFoto": "Añadir foto",
+  "canviarFoto": "Cambiar foto",
+  "titolNoEmojis": "El título no puede contener emojis",
+  "direccioObligatoria": "La dirección es obligatoria",
+  "municipiObligatori": "El municipio es obligatorio",
+  "codiPostalObligatori": "El código postal es obligatorio",
+  "provinciaObligatoria": "La provincia es obligatoria",
+  "confirmarEliminarEsdeveniment": "Eliminar evento",
+  "confirmarEliminarEsdevenimentMissatge": "¿Estás seguro de que quieres eliminar este evento privado? Esta acción no se puede deshacer.",
+  "esdevenimentEliminat": "Evento eliminado correctamente",
+  "eliminant": "Eliminando..."
 }

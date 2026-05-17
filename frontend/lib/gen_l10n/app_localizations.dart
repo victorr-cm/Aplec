@@ -1293,6 +1293,96 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'{comarca} encara no s\'ha desbloquejat'**
   String comarcaBlocada(String comarca);
+
+  /// No description provided for @direccioLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Adreça *'**
+  String get direccioLabel;
+
+  /// No description provided for @municipiLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Municipi *'**
+  String get municipiLabel;
+
+  /// No description provided for @codiPostalLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi postal *'**
+  String get codiPostalLabel;
+
+  /// No description provided for @provinciaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Província *'**
+  String get provinciaLabel;
+
+  /// No description provided for @afegirFoto.
+  ///
+  /// In ca, this message translates to:
+  /// **'Afegir foto'**
+  String get afegirFoto;
+
+  /// No description provided for @canviarFoto.
+  ///
+  /// In ca, this message translates to:
+  /// **'Canviar foto'**
+  String get canviarFoto;
+
+  /// No description provided for @titolNoEmojis.
+  ///
+  /// In ca, this message translates to:
+  /// **'El títol no pot contenir emojis'**
+  String get titolNoEmojis;
+
+  /// No description provided for @direccioObligatoria.
+  ///
+  /// In ca, this message translates to:
+  /// **'L\'adreça és obligatòria'**
+  String get direccioObligatoria;
+
+  /// No description provided for @municipiObligatori.
+  ///
+  /// In ca, this message translates to:
+  /// **'El municipi és obligatori'**
+  String get municipiObligatori;
+
+  /// No description provided for @codiPostalObligatori.
+  ///
+  /// In ca, this message translates to:
+  /// **'El codi postal és obligatori'**
+  String get codiPostalObligatori;
+
+  /// No description provided for @provinciaObligatoria.
+  ///
+  /// In ca, this message translates to:
+  /// **'La província és obligatòria'**
+  String get provinciaObligatoria;
+
+  /// No description provided for @confirmarEliminarEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Eliminar esdeveniment'**
+  String get confirmarEliminarEsdeveniment;
+
+  /// No description provided for @confirmarEliminarEsdevenimentMissatge.
+  ///
+  /// In ca, this message translates to:
+  /// **'Estàs segur que vols eliminar aquest esdeveniment privat? Aquesta acció no es pot desfer.'**
+  String get confirmarEliminarEsdevenimentMissatge;
+
+  /// No description provided for @esdevenimentEliminat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Esdeveniment eliminat correctament'**
+  String get esdevenimentEliminat;
+
+  /// No description provided for @eliminant.
+  ///
+  /// In ca, this message translates to:
+  /// **'Eliminant...'**
+  String get eliminant;
 }
 
 class _AppLocalizationsDelegate

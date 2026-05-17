@@ -172,4 +172,66 @@ class ApiService {
       rethrow;
     }
   }
+
+  Future<http.Response> postMultipart(
+    String endpoint,
+    Map<String, String> fields, {
+    String? filePath,
+    String fileFieldName = 'imagen',
+  }) async {
+    final url = Uri.parse('$baseUrl$endpoint');
+    final token = await getToken();
+    final request = http.MultipartRequest('POST', url)..fields.addAll(fields);
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    if (filePath != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(fileFieldName, filePath),
+      );
+    }
+    try {
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      return http.Response.fromStream(streamed);
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
+  }
+
+  Future<http.Response> putMultipart(
+    String endpoint,
+    Map<String, String> fields, {
+    String? filePath,
+    String fileFieldName = 'imagen',
+  }) async {
+    final url = Uri.parse('$baseUrl$endpoint');
+    final token = await getToken();
+    final request = http.MultipartRequest('PUT', url)..fields.addAll(fields);
+    if (token != null) {
+      request.headers['Authorization'] = 'Bearer $token';
+    }
+    if (filePath != null) {
+      request.files.add(
+        await http.MultipartFile.fromPath(fileFieldName, filePath),
+      );
+    }
+    try {
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 30));
+      return http.Response.fromStream(streamed);
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
+  }
 }
