@@ -22,6 +22,7 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -446,6 +447,7 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
 class EventoPrivadoCreateView(generics.CreateAPIView):
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -464,6 +466,7 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated, IsOwnerPermission]
     lookup_field = "id"
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
         return Evento.objects.filter(tipo="usuario")
@@ -478,6 +481,18 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response({"status": "Evento actualizado correctamente"}, status=status.HTTP_200_OK)
+
+
+class EventoPrivadoDeleteView(generics.DestroyAPIView):
+    """
+    DELETE /api/eventos-privados/{id}/eliminar/
+    """
+
+    permission_classes = [IsAuthenticated, IsOwnerPermission]
+    lookup_field = "id"
+
+    def get_queryset(self):
+        return Evento.objects.filter(tipo="usuario")
 
 
 class EventoGuardadoListView(generics.ListAPIView):

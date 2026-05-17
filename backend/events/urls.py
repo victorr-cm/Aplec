@@ -15,6 +15,7 @@ from .views import (
     EventoListView,
     EventoMapaView,
     EventoPrivadoCreateView,
+    EventoPrivadoDeleteView,
     EventoPrivadoUpdateView,
     EventoRechazarView,
     EventoUsuarioCreateView,
@@ -79,6 +80,11 @@ urlpatterns = [
         "eventos-privados/<int:id>/",
         EventoPrivadoUpdateView.as_view(),
         name="evento-privado-update",
+    ),
+    path(
+        "eventos-privados/<int:id>/eliminar/",
+        EventoPrivadoDeleteView.as_view(),
+        name="evento-privado-delete",
     ),
     path(
         "eventos/<int:evento_id>/calendario/", add_event_to_calendar, name="add-event-to-calendar"
