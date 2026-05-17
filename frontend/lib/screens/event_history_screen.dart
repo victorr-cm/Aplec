@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../gen_l10n/app_localizations.dart';
 import '../services/historial_events_service.dart';
 import '../utils/constants.dart';
 
@@ -53,9 +56,9 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
           color: Colors.black87,
           onPressed: () => Navigator.of(context).pop(),
         ),
-        title: const Text(
-          'Historial de eventos',
-          style: TextStyle(
+        title: Text(
+          AppLocalizations.of(context)!.historialDEsdeveniments,
+          style: const TextStyle(
             fontFamily: 'Outfit',
             fontWeight: FontWeight.w700,
             fontSize: 18,
@@ -112,9 +115,9 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
                   ElevatedButton.icon(
                     onPressed: _loadHistorial,
                     icon: const Icon(Icons.refresh_rounded),
-                    label: const Text(
-                      'Reintentar',
-                      style: TextStyle(fontFamily: 'Outfit'),
+                    label: Text(
+                      AppLocalizations.of(context)!.reintenta,
+                      style: const TextStyle(fontFamily: 'Outfit'),
                     ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppColors.primary,
@@ -149,7 +152,7 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'Aún no tienes eventos en tu historial',
+                    AppLocalizations.of(context)!.encaraNoTensHistorial,
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontFamily: 'Outfit',
@@ -183,27 +186,15 @@ class _EventHistoryCard extends StatelessWidget {
 
   const _EventHistoryCard({required this.event});
 
-  String _formatDate(DateTime? date) {
+  String _formatDate(DateTime? date, String locale) {
     if (date == null) return '-';
-    const months = [
-      'ene',
-      'feb',
-      'mar',
-      'abr',
-      'may',
-      'jun',
-      'jul',
-      'ago',
-      'sep',
-      'oct',
-      'nov',
-      'dic',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
+    return DateFormat('d MMM y', locale).format(date);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final locale = Localizations.localeOf(context).toString();
     final hasImage = event.imagenUrl != null && event.imagenUrl!.isNotEmpty;
 
     return Container(
@@ -297,8 +288,8 @@ class _EventHistoryCard extends StatelessWidget {
                         child: Text(
                           event.fechaFin != null &&
                                   event.fechaFin != event.fechaInicio
-                              ? '${_formatDate(event.fechaInicio)} – ${_formatDate(event.fechaFin)}'
-                              : _formatDate(event.fechaInicio),
+                              ? '${_formatDate(event.fechaInicio, locale)} – ${_formatDate(event.fechaFin, locale)}'
+                              : _formatDate(event.fechaInicio, locale),
                           style: TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 12,
@@ -362,7 +353,7 @@ class _EventHistoryCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 3),
                             Text(
-                              'Finalizado',
+                              l10n.finalitzat,
                               style: TextStyle(
                                 fontFamily: 'Outfit',
                                 fontSize: 11,

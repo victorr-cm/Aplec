@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 
@@ -69,6 +70,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
     required int solicitudId,
     required String estado,
   }) async {
+    final l10n = AppLocalizations.of(context)!;
     final result = await widget.service.respondToRequest(
       eventoUsuarioId: widget.eventoUsuarioId,
       solicitudId: solicitudId,
@@ -88,8 +90,8 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
         SnackBar(
           content: Text(
             estado == 'aceptada'
-                ? 'Solicitud aceptada.'
-                : 'Solicitud rechazada.',
+                ? l10n.solicitudAcceptada
+                : l10n.solicitudRebutjada,
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -99,7 +101,9 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(result['message']?.toString() ?? 'No se pudo responder.'),
+        content: Text(
+          result['message']?.toString() ?? l10n.noPodenRespondreSolicitud,
+        ),
         backgroundColor: Colors.red,
         behavior: SnackBarBehavior.floating,
       ),
@@ -111,7 +115,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Gestion de solicitudes'),
+        title: Text(AppLocalizations.of(context)!.gestioSolicituds),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -144,7 +148,9 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
           const SizedBox(height: 80),
           Center(
             child: Text(
-              'No hay solicitudes pendientes para ${widget.eventTitle}.',
+              AppLocalizations.of(
+                context,
+              )!.noHiHaSolicitudsPendents(widget.eventTitle),
             ),
           ),
         ],
@@ -156,6 +162,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
       itemCount: _requests.length,
       separatorBuilder: (_, index) => const SizedBox(height: 10),
       itemBuilder: (context, index) {
+        final l10n = AppLocalizations.of(context)!;
         final req = _requests[index];
         final solicitudId = _toInt(req['id']);
         final solicitanteId = _toInt(req['solicitante']);
@@ -170,7 +177,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Usuario #$solicitanteId',
+                l10n.usuariNum(solicitanteId),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   fontSize: 16,
@@ -178,7 +185,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                'Solicitud #$solicitudId',
+                l10n.solicitudNum(solicitudId),
                 style: TextStyle(color: Colors.grey.shade600),
               ),
               const SizedBox(height: 12),
@@ -194,7 +201,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
                         foregroundColor: Colors.red,
                         side: const BorderSide(color: Colors.red),
                       ),
-                      child: const Text('Rechazar'),
+                      child: Text(l10n.rebutjar),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -208,7 +215,7 @@ class _ManageRequestsScreenState extends State<ManageRequestsScreen> {
                         backgroundColor: Colors.green,
                         foregroundColor: Colors.white,
                       ),
-                      child: const Text('Aceptar'),
+                      child: Text(l10n.acceptar),
                     ),
                   ),
                 ],

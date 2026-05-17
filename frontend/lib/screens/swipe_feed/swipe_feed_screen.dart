@@ -7,6 +7,7 @@ import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/widgets/swipe_card_stack.dart';
 import 'package:aplec/utils/constants.dart';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 
 class SwipeFeedScreen extends StatefulWidget {
   const SwipeFeedScreen({super.key});
@@ -18,6 +19,8 @@ class SwipeFeedScreen extends StatefulWidget {
 class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
   OverlayEntry? _detailOverlay;
   final GlobalKey _topCardKey = GlobalKey();
+  final GlobalKey<SwipeCardStackState> _stackKey =
+      GlobalKey<SwipeCardStackState>();
 
   @override
   void initState() {
@@ -74,7 +77,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
     return Scaffold(
       appBar: AppBar(
         title: Text(
-          'Descobrir',
+          AppLocalizations.of(context)!.descobrir,
           style: GoogleFonts.outfit(
             color: AppColors.primary,
             fontWeight: FontWeight.w900,
@@ -117,6 +120,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: SwipeCardStack(
+              key: _stackKey,
               events: provider.events,
               topCardKey: _topCardKey,
               onSwipeLeft: () => provider.swipe('dislike'),
@@ -125,13 +129,85 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 16),
+        const _SwipePill(),
         _ActionButtons(
-          onDislike: () => provider.swipe('dislike'),
-          onLike: () => provider.swipe('like'),
+          onDislike: () => _stackKey.currentState?.triggerSwipe(-1),
+          onLike: () => _stackKey.currentState?.triggerSwipe(1),
         ),
         SizedBox(height: bottomPadding + 16),
       ],
+    );
+  }
+}
+
+// ── Swipe Hint ────────────────────────────────────────────────────────────────
+
+class _SwipePill extends StatefulWidget {
+  const _SwipePill();
+
+  @override
+  State<_SwipePill> createState() => _SwipePillState();
+}
+
+class _SwipePillState extends State<_SwipePill>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<Offset> _slide;
+  late final Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+    _slide = Tween<Offset>(
+      begin: const Offset(0, 0.8),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    _fade = Tween<double>(
+      begin: 0.0,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SlideTransition(
+      position: _slide,
+      child: FadeTransition(
+        opacity: _fade,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.keyboard_arrow_up,
+                color: Colors.grey.shade400,
+                size: 14,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                AppLocalizations.of(context)!.mesDetalls,
+                style: GoogleFonts.outfit(
+                  color: Colors.grey.shade400,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -150,7 +226,7 @@ class _ActionButtons extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Semantics(
-          label: "No m'agrada",
+          label: AppLocalizations.of(context)!.noMagrada,
           button: true,
           child: _AnimatedActionButton(
             onTap: onDislike,
@@ -168,7 +244,7 @@ class _ActionButtons extends StatelessWidget {
         ),
         const SizedBox(width: 48),
         Semantics(
-          label: "M'agrada",
+          label: AppLocalizations.of(context)!.magrada,
           button: true,
           child: _AnimatedActionButton(
             onTap: onLike,
@@ -342,7 +418,7 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
               color: Colors.white,
               child: Semantics(
                 container: true,
-                label: "Detall de l'event",
+                label: AppLocalizations.of(context)!.detallEvent,
                 child: child,
               ),
             ),
@@ -487,8 +563,9 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
   }
 
   Widget _buildBadgeRow() {
+    final l10n = AppLocalizations.of(context)!;
     final priceLabel = _displayEvent.isFree
-        ? 'Gratuït'
+        ? l10n.gratuit
         : _displayEvent.price > 0
         ? '${_displayEvent.price.toStringAsFixed(_displayEvent.price == _displayEvent.price.truncateToDouble() ? 0 : 1)}€'
         : null;
@@ -549,7 +626,7 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Informació de l'event",
+            AppLocalizations.of(context)!.informacioEvent,
             style: GoogleFonts.outfit(
               fontSize: 17,
               fontWeight: FontWeight.bold,
@@ -570,16 +647,17 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
   }
 
   Widget _buildFooterButtons() {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
         Semantics(
-          label: "No m'agrada",
+          label: l10n.noMagrada,
           button: true,
           child: OutlinedButton.icon(
             onPressed: widget.onDislike,
             icon: Icon(Icons.close, color: Colors.red.shade400),
             label: Text(
-              'Descarta',
+              l10n.descarta,
               style: GoogleFonts.outfit(color: Colors.red.shade400),
             ),
             style: OutlinedButton.styleFrom(
@@ -591,13 +669,13 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
         const SizedBox(width: 12),
         Expanded(
           child: Semantics(
-            label: "M'agrada",
+            label: l10n.magrada,
             button: true,
             child: FilledButton.icon(
               onPressed: widget.onLike,
               icon: const Icon(Icons.favorite, color: Colors.white),
               label: Text(
-                "M'agrada",
+                l10n.magrada,
                 style: GoogleFonts.outfit(color: Colors.white),
               ),
               style: FilledButton.styleFrom(
@@ -723,13 +801,14 @@ class _EmptyView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(Icons.event_busy_outlined, size: 72, color: Colors.grey[400]),
         const SizedBox(height: 16),
         Text(
-          'No hi ha més esdeveniments per ara',
+          l10n.noHiHaEsdeveniments,
           style: GoogleFonts.outfit(
             fontSize: 18,
             fontWeight: FontWeight.w600,
@@ -739,7 +818,7 @@ class _EmptyView extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         Text(
-          'Torna més tard per descobrir nous esdeveniments',
+          l10n.tornaMesTard,
           style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[400]),
           textAlign: TextAlign.center,
         ),
@@ -747,7 +826,7 @@ class _EmptyView extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: onRetry,
           icon: const Icon(Icons.refresh),
-          label: const Text('Actualitzar'),
+          label: Text(l10n.actualitzar),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.primary,
             side: BorderSide(color: AppColors.primary),
@@ -767,6 +846,7 @@ class _ErrorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 24),
       child: Column(
@@ -775,7 +855,7 @@ class _ErrorView extends StatelessWidget {
           Icon(Icons.wifi_off_outlined, size: 72, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
-            "No s'han pogut carregar els esdeveniments",
+            l10n.noHanPogutCarregar,
             style: GoogleFonts.outfit(
               fontSize: 18,
               fontWeight: FontWeight.w600,
@@ -785,7 +865,7 @@ class _ErrorView extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           Text(
-            "Comprova la connexió i torna-ho a intentar",
+            l10n.comproxaConnexio,
             style: GoogleFonts.outfit(fontSize: 14, color: Colors.grey[400]),
             textAlign: TextAlign.center,
           ),
@@ -811,7 +891,7 @@ class _ErrorView extends StatelessWidget {
           FilledButton.icon(
             onPressed: onRetry,
             icon: const Icon(Icons.refresh),
-            label: const Text('Reintenta'),
+            label: Text(l10n.reintenta),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),

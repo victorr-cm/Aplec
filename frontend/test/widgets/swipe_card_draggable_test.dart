@@ -32,12 +32,16 @@ void main() {
       _wrap(
         SwipeCardDraggable(
           event: _event,
-          onSwipeRight: () => rightCalled = true,
+          onSwipeRight: (_, __) => rightCalled = true,
         ),
       ),
     );
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(350, 0));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(200, 0),
+      600,
+    );
     await tester.pumpAndSettle();
 
     expect(rightCalled, isTrue);
@@ -49,11 +53,18 @@ void main() {
     var leftCalled = false;
     await tester.pumpWidget(
       _wrap(
-        SwipeCardDraggable(event: _event, onSwipeLeft: () => leftCalled = true),
+        SwipeCardDraggable(
+          event: _event,
+          onSwipeLeft: (_, __) => leftCalled = true,
+        ),
       ),
     );
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(-350, 0));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(-200, 0),
+      600,
+    );
     await tester.pumpAndSettle();
 
     expect(leftCalled, isTrue);
@@ -67,8 +78,8 @@ void main() {
       _wrap(
         SwipeCardDraggable(
           event: _event,
-          onSwipeLeft: () => called = true,
-          onSwipeRight: () => called = true,
+          onSwipeLeft: (_, __) => called = true,
+          onSwipeRight: (_, __) => called = true,
         ),
       ),
     );
@@ -96,7 +107,11 @@ void main() {
       ),
     );
 
-    await tester.drag(find.byType(SwipeCardDraggable), const Offset(0, -200));
+    await tester.fling(
+      find.byType(SwipeCardDraggable),
+      const Offset(0, -200),
+      600,
+    );
     await tester.pumpAndSettle();
 
     expect(upCalled, isTrue);
@@ -129,8 +144,8 @@ void main() {
         SwipeCardDraggable(
           event: _event,
           onSwipeUp: () => called = true,
-          onSwipeLeft: () => called = true,
-          onSwipeRight: () => called = true,
+          onSwipeLeft: (_, __) => called = true,
+          onSwipeRight: (_, __) => called = true,
         ),
       ),
     );
@@ -152,7 +167,6 @@ void main() {
         ),
       );
 
-      // Drag principalmente horizontal con pequeña componente vertical
       await tester.drag(
         find.byType(SwipeCardDraggable),
         const Offset(350, -50),
@@ -190,7 +204,7 @@ void main() {
     await tester.pump();
 
     expect(find.text("M'AGRADA"), findsNothing);
-    expect(find.text('PASSA'), findsNothing);
+    expect(find.text('PASSO'), findsNothing);
 
     await gesture.cancel();
     await tester.pumpAndSettle();

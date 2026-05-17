@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
@@ -87,6 +88,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
     final maxParticipantes = int.tryParse(
@@ -94,12 +96,12 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     );
 
     if (titulo.isEmpty) {
-      _showMessage('El titulo es obligatorio.', isError: true);
+      _showMessage(l10n.titolObligatori, isError: true);
       return;
     }
 
     if (maxParticipantes == null || maxParticipantes <= 0) {
-      _showMessage('Max participantes debe ser mayor que 0.', isError: true);
+      _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
       return;
     }
 
@@ -118,13 +120,13 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     setState(() => _isSubmitting = false);
 
     if (result['success'] == true) {
-      _showMessage('Evento actualizado correctamente.');
+      _showMessage(l10n.esdevenimentActualitzat);
       Navigator.of(context).pop(true);
       return;
     }
 
     _showMessage(
-      result['message']?.toString() ?? 'No se pudo actualizar.',
+      result['message']?.toString() ?? l10n.noPodenActualitzar,
       isError: true,
     );
   }
@@ -141,10 +143,12 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Editar evento'),
+        title: Text(l10n.editarEsdeveniment),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -155,9 +159,9 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
           children: [
             TextField(
               controller: _titleController,
-              decoration: const InputDecoration(
-                labelText: 'Titulo *',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.titolLabel,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
@@ -165,16 +169,16 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
               controller: _descriptionController,
               minLines: 3,
               maxLines: 5,
-              decoration: const InputDecoration(
-                labelText: 'Descripcion',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.descripcioLabel,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: _pickFechaInicio,
               icon: const Icon(Icons.event),
-              label: Text('Inicio: ${_formatDate(_fechaInicio)}'),
+              label: Text('${l10n.iniciColon} ${_formatDate(_fechaInicio)}'),
             ),
             const SizedBox(height: 8),
             OutlinedButton.icon(
@@ -182,17 +186,17 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
               icon: const Icon(Icons.event_available),
               label: Text(
                 _fechaFin == null
-                    ? 'Fin (opcional)'
-                    : 'Fin: ${_formatDate(_fechaFin!)}',
+                    ? l10n.fiOpcional
+                    : '${l10n.fiColon} ${_formatDate(_fechaFin!)}',
               ),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: _maxParticipantsController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Max participantes',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.maxParticipantsLabel,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: 24),
@@ -208,7 +212,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
                       ),
                     )
                   : const Icon(Icons.save_outlined),
-              label: Text(_isSubmitting ? 'Guardando...' : 'Guardar cambios'),
+              label: Text(_isSubmitting ? l10n.desant : l10n.desaCanvis),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,

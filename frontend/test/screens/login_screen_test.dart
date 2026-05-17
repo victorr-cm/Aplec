@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,6 +30,14 @@ void main() {
     return ChangeNotifierProvider<AuthProvider>(
       create: (_) => AuthProvider(authService: mockAuthService),
       child: MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
         home: const LoginScreen(),
         routes: <String, WidgetBuilder>{
           '/register': (context) => const _EmptyScreen(),

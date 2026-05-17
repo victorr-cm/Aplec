@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../services/auth_service.dart';
 import '../utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -48,7 +49,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (value.length < 3) {
       setState(() {
         _usernameStatus = 'invalid';
-        _usernameHint = 'Mínimo 3 caracteres';
+        _usernameHint = AppLocalizations.of(context)!.minim3Caracters;
       });
       return;
     }
@@ -56,7 +57,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(value)) {
       setState(() {
         _usernameStatus = 'invalid';
-        _usernameHint = 'Solo letras, números y guiones bajos';
+        _usernameHint = AppLocalizations.of(
+          context,
+        )!.nomesLletresXifresGuioBaix;
       });
       return;
     }
@@ -69,16 +72,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _usernameDebounce = Timer(const Duration(milliseconds: 600), () async {
       final available = await _authService.checkUsername(value);
       if (!mounted || _usernameController.text.trim() != value) return;
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
         if (available == null) {
           _usernameStatus = null;
           _usernameHint = null;
         } else if (available) {
           _usernameStatus = 'available';
-          _usernameHint = 'Nombre de usuario disponible';
+          _usernameHint = l10n.nomUsuariDisponible;
         } else {
           _usernameStatus = 'taken';
-          _usernameHint = 'Este nombre de usuario ya está en uso';
+          _usernameHint = l10n.nomUsuariJaEnUs;
         }
       });
     });
@@ -98,6 +102,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   Future<void> _register() async {
     final authProvider = context.read<AuthProvider>();
+    final l10n = AppLocalizations.of(context)!;
     final email = _emailController.text.trim();
     final username = _usernameController.text.trim();
     final password = _passwordController.text;
@@ -107,34 +112,32 @@ class _RegisterScreenState extends State<RegisterScreen> {
         username.isEmpty ||
         password.isEmpty ||
         confirmPassword.isEmpty) {
-      _showError('Por favor, rellena todos los campos.');
+      _showError(l10n.omplisTotsElsCamps);
       return;
     }
 
     if (username.length < 3) {
-      _showError('El nombre de usuario debe tener al menos 3 caracteres.');
+      _showError(l10n.nomUsuariMinim3Chars);
       return;
     }
 
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(username)) {
-      _showError(
-        'El nombre de usuario solo puede contener letras, números y guiones bajos.',
-      );
+      _showError(l10n.nomUsuariFormatInvalid);
       return;
     }
 
     if (_usernameStatus == 'taken') {
-      _showError('Este nombre de usuario ya está en uso.');
+      _showError(l10n.nomUsuariJaEnUs);
       return;
     }
 
     if (password != confirmPassword) {
-      _showError('Las contraseñas no coinciden.');
+      _showError(l10n.contrasenyesNoCoincideixen);
       return;
     }
 
     if (password.length < 8) {
-      _showError('La contraseña debe tener al menos 8 caracteres.');
+      _showError(l10n.contrasenyaMinim8Chars);
       return;
     }
 
@@ -148,7 +151,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (success && mounted) {
       Navigator.pushReplacementNamed(context, '/location_permission');
     } else if (mounted) {
-      _showError(authProvider.error ?? 'Error desconocido en el registro.');
+      _showError(authProvider.error ?? l10n.errorRegistre);
     }
   }
 
@@ -195,15 +198,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   String _strengthLabel() {
     if (_passwordController.text.isEmpty) return '';
-    if (_passwordStrength <= 1) return 'Débil';
-    if (_passwordStrength == 2) return 'Regular';
-    if (_passwordStrength == 3) return 'Buena';
-    return 'Fuerte';
+    final l10n = AppLocalizations.of(context)!;
+    if (_passwordStrength <= 1) return l10n.contrasenyaFeble;
+    if (_passwordStrength == 2) return l10n.contrasenyaRegular;
+    if (_passwordStrength == 3) return l10n.contrasenyaBona;
+    return l10n.contrasenyaForta;
   }
 
   @override
   Widget build(BuildContext context) {
     final isLoading = context.watch<AuthProvider>().isLoading;
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -220,7 +225,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             children: [
               const SizedBox(height: 24),
               Text(
-                'Registrarse',
+                l10n.registrarse,
                 style: TextStyle(
                   fontSize: 38,
                   fontWeight: FontWeight.w800,
@@ -231,7 +236,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Crea una cuenta para empezar.',
+                l10n.creaUnCompte,
                 style: TextStyle(
                   fontSize: 16,
                   color: AppColors.primary,
@@ -242,14 +247,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 48),
               _buildMinimalTextField(
                 controller: _emailController,
-                label: 'Correo electrónico',
+                label: l10n.correuElectronic,
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
               ),
               const SizedBox(height: 24),
               _buildMinimalTextField(
                 controller: _usernameController,
-                label: 'Nombre de usuario',
+                label: l10n.nomDUsuari,
                 icon: Icons.person_outline,
                 suffixIcon: _buildUsernameSuffix(),
               ),
@@ -270,7 +275,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
               _buildMinimalTextField(
                 controller: _passwordController,
-                label: 'Contraseña',
+                label: l10n.contrasenya,
                 icon: Icons.lock_outline,
                 obscureText: true,
               ),
@@ -305,7 +310,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
               const SizedBox(height: 24),
               _buildMinimalTextField(
                 controller: _confirmPasswordController,
-                label: 'Confirmar contraseña',
+                label: l10n.confirmarContrasenya,
                 icon: Icons.lock_reset_outlined,
                 obscureText: true,
               ),
@@ -329,9 +334,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           strokeWidth: 2.5,
                         ),
                       )
-                    : const Text(
-                        'Crear cuenta',
-                        style: TextStyle(
+                    : Text(
+                        l10n.crearCompte,
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,

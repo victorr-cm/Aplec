@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 
@@ -70,6 +71,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
     final lat = double.tryParse(_latController.text.trim());
@@ -78,15 +80,15 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
     if (titulo.isEmpty) {
-      _showMessage('El titulo es obligatorio.', isError: true);
+      _showMessage(l10n.titolObligatori, isError: true);
       return;
     }
     if (lat == null || lon == null) {
-      _showMessage('Latitud y longitud deben ser numericas.', isError: true);
+      _showMessage(l10n.latLonNumeriques, isError: true);
       return;
     }
     if (maxParticipantes <= 0) {
-      _showMessage('Max participantes debe ser mayor que 0.', isError: true);
+      _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
       return;
     }
 
@@ -106,7 +108,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
-        _showMessage('Evento privado creado correctamente.');
+        _showMessage(l10n.esdevenimentPrivatCreat);
         _titleController.clear();
         _descriptionController.clear();
         setState(() {
@@ -114,13 +116,13 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         });
       } else {
         _showMessage(
-          result['message']?.toString() ?? 'Error al crear evento.',
+          result['message']?.toString() ?? l10n.errorCrearEsdeveniment,
           isError: true,
         );
       }
     } catch (_) {
       if (mounted) {
-        _showMessage('Error de conexion con el servidor.', isError: true);
+        _showMessage(l10n.errorConnexioServidor, isError: true);
       }
     } finally {
       if (mounted) {
@@ -147,10 +149,12 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Crear evento privado'),
+        title: Text(l10n.crearEsdevenimentPrivat),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -162,9 +166,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
             children: [
               TextField(
                 controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Titulo *',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.titolLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -172,16 +176,16 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 controller: _descriptionController,
                 minLines: 3,
                 maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: 'Descripcion',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.descripcioLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickFechaInicio,
                 icon: const Icon(Icons.event),
-                label: Text('Inicio: ${_dateLabel(_fechaInicio)}'),
+                label: Text('${l10n.iniciColon} ${_dateLabel(_fechaInicio)}'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -189,8 +193,8 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 icon: const Icon(Icons.event_available),
                 label: Text(
                   _fechaFin == null
-                      ? 'Fin (opcional)'
-                      : 'Fin: ${_dateLabel(_fechaFin!)}',
+                      ? l10n.fiOpcional
+                      : '${l10n.fiColon} ${_dateLabel(_fechaFin!)}',
                 ),
               ),
               const SizedBox(height: 12),
@@ -202,9 +206,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Latitud *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.latitudLabel,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -215,9 +219,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                       keyboardType: const TextInputType.numberWithOptions(
                         decimal: true,
                       ),
-                      decoration: const InputDecoration(
-                        labelText: 'Longitud *',
-                        border: OutlineInputBorder(),
+                      decoration: InputDecoration(
+                        labelText: l10n.longitudLabel,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
@@ -227,9 +231,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
               TextField(
                 controller: _maxParticipantsController,
                 keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Max participantes',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.maxParticipantsLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 24),
@@ -246,7 +250,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                       )
                     : const Icon(Icons.add_circle_outline),
                 label: Text(
-                  _isSubmitting ? 'Creando...' : 'Crear evento privado',
+                  _isSubmitting ? l10n.creant : l10n.crearEsdevenimentPrivat,
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
