@@ -64,7 +64,7 @@ const _comarcaData = [
   ('path76', "Pla de l'Estany"),
   ('path80', 'Noguera'),
   ('path84', 'Osona'),
-  ('path90', 'La Selvas'), 
+  ('path90', 'Selva'), 
   ('path100', 'Baix Empordà'),
   ('path104', 'Gironès'),
   ('path106', 'Segarra'),
