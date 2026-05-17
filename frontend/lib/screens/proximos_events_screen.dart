@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../gen_l10n/app_localizations.dart';
+import '../services/event_service.dart';
 import '../services/proximos_events_service.dart';
 import '../utils/constants.dart';
 
@@ -184,18 +185,94 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
       itemCount: _events.length,
       separatorBuilder: (context, i) => const SizedBox(height: 14),
-      itemBuilder: (context, index) =>
-          _ProximoEventoCard(event: _events[index]),
+      itemBuilder: (context, index) => _ProximoEventoCard(
+        event: _events[index],
+        onUnregistered: () {
+          setState(() {
+            _events = List.from(_events)..removeAt(index);
+          });
+        },
+      ),
     );
   }
 }
 
 // ─── Event Card ────────────────────────────────────────────────────────────────
 
-class _ProximoEventoCard extends StatelessWidget {
+class _ProximoEventoCard extends StatefulWidget {
   final ProximoEventoModel event;
+  final VoidCallback onUnregistered;
 
-  const _ProximoEventoCard({required this.event});
+  const _ProximoEventoCard({required this.event, required this.onUnregistered});
+
+  @override
+  State<_ProximoEventoCard> createState() => _ProximoEventoCardState();
+}
+
+class _ProximoEventoCardState extends State<_ProximoEventoCard> {
+  bool _isUnregistering = false;
+
+  Future<void> _showUnregisterDialog() async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.cancelarInscripcio,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          l10n.cancelarInscripcioMissatge,
+          style: const TextStyle(fontFamily: 'Outfit'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              l10n.cancelar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(
+              l10n.confirmar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isUnregistering = true);
+
+    final result = await EventService().unregisterAttendance(
+      widget.event.eventoId,
+    );
+
+    if (!mounted) return;
+
+    if (result['success'] == true) {
+      widget.onUnregistered();
+    } else {
+      setState(() => _isUnregistering = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result['message']?.toString() ??
+                AppLocalizations.of(context)!.errorCancellarInscripcio,
+            style: const TextStyle(fontFamily: 'Outfit'),
+          ),
+        ),
+      );
+    }
+  }
 
   String _formatDate(DateTime? date, String locale) {
     if (date == null) return '-';
@@ -206,172 +283,211 @@ class _ProximoEventoCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
-    final hasImage = event.imagenUrl != null && event.imagenUrl!.isNotEmpty;
+    final hasImage =
+        widget.event.imagenUrl != null && widget.event.imagenUrl!.isNotEmpty;
 
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 10,
-            offset: const Offset(0, 3),
+    return Stack(
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
           ),
-        ],
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(16),
-              bottomLeft: Radius.circular(16),
-            ),
-            child: SizedBox(
-              width: 90,
-              height: 110,
-              child: hasImage
-                  ? Image.network(
-                      event.imagenUrl!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, _) => _imageFallback(),
-                    )
-                  : _imageFallback(),
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (event.categoria != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        event.categoria!,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                ),
+                child: SizedBox(
+                  width: 90,
+                  height: 110,
+                  child: hasImage
+                      ? Image.network(
+                          widget.event.imagenUrl!,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, _) => _imageFallback(),
+                        )
+                      : _imageFallback(),
+                ),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (widget.event.categoria != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            widget.event.categoria!,
+                            style: const TextStyle(
+                              fontFamily: 'Outfit',
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                      if (widget.event.categoria != null)
+                        const SizedBox(height: 6),
+                      Text(
+                        widget.event.titulo,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontFamily: 'Outfit',
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: AppColors.primary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 14,
+                          color: Colors.black87,
                         ),
                       ),
-                    ),
-                  if (event.categoria != null) const SizedBox(height: 6),
-
-                  Text(
-                    event.titulo,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontFamily: 'Outfit',
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: Colors.black87,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.calendar_today_outlined,
-                        size: 12,
-                        color: AppColors.primary,
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: Text(
-                          event.fechaFin != null &&
-                                  event.fechaFin != event.fechaInicio
-                              ? '${_formatDate(event.fechaInicio, locale)} – ${_formatDate(event.fechaFin, locale)}'
-                              : _formatDate(event.fechaInicio, locale),
-                          style: TextStyle(
-                            fontFamily: 'Outfit',
-                            fontSize: 12,
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_today_outlined,
+                            size: 12,
                             color: AppColors.primary,
-                            fontWeight: FontWeight.w500,
                           ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              widget.event.fechaFin != null &&
+                                      widget.event.fechaFin !=
+                                          widget.event.fechaInicio
+                                  ? '${_formatDate(widget.event.fechaInicio, locale)} – ${_formatDate(widget.event.fechaFin, locale)}'
+                                  : _formatDate(
+                                      widget.event.fechaInicio,
+                                      locale,
+                                    ),
+                              style: TextStyle(
+                                fontFamily: 'Outfit',
+                                fontSize: 12,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (widget.event.ciudad != null &&
+                          widget.event.ciudad!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Row(
+                          children: [
+                            Icon(
+                              Icons.location_on_outlined,
+                              size: 12,
+                              color: Colors.grey.shade500,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                widget.event.ciudad!,
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 12,
+                                  color: Colors.grey.shade600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.08),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              Icons.event_available_rounded,
+                              size: 11,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              l10n.registratBadge,
+                              style: TextStyle(
+                                fontFamily: 'Outfit',
+                                fontSize: 11,
+                                color: AppColors.primary,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
                   ),
-
-                  if (event.ciudad != null && event.ciudad!.isNotEmpty) ...[
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 12,
-                          color: Colors.grey.shade500,
-                        ),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: Text(
-                            event.ciudad!,
-                            style: TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 12,
-                              color: Colors.grey.shade600,
-                            ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-
-                  const SizedBox(height: 8),
-
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.primary.withValues(alpha: 0.08),
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.event_available_rounded,
-                          size: 11,
-                          color: AppColors.primary,
-                        ),
-                        const SizedBox(width: 3),
-                        Text(
-                          l10n.registratBadge,
-                          style: TextStyle(
-                            fontFamily: 'Outfit',
-                            fontSize: 11,
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          top: 2,
+          right: 2,
+          child: _isUnregistering
+              ? const Padding(
+                  padding: EdgeInsets.all(8.0),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.primary,
                     ),
                   ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+                )
+              : PopupMenuButton<String>(
+                  icon: Icon(
+                    Icons.more_vert,
+                    size: 18,
+                    color: Colors.grey.shade400,
+                  ),
+                  itemBuilder: (ctx) => [
+                    PopupMenuItem(
+                      value: 'unregister',
+                      child: Text(
+                        l10n.cancelarInscripcio,
+                        style: const TextStyle(fontFamily: 'Outfit'),
+                      ),
+                    ),
+                  ],
+                  onSelected: (_) => _showUnregisterDialog(),
+                ),
+        ),
+      ],
     );
   }
 
