@@ -103,6 +103,7 @@ class Evento(models.Model):
     imagen_app_url = models.URLField(
         max_length=2000, blank=True, null=True
     )  # imagen optimizada para móvil
+    imagen = models.ImageField(upload_to="eventos/privados/", null=True, blank=True)
     video_url = models.URLField(max_length=2000, blank=True, null=True)
     es_destacada = models.BooleanField(
         default=False
