@@ -38,12 +38,12 @@ final _userRankingEntry = {
 };
 
 Map<String, dynamic> _rankingPageJson({String? next}) => {
-      'count': 50,
-      'next': next,
-      'previous': null,
-      'ranking': [_rankingEntry],
-      'user_ranking': _userRankingEntry,
-    };
+  'count': 50,
+  'next': next,
+  'previous': null,
+  'ranking': [_rankingEntry],
+  'user_ranking': _userRankingEntry,
+};
 
 final _optionsJson = {
   'comarcas': ['Barcelonès', 'Baix Llobregat'],
@@ -71,27 +71,36 @@ void main() {
   // ────────────────────────────────────────────────────────────
   group('RankingService.fetchGlobal', () {
     test(
-        'TC-RS-01: success returns RankingPage with entries and userRanking',
-        () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async =>
-              _utf8Response(_rankingPageJson(next: 'http://test.com/api/rankings/global/?page=2'), 200));
+      'TC-RS-01: success returns RankingPage with entries and userRanking',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer(
+          (_) async => _utf8Response(
+            _rankingPageJson(
+              next: 'http://test.com/api/rankings/global/?page=2',
+            ),
+            200,
+          ),
+        );
 
-      final result = await service.fetchGlobal(page: 1);
+        final result = await service.fetchGlobal(page: 1);
 
-      expect(result, isNotNull);
-      expect(result!.entries.length, 1);
-      expect(result.entries.first.username, 'topUser');
-      expect(result.userRanking, isNotNull);
-      expect(result.userRanking!.username, 'me');
-      expect(result.hasMore, isTrue);
-      expect(result.totalCount, 50);
-      expect(result.currentPage, 1);
-    });
+        expect(result, isNotNull);
+        expect(result!.entries.length, 1);
+        expect(result.entries.first.username, 'topUser');
+        expect(result.userRanking, isNotNull);
+        expect(result.userRanking!.username, 'me');
+        expect(result.hasMore, isTrue);
+        expect(result.totalCount, 50);
+        expect(result.currentPage, 1);
+      },
+    );
 
     test('TC-RS-02: HTTP 500 returns null', () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async => http.Response('Internal Server Error', 500));
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('Internal Server Error', 500));
 
       final result = await service.fetchGlobal(page: 1);
 
@@ -103,56 +112,68 @@ void main() {
   // fetchByComarca
   // ────────────────────────────────────────────────────────────
   group('RankingService.fetchByComarca', () {
-    test('TC-RS-03: success returns RankingPage for the given comarca', () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer(
-              (_) async => _utf8Response(_rankingPageJson(), 200));
+    test(
+      'TC-RS-03: success returns RankingPage for the given comarca',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => _utf8Response(_rankingPageJson(), 200));
 
-      final result = await service.fetchByComarca(comarca: 'Barcelonès', page: 1);
+        final result = await service.fetchByComarca(
+          comarca: 'Barcelonès',
+          page: 1,
+        );
 
-      expect(result, isNotNull);
-      expect(result!.entries.isNotEmpty, isTrue);
-    });
+        expect(result, isNotNull);
+        expect(result!.entries.isNotEmpty, isTrue);
+      },
+    );
   });
 
   // ────────────────────────────────────────────────────────────
   // fetchByCategoria
   // ────────────────────────────────────────────────────────────
   group('RankingService.fetchByCategoria', () {
-    test('TC-RS-04: success returns RankingPage for the given categoriaId',
-        () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer(
-              (_) async => _utf8Response(_rankingPageJson(), 200));
+    test(
+      'TC-RS-04: success returns RankingPage for the given categoriaId',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => _utf8Response(_rankingPageJson(), 200));
 
-      final result = await service.fetchByCategoria(categoriaId: 1, page: 1);
+        final result = await service.fetchByCategoria(categoriaId: 1, page: 1);
 
-      expect(result, isNotNull);
-      expect(result!.entries.isNotEmpty, isTrue);
-    });
+        expect(result, isNotNull);
+        expect(result!.entries.isNotEmpty, isTrue);
+      },
+    );
   });
 
   // ────────────────────────────────────────────────────────────
   // fetchOptions
   // ────────────────────────────────────────────────────────────
   group('RankingService.fetchOptions', () {
-    test('TC-RS-05: success returns RankingOptions with comarcas and categories',
-        () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async => _utf8Response(_optionsJson, 200));
+    test(
+      'TC-RS-05: success returns RankingOptions with comarcas and categories',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => _utf8Response(_optionsJson, 200));
 
-      final result = await service.fetchOptions();
+        final result = await service.fetchOptions();
 
-      expect(result, isNotNull);
-      expect(result!.comarcas.length, 2);
-      expect(result.comarcas.contains('Barcelonès'), isTrue);
-      expect(result.categories.length, 2);
-      expect(result.categories.first['nombre'], 'Música');
-    });
+        expect(result, isNotNull);
+        expect(result!.comarcas.length, 2);
+        expect(result.comarcas.contains('Barcelonès'), isTrue);
+        expect(result.categories.length, 2);
+        expect(result.categories.first['nombre'], 'Música');
+      },
+    );
 
     test('TC-RS-06: HTTP error returns null', () async {
-      when(() => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')))
-          .thenAnswer((_) async => http.Response('Not Found', 404));
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('Not Found', 404));
 
       final result = await service.fetchOptions();
 

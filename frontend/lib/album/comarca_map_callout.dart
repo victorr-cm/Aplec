@@ -54,7 +54,9 @@ class ComarcaMapCallout extends StatelessWidget {
                   width: 14,
                   height: 14,
                   decoration: BoxDecoration(
-                    color: comarca.isUnlocked ? comarca.color : Colors.grey[400],
+                    color: comarca.isUnlocked
+                        ? comarca.color
+                        : Colors.grey[400],
                     borderRadius: BorderRadius.circular(4),
                   ),
                 ),

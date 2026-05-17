@@ -59,18 +59,18 @@ const _comarcaData = [
   ('path40', 'Alt Empordà'),
   ('path42', 'Garrotxa'),
   ('path50', 'Pallars Jussà'),
-  ('path62', 'Solsonès'), 
-  ('path74', 'Berguedà'), 
+  ('path62', 'Solsonès'),
+  ('path74', 'Berguedà'),
   ('path76', "Pla de l'Estany"),
   ('path80', 'Noguera'),
   ('path84', 'Osona'),
-  ('path90', 'Selva'), 
+  ('path90', 'Selva'),
   ('path100', 'Baix Empordà'),
   ('path104', 'Gironès'),
   ('path106', 'Segarra'),
   ('path116', 'Vallès Oriental'),
   ('path120', 'Segrià'),
-  ('path122', 'Bages'), 
+  ('path122', 'Bages'),
   ('path136', "Urgell"),
   ('path138', 'Vallès Occidental'),
   ('path140', 'Anoia'),
@@ -154,8 +154,7 @@ class _MapTabState extends State<MapTab> {
 
   void _onComarcaTap(Comarca comarca) {
     setState(() {
-      _selectedComarca =
-          _selectedComarca?.id == comarca.id ? null : comarca;
+      _selectedComarca = _selectedComarca?.id == comarca.id ? null : comarca;
     });
   }
 
@@ -166,8 +165,10 @@ class _MapTabState extends State<MapTab> {
 
   void _handleMapTap(Offset viewportPoint, Size mapSize) {
     final scenePoint = _ctrl.toScene(viewportPoint);
-    final comarca =
-        _mapKey.currentState?.comarcaAtScenePoint(scenePoint, mapSize);
+    final comarca = _mapKey.currentState?.comarcaAtScenePoint(
+      scenePoint,
+      mapSize,
+    );
     if (comarca != null) {
       _onComarcaTap(comarca);
     } else {
@@ -176,23 +177,27 @@ class _MapTabState extends State<MapTab> {
   }
 
   void _handleMapHover(Offset? viewportPoint, Size mapSize) {
-    final scene = viewportPoint != null
-        ? _ctrl.toScene(viewportPoint)
-        : null;
+    final scene = viewportPoint != null ? _ctrl.toScene(viewportPoint) : null;
     _mapKey.currentState?.updateHoverAtScenePoint(scene, mapSize);
   }
 
   Widget _buildCalloutOverlay(Size mapSize, Comarca selected) {
-    final sceneCentroid =
-        _mapKey.currentState?.centroidFor(selected.id, mapSize);
+    final sceneCentroid = _mapKey.currentState?.centroidFor(
+      selected.id,
+      mapSize,
+    );
     if (sceneCentroid == null) return const SizedBox.shrink();
 
     final viewportPos = sceneToViewport(_ctrl, sceneCentroid);
     return Positioned(
-      left: (viewportPos.dx - _calloutWidth / 2)
-          .clamp(8.0, mapSize.width - _calloutWidth - 8),
-      top: (viewportPos.dy - _calloutHeight - 12)
-          .clamp(8.0, mapSize.height - _calloutHeight - 8),
+      left: (viewportPos.dx - _calloutWidth / 2).clamp(
+        8.0,
+        mapSize.width - _calloutWidth - 8,
+      ),
+      top: (viewportPos.dy - _calloutHeight - 12).clamp(
+        8.0,
+        mapSize.height - _calloutHeight - 8,
+      ),
       width: _calloutWidth,
       child: ComarcaMapCallout(
         comarca: selected,
@@ -216,10 +221,7 @@ class _MapTabState extends State<MapTab> {
           children: [
             // ── Header ────────────────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 16,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               child: Row(
                 children: [
                   Column(
@@ -326,14 +328,11 @@ class _MapTabState extends State<MapTab> {
                                 MouseRegion(
                                   onHover: (e) =>
                                       _handleMapHover(e.localPosition, mapSize),
-                                  onExit: (_) =>
-                                      _handleMapHover(null, mapSize),
+                                  onExit: (_) => _handleMapHover(null, mapSize),
                                   child: GestureDetector(
                                     behavior: HitTestBehavior.opaque,
-                                    onTapUp: (d) => _handleMapTap(
-                                      d.localPosition,
-                                      mapSize,
-                                    ),
+                                    onTapUp: (d) =>
+                                        _handleMapTap(d.localPosition, mapSize),
                                     child: InteractiveViewer(
                                       transformationController: _ctrl,
                                       minScale: 1.0,
@@ -349,10 +348,11 @@ class _MapTabState extends State<MapTab> {
                                 if (_selectedComarca != null)
                                   ListenableBuilder(
                                     listenable: _ctrl,
-                                    builder: (context, _) => _buildCalloutOverlay(
-                                      mapSize,
-                                      _selectedComarca!,
-                                    ),
+                                    builder: (context, _) =>
+                                        _buildCalloutOverlay(
+                                          mapSize,
+                                          _selectedComarca!,
+                                        ),
                                   ),
                               ],
                             );

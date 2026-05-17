@@ -21,7 +21,9 @@ void main() {
     });
 
     test('translation is inverted correctly', () {
-      final ctrl = TransformationController(Matrix4.translationValues(30, 20, 0));
+      final ctrl = TransformationController(
+        Matrix4.translationValues(30, 20, 0),
+      );
       const scene = Offset(10, 15);
 
       expect(viewportToScene(ctrl, const Offset(40, 35)), scene);

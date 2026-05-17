@@ -110,7 +110,11 @@ class _BadgesTabState extends State<BadgesTab>
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey[300]),
+                Icon(
+                  Icons.emoji_events_outlined,
+                  size: 48,
+                  color: Colors.grey[300],
+                ),
                 const SizedBox(height: 12),
                 Text(
                   'Encara no hi ha insígnies disponibles.',
@@ -180,11 +184,11 @@ class _BadgesTabState extends State<BadgesTab>
                     physics: const NeverScrollableScrollPhysics(),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 12,
-                      crossAxisSpacing: 12,
-                      childAspectRatio: 0.85,
-                    ),
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          childAspectRatio: 0.85,
+                        ),
                     itemCount: cat.badges.length,
                     itemBuilder: (_, i) => _BadgeCard(
                       badge: cat.badges[i],
@@ -212,8 +216,7 @@ class _BadgesTabState extends State<BadgesTab>
                 builder: (_, __) => GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 3,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
@@ -229,12 +232,8 @@ class _BadgesTabState extends State<BadgesTab>
                       color: color,
                       icon: icon,
                       pulseOpacity: _pulseAnim.value,
-                      onTap: () => showBadgeBottomSheet(
-                        context,
-                        badge,
-                        color,
-                        icon,
-                      ),
+                      onTap: () =>
+                          showBadgeBottomSheet(context, badge, color, icon),
                     );
                   },
                 ),
@@ -301,11 +300,9 @@ class _CategorySectionHeader extends StatelessWidget {
           ),
         ),
         Container(
-          padding:
-              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
           decoration: BoxDecoration(
-            border:
-                Border.all(color: color.withValues(alpha: 0.3)),
+            border: Border.all(color: color.withValues(alpha: 0.3)),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Text(
@@ -436,8 +433,7 @@ class _SpecialBadgeCard extends StatelessWidget {
           ),
           boxShadow: [
             BoxShadow(
-              color:
-                  _goldenColor.withValues(alpha: pulseOpacity * 0.3),
+              color: _goldenColor.withValues(alpha: pulseOpacity * 0.3),
               blurRadius: 8,
               spreadRadius: 1,
             ),

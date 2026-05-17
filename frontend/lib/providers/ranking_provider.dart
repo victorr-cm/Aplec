@@ -29,13 +29,13 @@ class RankingTabState {
 
   /// Creates an empty/initial state.
   const RankingTabState.empty()
-      : entries = const [],
-        userRanking = null,
-        totalCount = 0,
-        hasMore = false,
-        currentPage = 0,
-        isLoading = false,
-        error = null;
+    : entries = const [],
+      userRanking = null,
+      totalCount = 0,
+      hasMore = false,
+      currentPage = 0,
+      isLoading = false,
+      error = null;
 
   RankingTabState copyWith({
     List<RankingEntry>? entries,
@@ -76,7 +76,7 @@ class RankingProvider extends ChangeNotifier {
   final RankingService _rankingService;
 
   RankingProvider({RankingService? rankingService})
-      : _rankingService = rankingService ?? RankingService();
+    : _rankingService = rankingService ?? RankingService();
 
   // ── Sub-tab state ─────────────────────────────────────────────────────
 
@@ -203,7 +203,10 @@ class RankingProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final page = await _rankingService.fetchByComarca(comarca: comarca, page: 1);
+      final page = await _rankingService.fetchByComarca(
+        comarca: comarca,
+        page: 1,
+      );
       if (page != null) {
         _comarcaState = RankingTabState(
           entries: page.entries,
@@ -235,14 +238,18 @@ class RankingProvider extends ChangeNotifier {
 
   Future<void> loadMoreComarca() async {
     final comarca = _selectedComarca;
-    if (comarca == null || !_comarcaState.hasMore || _comarcaState.isLoading) return;
+    if (comarca == null || !_comarcaState.hasMore || _comarcaState.isLoading)
+      return;
 
     final nextPage = _comarcaState.currentPage + 1;
     _comarcaState = _comarcaState.copyWith(isLoading: true);
     notifyListeners();
 
     try {
-      final page = await _rankingService.fetchByComarca(comarca: comarca, page: nextPage);
+      final page = await _rankingService.fetchByComarca(
+        comarca: comarca,
+        page: nextPage,
+      );
       if (page != null) {
         _comarcaState = RankingTabState(
           entries: [..._comarcaState.entries, ...page.entries],
@@ -280,8 +287,10 @@ class RankingProvider extends ChangeNotifier {
     notifyListeners();
 
     try {
-      final page =
-          await _rankingService.fetchByCategoria(categoriaId: categoriaId, page: 1);
+      final page = await _rankingService.fetchByCategoria(
+        categoriaId: categoriaId,
+        page: 1,
+      );
       if (page != null) {
         _categoriaState = RankingTabState(
           entries: page.entries,
@@ -313,7 +322,9 @@ class RankingProvider extends ChangeNotifier {
 
   Future<void> loadMoreCategoria() async {
     final categoriaId = _selectedCategoriaId;
-    if (categoriaId == null || !_categoriaState.hasMore || _categoriaState.isLoading) {
+    if (categoriaId == null ||
+        !_categoriaState.hasMore ||
+        _categoriaState.isLoading) {
       return;
     }
 
@@ -323,7 +334,9 @@ class RankingProvider extends ChangeNotifier {
 
     try {
       final page = await _rankingService.fetchByCategoria(
-          categoriaId: categoriaId, page: nextPage);
+        categoriaId: categoriaId,
+        page: nextPage,
+      );
       if (page != null) {
         _categoriaState = RankingTabState(
           entries: [..._categoriaState.entries, ...page.entries],

@@ -50,8 +50,9 @@ class _RankingsTabState extends State<RankingsTab> {
             unselectedLabelColor: Colors.grey[400],
             indicatorColor: AppColors.primary,
             labelStyle: GoogleFonts.outfit(fontWeight: FontWeight.w700),
-            unselectedLabelStyle:
-                GoogleFonts.outfit(fontWeight: FontWeight.w400),
+            unselectedLabelStyle: GoogleFonts.outfit(
+              fontWeight: FontWeight.w400,
+            ),
             tabs: const [
               Tab(text: 'Global'),
               Tab(text: 'Categoria'),
@@ -60,11 +61,7 @@ class _RankingsTabState extends State<RankingsTab> {
           ),
           const Expanded(
             child: TabBarView(
-              children: [
-                _GlobalSubTab(),
-                _CategoriaSubTab(),
-                _ComarcaSubTab(),
-              ],
+              children: [_GlobalSubTab(), _CategoriaSubTab(), _ComarcaSubTab()],
             ),
           ),
         ],
@@ -136,18 +133,15 @@ class _CategoriaSubTab extends StatelessWidget {
                   ),
                   children: options.categories.map((cat) {
                     final id = cat['id'] as int;
-                    final name =
-                        cat['nombre'] as String? ?? 'Categoria';
+                    final name = cat['nombre'] as String? ?? 'Categoria';
                     final isSelected = id == selected;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: FilterChip(
                         label: Text(name),
                         selected: isSelected,
-                        onSelected: (_) =>
-                            provider.setSelectedCategoria(id),
-                        selectedColor:
-                            AppColors.primary.withValues(alpha: 0.2),
+                        onSelected: (_) => provider.setSelectedCategoria(id),
+                        selectedColor: AppColors.primary.withValues(alpha: 0.2),
                         checkmarkColor: AppColors.primary,
                         labelStyle: GoogleFonts.outfit(fontSize: 13),
                       ),
@@ -168,9 +162,7 @@ class _CategoriaSubTab extends StatelessWidget {
             else if (state.isLoading && state.entries.isEmpty)
               const Expanded(
                 child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primary,
-                  ),
+                  child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               )
             else if (state.error != null && state.entries.isEmpty)
@@ -240,9 +232,7 @@ class _ComarcaSubTab extends StatelessWidget {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(
-                        color: AppColors.primary,
-                      ),
+                      borderSide: const BorderSide(color: AppColors.primary),
                     ),
                   ),
                   hint: Text(
@@ -281,9 +271,7 @@ class _ComarcaSubTab extends StatelessWidget {
             else if (state.isLoading && state.entries.isEmpty)
               const Expanded(
                 child: Center(
-                  child: CircularProgressIndicator(
-                    color: AppColors.primary,
-                  ),
+                  child: CircularProgressIndicator(color: AppColors.primary),
                 ),
               )
             else if (state.error != null && state.entries.isEmpty)
@@ -337,58 +325,50 @@ class _RankingLayout extends StatelessWidget {
         CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: _PodiumWidget(
-                top3: top3,
-                userRanking: userRanking,
-              ),
+              child: _PodiumWidget(top3: top3, userRanking: userRanking),
             ),
             SliverList(
-              delegate: SliverChildBuilderDelegate(
-                (_, i) {
-                  if (i == rest.length) {
-                    // Load more button
-                    if (!hasMore) return const SizedBox.shrink();
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 8,
-                      ),
-                      child: OutlinedButton(
-                        onPressed: isLoading ? null : onLoadMore,
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: AppColors.primary),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+              delegate: SliverChildBuilderDelegate((_, i) {
+                if (i == rest.length) {
+                  // Load more button
+                  if (!hasMore) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
+                    child: OutlinedButton(
+                      onPressed: isLoading ? null : onLoadMore,
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: AppColors.primary),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
                         ),
-                        child: isLoading
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: AppColors.primary,
-                                ),
-                              )
-                            : Text(
-                                'Carrega més',
-                                style: GoogleFonts.outfit(
-                                  color: AppColors.primary,
-                                ),
-                              ),
                       ),
-                    );
-                  }
+                      child: isLoading
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: AppColors.primary,
+                              ),
+                            )
+                          : Text(
+                              'Carrega més',
+                              style: GoogleFonts.outfit(
+                                color: AppColors.primary,
+                              ),
+                            ),
+                    ),
+                  );
+                }
 
-                  return _RankingListTile(entry: rest[i]);
-                },
-                childCount: rest.length + 1,
-              ),
+                return _RankingListTile(entry: rest[i]);
+              }, childCount: rest.length + 1),
             ),
             // Bottom padding so sticky card doesn't overlap last entry
-            const SliverToBoxAdapter(
-              child: SizedBox(height: 72),
-            ),
+            const SliverToBoxAdapter(child: SizedBox(height: 72)),
           ],
         ),
 
@@ -432,8 +412,8 @@ class _PodiumWidget extends StatelessWidget {
     // Order: rank-2, rank-1 (tallest centre), rank-3
     final ordered = <RankingEntry?>[];
     ordered.add(top3.length > 1 ? top3[1] : null); // 2nd
-    ordered.add(top3.isNotEmpty ? top3[0] : null);  // 1st (centre)
-    ordered.add(top3.length > 2 ? top3[2] : null);  // 3rd
+    ordered.add(top3.isNotEmpty ? top3[0] : null); // 1st (centre)
+    ordered.add(top3.length > 2 ? top3[2] : null); // 3rd
 
     final heights = [80.0, 110.0, 60.0];
     final medals = [_medals[1], _medals[0], _medals[2]];
@@ -515,14 +495,14 @@ class _RankingListTile extends StatelessWidget {
               : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: entry.isCurrentUser
-              ? Border.all(
-                  color: AppColors.primary.withValues(alpha: 0.3),
-                )
+              ? Border.all(color: AppColors.primary.withValues(alpha: 0.3))
               : null,
         ),
         child: ListTile(
-          contentPadding:
-              const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 12,
+            vertical: 2,
+          ),
           leading: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -537,10 +517,7 @@ class _RankingListTile extends StatelessWidget {
                   ),
                 ),
               ),
-              _AvatarWithFallback(
-                avatarUrl: entry.avatarUrl,
-                size: 36,
-              ),
+              _AvatarWithFallback(avatarUrl: entry.avatarUrl, size: 36),
             ],
           ),
           title: Text(
@@ -582,19 +559,12 @@ class _UserPositionCard extends StatelessWidget {
       child: Container(
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius:
-              const BorderRadius.vertical(top: Radius.circular(20)),
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
           border: userRanking.isCurrentUser
-              ? Border(
-                  top: BorderSide(
-                    color: AppColors.primary,
-                    width: 2,
-                  ),
-                )
+              ? Border(top: BorderSide(color: AppColors.primary, width: 2))
               : null,
         ),
-        padding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Row(
           children: [
             Text(
@@ -606,10 +576,7 @@ class _UserPositionCard extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            _AvatarWithFallback(
-              avatarUrl: userRanking.avatarUrl,
-              size: 38,
-            ),
+            _AvatarWithFallback(avatarUrl: userRanking.avatarUrl, size: 38),
             const SizedBox(width: 12),
             Expanded(
               child: Text(
@@ -658,11 +625,7 @@ class _AvatarWithFallback extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-      child: Icon(
-        Icons.person,
-        size: size * 0.55,
-        color: AppColors.primary,
-      ),
+      child: Icon(Icons.person, size: size * 0.55, color: AppColors.primary),
     );
   }
 }
@@ -681,11 +644,7 @@ class _ErrorView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.emoji_events_outlined,
-            size: 48,
-            color: Colors.grey[300],
-          ),
+          Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey[300]),
           const SizedBox(height: 12),
           Text(
             message,

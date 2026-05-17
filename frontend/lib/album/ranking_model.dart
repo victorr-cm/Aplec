@@ -89,17 +89,15 @@ class RankingPage {
   /// ```
   factory RankingPage.fromJson(Map<String, dynamic> json, {int page = 1}) {
     final rankingList = json['ranking'] as List<dynamic>? ?? [];
-    final userRankingJson =
-        json['user_ranking'] as Map<String, dynamic>?;
+    final userRankingJson = json['user_ranking'] as Map<String, dynamic>?;
 
     return RankingPage(
       entries: rankingList
           .map((e) => RankingEntry.fromJson(e as Map<String, dynamic>))
           .toList(),
-      userRanking:
-          userRankingJson != null
-              ? RankingEntry.fromJson(userRankingJson)
-              : null,
+      userRanking: userRankingJson != null
+          ? RankingEntry.fromJson(userRankingJson)
+          : null,
       totalCount: json['count'] as int? ?? 0,
       hasMore: json['next'] != null,
       currentPage: page,
@@ -115,10 +113,7 @@ class RankingOptions {
   /// List of category objects, each with `id` (int) and `nombre` (String).
   final List<Map<String, dynamic>> categories;
 
-  const RankingOptions({
-    required this.comarcas,
-    required this.categories,
-  });
+  const RankingOptions({required this.comarcas, required this.categories});
 
   /// Parses:
   /// ```json

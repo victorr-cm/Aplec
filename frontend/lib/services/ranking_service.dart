@@ -19,7 +19,7 @@ class RankingService {
   final ApiService _apiService;
 
   RankingService({ApiService? apiService})
-      : _apiService = apiService ?? ApiService();
+    : _apiService = apiService ?? ApiService();
 
   // ──────────────────────────────────────────────────────────────────────────
   // fetchGlobal
@@ -112,7 +112,10 @@ class RankingService {
   // Internal helpers
   // ──────────────────────────────────────────────────────────────────────────
 
-  Future<RankingPage?> _fetchRankingPage(String endpoint, {int page = 1}) async {
+  Future<RankingPage?> _fetchRankingPage(
+    String endpoint, {
+    int page = 1,
+  }) async {
     try {
       final response = await _apiService.get(endpoint, requiresAuth: true);
 

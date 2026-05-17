@@ -68,8 +68,16 @@ void showBadgeBottomSheet(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
     builder: (_) => badge.earned
-        ? _UnlockedSheet(badge: badge, categoryColor: categoryColor, categoryIcon: categoryIcon)
-        : _LockedSheet(badge: badge, categoryColor: categoryColor, categoryIcon: categoryIcon),
+        ? _UnlockedSheet(
+            badge: badge,
+            categoryColor: categoryColor,
+            categoryIcon: categoryIcon,
+          )
+        : _LockedSheet(
+            badge: badge,
+            categoryColor: categoryColor,
+            categoryIcon: categoryIcon,
+          ),
   );
 }
 
@@ -149,10 +157,7 @@ class _LockedSheet extends StatelessWidget {
           // Progress text
           Text(
             badge.progressText,
-            style: GoogleFonts.outfit(
-              fontSize: 13,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[600]),
           ),
           const SizedBox(height: 12),
 
@@ -250,10 +255,7 @@ class _UnlockedSheet extends StatelessWidget {
           // Earned date
           Text(
             'Obtinguda el $earnedDateText',
-            style: GoogleFonts.outfit(
-              fontSize: 13,
-              color: Colors.grey[600],
-            ),
+            style: GoogleFonts.outfit(fontSize: 13, color: Colors.grey[600]),
           ),
           const SizedBox(height: 12),
 
@@ -261,10 +263,7 @@ class _UnlockedSheet extends StatelessWidget {
           if (badge.description.isNotEmpty)
             Text(
               badge.description,
-              style: GoogleFonts.outfit(
-                fontSize: 14,
-                color: Colors.black54,
-              ),
+              style: GoogleFonts.outfit(fontSize: 14, color: Colors.black54),
               textAlign: TextAlign.center,
             ),
           const SizedBox(height: 8),

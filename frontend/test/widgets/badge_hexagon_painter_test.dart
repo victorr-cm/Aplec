@@ -6,7 +6,9 @@ void main() {
   // ── BadgeHexagonPainter smoke tests ─────────────────────────────────────
 
   group('BadgeHexagonPainter — smoke tests', () {
-    testWidgets('HP-01: renders locked variant without throwing', (tester) async {
+    testWidgets('HP-01: renders locked variant without throwing', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -32,7 +34,9 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
     });
 
-    testWidgets('HP-02: renders unlocked variant without throwing', (tester) async {
+    testWidgets('HP-02: renders unlocked variant without throwing', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -57,7 +61,9 @@ void main() {
       expect(find.byType(CustomPaint), findsWidgets);
     });
 
-    testWidgets('HP-03: renders with level "oro" without throwing', (tester) async {
+    testWidgets('HP-03: renders with level "oro" without throwing', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(

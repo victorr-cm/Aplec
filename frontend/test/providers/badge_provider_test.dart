@@ -67,8 +67,9 @@ void main() {
 
   group('BadgeProvider.loadBadges — success', () {
     test('BP-01: success → categories populated, isLoading false', () async {
-      when(() => mockService.fetchBadges())
-          .thenAnswer((_) async => _makeResponse());
+      when(
+        () => mockService.fetchBadges(),
+      ).thenAnswer((_) async => _makeResponse());
 
       await provider.loadBadges();
 
@@ -78,15 +79,18 @@ void main() {
       expect(provider.hasData, isTrue);
     });
 
-    test('BP-02: success with special badge → badgeResponse categories not null',
-        () async {
-      when(() => mockService.fetchBadges())
-          .thenAnswer((_) async => _makeResponse(includeSpecial: true));
+    test(
+      'BP-02: success with special badge → badgeResponse categories not null',
+      () async {
+        when(
+          () => mockService.fetchBadges(),
+        ).thenAnswer((_) async => _makeResponse(includeSpecial: true));
 
-      await provider.loadBadges();
+        await provider.loadBadges();
 
-      expect(provider.badgeResponse?.categories, isNotEmpty);
-    });
+        expect(provider.badgeResponse?.categories, isNotEmpty);
+      },
+    );
   });
 
   // ── loadBadges — service returns null ─────────────────────────────────
@@ -107,8 +111,9 @@ void main() {
 
   group('BadgeProvider.loadBadges — SocketException', () {
     test('BP-04: SocketException → error set, isLoading false', () async {
-      when(() => mockService.fetchBadges())
-          .thenThrow(const SocketException('No internet'));
+      when(
+        () => mockService.fetchBadges(),
+      ).thenThrow(const SocketException('No internet'));
 
       await provider.loadBadges();
 
@@ -121,8 +126,9 @@ void main() {
 
   group('BadgeProvider.refreshBadges', () {
     test('BP-05: refreshBadges reloads data', () async {
-      when(() => mockService.fetchBadges())
-          .thenAnswer((_) async => _makeResponse());
+      when(
+        () => mockService.fetchBadges(),
+      ).thenAnswer((_) async => _makeResponse());
 
       await provider.refreshBadges();
 
@@ -135,21 +141,24 @@ void main() {
 
   group('BadgeProvider.specialBadges getter', () {
     test(
-        'BP-06: badgeResponse categories contains specials filtered by isSpecial==true',
-        () async {
-      when(() => mockService.fetchBadges())
-          .thenAnswer((_) async => _makeResponse(includeSpecial: true));
+      'BP-06: badgeResponse categories contains specials filtered by isSpecial==true',
+      () async {
+        when(
+          () => mockService.fetchBadges(),
+        ).thenAnswer((_) async => _makeResponse(includeSpecial: true));
 
-      await provider.loadBadges();
+        await provider.loadBadges();
 
-      final specials = provider.specialBadges;
-      expect(specials.isNotEmpty, isTrue);
-      expect(specials.every((b) => b.isSpecial), isTrue);
-    });
+        final specials = provider.specialBadges;
+        expect(specials.isNotEmpty, isTrue);
+        expect(specials.every((b) => b.isSpecial), isTrue);
+      },
+    );
 
     test('BP-07: specialBadges returns empty list when no specials', () async {
-      when(() => mockService.fetchBadges())
-          .thenAnswer((_) async => _makeResponse());
+      when(
+        () => mockService.fetchBadges(),
+      ).thenAnswer((_) async => _makeResponse());
 
       await provider.loadBadges();
 

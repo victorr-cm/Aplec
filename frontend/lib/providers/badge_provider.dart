@@ -37,9 +37,9 @@ class BadgeProvider extends ChangeNotifier {
   List<BadgeItem> get specialBadges => _badgeResponse == null
       ? []
       : _badgeResponse!.categories
-          .expand((cat) => cat.badges)
-          .where((badge) => badge.isSpecial)
-          .toList();
+            .expand((cat) => cat.badges)
+            .where((badge) => badge.isSpecial)
+            .toList();
 
   // ── Actions ─────────────────────────────────────────────────────────
 

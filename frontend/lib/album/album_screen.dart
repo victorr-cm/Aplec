@@ -45,11 +45,7 @@ class AlbumScreen extends StatelessWidget {
                   // Disable inner swipe so the outer MainScreen PageView
                   // swipe guard (index 3) remains the sole gesture owner.
                   physics: NeverScrollableScrollPhysics(),
-                  children: [
-                    MapTab(),
-                    BadgesTab(),
-                    RankingsTab(),
-                  ],
+                  children: [MapTab(), BadgesTab(), RankingsTab()],
                 ),
               ),
             ],
