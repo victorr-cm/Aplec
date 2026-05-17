@@ -38,7 +38,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
 
     try {
       final rawItems = await widget.service.getMyEvents();
-      final events = await Future.wait(rawItems.map(_buildOwnedEvent));
+      final events = rawItems.map(_buildOwnedEvent).toList();
 
       if (!mounted) return;
       setState(() {
@@ -58,26 +58,15 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     }
   }
 
-  Future<OwnedEventModel> _buildOwnedEvent(Map<String, dynamic> raw) async {
+  OwnedEventModel _buildOwnedEvent(Map<String, dynamic> raw) {
     final eventoUsuarioId = _toInt(raw['id']);
-    final eventoId = _toInt(raw['evento']);
+    final eventoId = _toInt(raw['evento_id']);
     final maxParticipantes = _toInt(raw['max_participantes']);
     final visibilidad = (raw['visibilidad'] ?? '').toString();
-
-    String title = 'Evento #$eventoId';
-    String description = '';
-    DateTime? fechaInicio;
-    DateTime? fechaFin;
-
-    try {
-      final detail = await widget.service.getEventDetail(eventoId);
-      title = (detail['titulo'] ?? title).toString();
-      description = (detail['descripcion'] ?? '').toString();
-      fechaInicio = _parseDate(detail['fecha_inicio']);
-      fechaFin = _parseDate(detail['fecha_fin']);
-    } catch (_) {
-      // If detail request fails, keep fallback values from ids.
-    }
+    final title = (raw['titulo'] ?? 'Evento #$eventoId').toString();
+    final description = (raw['descripcion'] ?? '').toString();
+    final fechaInicio = _parseDate(raw['fecha_inicio']);
+    final fechaFin = _parseDate(raw['fecha_fin']);
 
     return OwnedEventModel(
       eventoUsuarioId: eventoUsuarioId,
