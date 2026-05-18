@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import FCMDevice, Notification
-from .serializers import NotificationSerializer
+from .serializers import NotificationEsSerializer, NotificationSerializer
 
 
 class NotificationListView(generics.ListAPIView):
@@ -27,6 +27,33 @@ class NotificationUpdateView(generics.UpdateAPIView):
     """
 
     serializer_class = NotificationSerializer
+    permission_classes = [IsAuthenticated]
+    lookup_field = "id"
+
+    def get_queryset(self):
+        return Notification.objects.filter(user=self.request.user)
+
+
+class NotificationEsListView(generics.ListAPIView):
+    """
+    GET /api/notificaciones/
+    Lista las notificaciones del usuario con nombres de campo en español.
+    """
+
+    serializer_class = NotificationEsSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Notification.objects.filter(user=self.request.user).order_by("-created_at")
+
+
+class NotificationEsUpdateView(generics.UpdateAPIView):
+    """
+    PATCH /api/notificaciones/<id>/
+    Permite marcar una notificación como leída (campo 'leida').
+    """
+
+    serializer_class = NotificationEsSerializer
     permission_classes = [IsAuthenticated]
     lookup_field = "id"
 

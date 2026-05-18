@@ -1,5 +1,6 @@
 import uuid
 from datetime import date, timedelta
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
@@ -984,3 +985,288 @@ class ProximosEventosViewTest(_EventsSetupMixin, APITestCase):
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(self._results(response)), 0)
+
+
+# ───────────────────── SolicitudParticipantesView ─────────────────────
+
+
+class SolicitudParticipantesViewTest(APITestCase):
+    """Tests for GET /api/eventos-privados/{pk}/solicitudes/participantes/ (CAP-2)."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner_part@example.com", password="pass1234"
+        )
+        self.other = User.objects.create_user(
+            email="other_part@example.com", password="pass1234"
+        )
+        self.solicitante1 = User.objects.create_user(
+            email="sol1_part@example.com", password="pass1234"
+        )
+        self.solicitante2 = User.objects.create_user(
+            email="sol2_part@example.com", password="pass1234"
+        )
+        self.evento = Evento.objects.create(titulo="Evento Participantes")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.owner,
+            visibilidad="privado",
+        )
+        self.sol1 = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante1,
+            estado="pendiente",
+        )
+        self.sol2 = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante2,
+            estado="aceptada",
+        )
+        self.url = f"/api/eventos-privados/{self.ev_usuario.pk}/solicitudes/participantes/"
+
+    def test_owner_gets_200_with_all_solicitudes(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        ids = [item["id"] for item in response.data]
+        self.assertIn(self.sol1.id, ids)
+        self.assertIn(self.sol2.id, ids)
+
+    def test_owner_response_shape(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        item = response.data[0]
+        for field in ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]:
+            self.assertIn(field, item)
+
+    def test_non_owner_gets_403(self):
+        self.client.force_authenticate(user=self.other)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_nonexistent_evento_usuario_gets_404(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.get("/api/eventos-privados/99999/solicitudes/participantes/")
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_unauthenticated_gets_401(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+# ───────────────────── ValidarQrPrivadoView ─────────────────────
+
+
+class ValidarQrPrivadoViewTest(APITestCase):
+    """Tests for POST /api/eventos-privados/{pk}/validar-qr/ (CAP-3)."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner_qrv@example.com", password="pass1234"
+        )
+        self.other = User.objects.create_user(
+            email="other_qrv@example.com", password="pass1234"
+        )
+        self.solicitante = User.objects.create_user(
+            email="sol_qrv@example.com", password="pass1234", username="solicitante_qr"
+        )
+        self.evento = Evento.objects.create(titulo="Evento QR Validar")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.owner,
+            visibilidad="privado",
+        )
+        self.token = uuid.uuid4()
+        self.sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+            estado="aceptada",
+            token_qr=self.token,
+            token_qr_usado=False,
+        )
+        self.url = f"/api/eventos-privados/{self.ev_usuario.pk}/validar-qr/"
+
+    def test_valid_unused_token_returns_valid_true(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["valid"])
+        self.assertIn("nombre", response.data)
+
+    def test_valid_unused_token_sets_usado_true(self):
+        self.client.force_authenticate(user=self.owner)
+        self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.sol.refresh_from_db()
+        self.assertTrue(self.sol.token_qr_usado)
+
+    def test_already_used_token_returns_already_used(self):
+        self.sol.token_qr_usado = True
+        self.sol.save(update_fields=["token_qr_usado"])
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["valid"])
+        self.assertEqual(response.data["reason"], "already_used")
+
+    def test_unknown_token_returns_invalid(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(
+            self.url, {"token": str(uuid.uuid4())}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["valid"])
+        self.assertEqual(response.data["reason"], "invalid")
+
+    def test_token_from_different_event_returns_invalid(self):
+        other_evento = Evento.objects.create(titulo="Otro Evento")
+        other_eu = EventoUsuario.objects.create(
+            evento=other_evento, creador=self.owner, visibilidad="privado"
+        )
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(
+            f"/api/eventos-privados/{other_eu.pk}/validar-qr/",
+            {"token": str(self.token)},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["valid"])
+        self.assertEqual(response.data["reason"], "invalid")
+
+    def test_missing_token_field_returns_400(self):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(self.url, {}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_non_owner_gets_403(self):
+        self.client.force_authenticate(user=self.other)
+        response = self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
+# ───────────────────── AsistenciaProximoSerializer token_qr / es_privado ─────────────────────
+
+
+class AsistenciaProximoSerializerTest(APITestCase):
+    """Tests for token_qr and es_privado fields in ProximosEventosView (CAP-4)."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user(
+            email="prox_user@example.com", password="pass1234"
+        )
+        self.owner = User.objects.create_user(
+            email="prox_owner@example.com", password="pass1234"
+        )
+        self.url = "/api/eventos/proximos/"
+        future_date = date.today() + timedelta(days=10)
+
+        # Private event with accepted solicitud
+        self.evento_privado = Evento.objects.create(
+            titulo="Evento Privado Prox", fecha_inicio=future_date
+        )
+        self.ev_usuario_priv = EventoUsuario.objects.create(
+            evento=self.evento_privado, creador=self.owner, visibilidad="privado"
+        )
+        self.token_val = uuid.uuid4()
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario_priv,
+            solicitante=self.user,
+            estado="aceptada",
+            token_qr=self.token_val,
+        )
+        Asistencia.objects.create(
+            user=self.user, evento=self.evento_privado, status="registrada"
+        )
+
+        # Public event (no EventoUsuario)
+        self.evento_publico = Evento.objects.create(
+            titulo="Evento Publico Prox", fecha_inicio=future_date
+        )
+        Asistencia.objects.create(
+            user=self.user, evento=self.evento_publico, status="registrada"
+        )
+
+    def test_private_accepted_event_has_token_qr_and_es_privado_true(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        privados = [item for item in response.data if item["titulo"] == "Evento Privado Prox"]
+        self.assertEqual(len(privados), 1)
+        item = privados[0]
+        self.assertTrue(item["es_privado"])
+        self.assertIsNotNone(item["token_qr"])
+        self.assertEqual(item["token_qr"], str(self.token_val))
+
+    def test_public_event_has_es_privado_false_and_token_qr_null(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        publicos = [item for item in response.data if item["titulo"] == "Evento Publico Prox"]
+        self.assertEqual(len(publicos), 1)
+        item = publicos[0]
+        self.assertFalse(item["es_privado"])
+        self.assertIsNone(item["token_qr"])
+
+
+# ───────────────────── SolicitudAccesoUpdateView FCM dispatch ─────────────────────
+
+
+class SolicitudAccesoUpdateFCMTest(APITestCase):
+    """Tests for FCM dispatch in SolicitudAccesoUpdateView (CAP-5)."""
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner_fcm@example.com", password="pass1234"
+        )
+        self.solicitante = User.objects.create_user(
+            email="sol_fcm@example.com", password="pass1234"
+        )
+        self.evento = Evento.objects.create(titulo="Evento FCM Test")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento, creador=self.owner, visibilidad="privado"
+        )
+        self.sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+            estado="pendiente",
+        )
+        self.url = (
+            f"/api/eventos-privados/{self.ev_usuario.id}"
+            f"/solicitudes/{self.sol.id}/responder/"
+        )
+
+    @patch("notifications.services.send_push_notification")
+    def test_accept_calls_fcm_with_decision_type(self, mock_fcm):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.patch(self.url, {"estado": "aceptada"}, format="json")
+        self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_204_NO_CONTENT])
+        mock_fcm.assert_called_once()
+        call_kwargs = mock_fcm.call_args
+        n_type = call_kwargs.kwargs.get("n_type") or call_kwargs[1].get("n_type")
+        self.assertEqual(n_type, "decision")
+
+    @patch("notifications.services.send_push_notification")
+    def test_accept_generates_token_qr(self, mock_fcm):
+        self.client.force_authenticate(user=self.owner)
+        self.client.patch(self.url, {"estado": "aceptada"}, format="json")
+        self.sol.refresh_from_db()
+        self.assertIsNotNone(self.sol.token_qr)
+
+    @patch("notifications.services.send_push_notification")
+    def test_reject_calls_fcm(self, mock_fcm):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.patch(self.url, {"estado": "rechazada"}, format="json")
+        self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_204_NO_CONTENT])
+        mock_fcm.assert_called_once()
+
+    @patch("notifications.services.send_push_notification", side_effect=Exception("FCM error"))
+    def test_fcm_failure_does_not_break_response(self, mock_fcm):
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.patch(self.url, {"estado": "aceptada"}, format="json")
+        self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_204_NO_CONTENT])
+        self.sol.refresh_from_db()
+        self.assertEqual(self.sol.estado, "aceptada")

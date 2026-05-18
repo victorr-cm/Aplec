@@ -19,6 +19,8 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from django.db.models import Prefetch
+
 from rest_framework import filters, generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
@@ -54,6 +56,7 @@ from .serializers import (
     MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
+    SolicitudParticipanteSerializer,
 )
 from .utils.comarcas import es_comarca_valida, resolve_comarca
 from .utils.geo import haversine_distance
@@ -385,6 +388,59 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
         return SolicitudAcceso.objects.filter(evento_usuario=evento_usuario, estado="pendiente")
 
 
+class SolicitudParticipantesView(generics.ListAPIView):
+    """
+    GET /api/eventos-privados/{pk}/solicitudes/participantes/
+    Lista todas las solicitudes (de cualquier estado) del evento, solo para el creador.
+    """
+
+    serializer_class = SolicitudParticipanteSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=self.kwargs["pk"])
+        if evento_usuario.creador != self.request.user:
+            raise PermissionDenied("No tienes permiso para ver los participantes de este evento.")
+        return (
+            SolicitudAcceso.objects.filter(evento_usuario=evento_usuario)
+            .select_related("solicitante")
+            .order_by("estado", "-created_at")
+        )
+
+
+class ValidarQrPrivadoView(APIView):
+    """
+    POST /api/eventos-privados/{pk}/validar-qr/
+    Valida un token QR de solicitud de acceso. Solo accesible por el creador del evento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        token = request.data.get("token")
+        if not token:
+            return Response({"error": "Se requiere el campo token."}, status=status.HTTP_400_BAD_REQUEST)
+
+        evento_usuario = get_object_or_404(EventoUsuario, pk=pk)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            solicitud = SolicitudAcceso.objects.select_related("solicitante").get(
+                evento_usuario=evento_usuario, token_qr=token
+            )
+        except (SolicitudAcceso.DoesNotExist, ValueError):
+            return Response({"valid": False, "reason": "invalid"}, status=status.HTTP_200_OK)
+
+        if solicitud.token_qr_usado:
+            return Response({"valid": False, "reason": "already_used"}, status=status.HTTP_200_OK)
+
+        solicitud.token_qr_usado = True
+        solicitud.save(update_fields=["token_qr_usado"])
+        nombre = solicitud.solicitante.username or solicitud.solicitante.email
+        return Response({"valid": True, "nombre": nombre}, status=status.HTTP_200_OK)
+
+
 class SolicitudAccesoUpdateView(generics.UpdateAPIView):
     """
     Permite al dueño del evento aceptar o rechazar una solicitud pendiente.
@@ -421,16 +477,28 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
             Asistencia.objects.get_or_create(
                 user=solicitud.solicitante, evento=solicitud.evento_usuario.evento
             )
+            # Generar token QR si aún no existe
+            if not solicitud.token_qr:
+                solicitud.token_qr = uuid.uuid4()
+                solicitud.save(update_fields=["token_qr"])
 
         # Notificar al solicitante
         try:
             evento = solicitud.evento_usuario.evento
             estado_texto = "Aceptada" if nuevo_estado == "aceptada" else "Rechazada"
+            tipo_notificacion = (
+                "solicitud_aceptada" if nuevo_estado == "aceptada" else "solicitud_rechazada"
+            )
             send_push_notification(
                 user=solicitud.solicitante,
-                title="Decisión sobre tu solicitud",
+                title="L'Aplec",
                 body=f"Tu solicitud para {evento.titulo} ha sido {estado_texto}",
                 n_type="decision",
+                data={
+                    "type": tipo_notificacion,
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
                 event=evento,
             )
         except Exception as e:
@@ -587,8 +655,17 @@ class ProximosEventosView(generics.ListAPIView):
                 status="registrada",
                 evento__fecha_inicio__gte=timezone.now().date(),
             )
-            .select_related("evento", "evento__ubicacion")
-            .prefetch_related("evento__categorias")
+            .select_related("evento", "evento__ubicacion", "evento__evento_usuario")
+            .prefetch_related(
+                "evento__categorias",
+                Prefetch(
+                    "evento__evento_usuario__solicitudes",
+                    queryset=SolicitudAcceso.objects.filter(
+                        estado="aceptada", solicitante=self.request.user
+                    ),
+                    to_attr="solicitudes_aceptadas_usuario",
+                ),
+            )
             .order_by("evento__fecha_inicio")
         )
 

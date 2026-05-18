@@ -236,6 +236,21 @@ class EventoMapaSerializer(serializers.ModelSerializer):
         return obj.ubicacion.es_comarca_valida()
 
 
+class SolicitudParticipanteSerializer(serializers.ModelSerializer):
+    """Serializer for listing all solicitudes of an event (CAP-2)."""
+
+    solicitante_id = serializers.IntegerField(source="solicitante.id")
+    solicitante_username = serializers.SerializerMethodField()
+
+    def get_solicitante_username(self, obj):
+        return obj.solicitante.username or obj.solicitante.email
+
+    class Meta:
+        model = SolicitudAcceso
+        fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]
+        read_only_fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]
+
+
 class SolicitudAccesoSerializer(serializers.ModelSerializer):
     class Meta:
         model = SolicitudAcceso
@@ -497,6 +512,21 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
     imagen_url = serializers.URLField(source="evento.imagen_url")
     ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
     categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+    token_qr = serializers.SerializerMethodField()
+    es_privado = serializers.SerializerMethodField()
+
+    def get_token_qr(self, obj):
+        try:
+            solicitudes = obj.evento.evento_usuario.solicitudes_aceptadas_usuario
+            return str(solicitudes[0].token_qr) if solicitudes else None
+        except AttributeError:
+            return None
+
+    def get_es_privado(self, obj):
+        try:
+            return obj.evento.evento_usuario.visibilidad == "privado"
+        except AttributeError:
+            return False
 
     class Meta:
         model = Asistencia
@@ -512,4 +542,6 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
             "categorias",
             "status",
             "created_at",
+            "token_qr",
+            "es_privado",
         ]
