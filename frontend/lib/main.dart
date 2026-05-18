@@ -15,6 +15,7 @@ import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/badge_provider.dart';
+import 'package:aplec/providers/ranking_provider.dart';
 import 'package:aplec/providers/chat_provider.dart';
 import 'package:aplec/providers/locale_provider.dart';
 import 'package:aplec/utils/constants.dart';
@@ -58,6 +59,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => NotificationProvider()),
         ChangeNotifierProvider(create: (_) => SwipeProvider()),
         ChangeNotifierProvider(create: (_) => BadgeProvider()),
+        ChangeNotifierProvider(create: (_) => RankingProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
         ChangeNotifierProvider.value(value: localeProvider),
       ],

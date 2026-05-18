@@ -111,6 +111,7 @@ class BadgeService {
             raw['required_events'] as int? ??
             raw['progress']?['required'] as int? ??
             1,
+        isSpecial: raw['is_special'] as bool? ?? false,
       );
 
       allBadges.add(badge);
