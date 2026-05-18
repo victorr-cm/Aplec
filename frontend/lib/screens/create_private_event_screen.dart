@@ -284,6 +284,15 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _maxParticipantsController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l10n.maxParticipantsLabel,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickFechaInicio,
                 icon: const Icon(Icons.event),
@@ -369,6 +378,14 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ],
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _provinciaController,
+                decoration: InputDecoration(
+                  labelText: l10n.provinciaLabel,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               const Text(
                 'Ubicación del evento',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
@@ -418,23 +435,6 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 'Puedes tocar el mapa para ajustar la ubicación exacta.',
                 style: TextStyle(fontSize: 12, color: Colors.grey),
                 textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _provinciaController,
-                decoration: InputDecoration(
-                  labelText: l10n.provinciaLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _maxParticipantsController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: l10n.maxParticipantsLabel,
-                  border: const OutlineInputBorder(),
-                ),
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
