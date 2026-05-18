@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -42,6 +43,8 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   bool _isSubmitting = false;
   String? _imagePath;
 
+  Timer? _debounceTimer;
+
   static final _emojiRe = RegExp(
     r'[\u{1F300}-\u{1F9FF}'
     r'\u{2600}-\u{27BF}'
@@ -57,7 +60,19 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   bool _containsEmoji(String text) => _emojiRe.hasMatch(text);
 
   @override
+  void initState() {
+    super.initState();
+    _direccionController.addListener(_onAddressFieldsChanged);
+    _municipioController.addListener(_onAddressFieldsChanged);
+    _codigoPostalController.addListener(_onAddressFieldsChanged);
+  }
+
+  @override
   void dispose() {
+    _direccionController.removeListener(_onAddressFieldsChanged);
+    _municipioController.removeListener(_onAddressFieldsChanged);
+    _codigoPostalController.removeListener(_onAddressFieldsChanged);
+    _debounceTimer?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
     _direccionController.dispose();
@@ -67,6 +82,35 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     _maxParticipantsController.dispose();
     _addressController.dispose();
     super.dispose();
+  }
+
+  void _onAddressFieldsChanged() {
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 800), () {
+      _geocodeCurrentAddress();
+    });
+  }
+
+  Future<void> _geocodeCurrentAddress() async {
+    final address = _direccionController.text.trim();
+    final city = _municipioController.text.trim();
+    final zip = _codigoPostalController.text.trim();
+
+    final parts = <String>[];
+    if (address.isNotEmpty) parts.add(address);
+    if (city.isNotEmpty) parts.add(city);
+    if (zip.isNotEmpty) parts.add(zip);
+
+    if (parts.isEmpty) return;
+    final query = parts.join(', ');
+
+    final results = await _geocodingService.searchAddress(query);
+    if (results.isNotEmpty && mounted) {
+      setState(() {
+        _currentLocation = results.first.location;
+      });
+      _mapController.move(results.first.location, 15.0);
+    }
   }
 
   Future<void> _pickImage() async {
@@ -328,72 +372,6 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
               const Text(
                 'Ubicación del evento',
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
-              ),
-              const SizedBox(height: 8),
-              Autocomplete<GeocodingResult>(
-                displayStringForOption: (option) => option.name,
-                optionsBuilder: (TextEditingValue textEditingValue) async {
-                  if (textEditingValue.text.length < 3) {
-                    return const Iterable<GeocodingResult>.empty();
-                  }
-                  return await _geocodingService.searchAddress(
-                    textEditingValue.text,
-                  );
-                },
-                onSelected: (GeocodingResult selection) {
-                  setState(() {
-                    _currentLocation = selection.location;
-                  });
-                  _mapController.move(selection.location, 15.0);
-                },
-                fieldViewBuilder:
-                    (context, controller, focusNode, onFieldSubmitted) {
-                      return TextField(
-                        controller: controller,
-                        focusNode: focusNode,
-                        decoration: const InputDecoration(
-                          labelText: 'Buscar dirección *',
-                          prefixIcon: Icon(Icons.search),
-                          border: OutlineInputBorder(),
-                        ),
-                      );
-                    },
-                optionsViewBuilder: (context, onSelected, options) {
-                  return Align(
-                    alignment: Alignment.topLeft,
-                    child: Material(
-                      elevation: 4.0,
-                      child: SizedBox(
-                        width: MediaQuery.of(context).size.width - 40,
-                        child: ListView.builder(
-                          padding: EdgeInsets.zero,
-                          shrinkWrap: true,
-                          itemCount: options.length,
-                          itemBuilder: (BuildContext context, int index) {
-                            final option = options.elementAt(index);
-                            return ListTile(
-                              title: Text(
-                                option.name,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                ),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                              subtitle: Text(
-                                option.address,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 12),
-                              ),
-                              onTap: () => onSelected(option),
-                            );
-                          },
-                        ),
-                      ),
-                    ),
-                  );
-                },
               ),
               const SizedBox(height: 12),
               ClipRRect(
