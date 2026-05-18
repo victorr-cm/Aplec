@@ -1189,11 +1189,17 @@ class AsistenciaProximoSerializerTest(APITestCase):
             user=self.user, evento=self.evento_publico, status="registrada"
         )
 
+    def _items(self, response):
+        data = response.data
+        if isinstance(data, dict) and "results" in data:
+            return list(data["results"])
+        return list(data)
+
     def test_private_accepted_event_has_token_qr_and_es_privado_true(self):
         self.client.force_authenticate(user=self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        privados = [item for item in response.data if item["titulo"] == "Evento Privado Prox"]
+        privados = [item for item in self._items(response) if item["titulo"] == "Evento Privado Prox"]
         self.assertEqual(len(privados), 1)
         item = privados[0]
         self.assertTrue(item["es_privado"])
@@ -1204,7 +1210,7 @@ class AsistenciaProximoSerializerTest(APITestCase):
         self.client.force_authenticate(user=self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        publicos = [item for item in response.data if item["titulo"] == "Evento Publico Prox"]
+        publicos = [item for item in self._items(response) if item["titulo"] == "Evento Publico Prox"]
         self.assertEqual(len(publicos), 1)
         item = publicos[0]
         self.assertFalse(item["es_privado"])
@@ -1239,7 +1245,7 @@ class SolicitudAccesoUpdateFCMTest(APITestCase):
             f"/solicitudes/{self.sol.id}/responder/"
         )
 
-    @patch("notifications.services.send_push_notification")
+    @patch("events.views.send_push_notification")
     def test_accept_calls_fcm_with_decision_type(self, mock_fcm):
         self.client.force_authenticate(user=self.owner)
         response = self.client.patch(self.url, {"estado": "aceptada"}, format="json")
@@ -1249,14 +1255,14 @@ class SolicitudAccesoUpdateFCMTest(APITestCase):
         n_type = call_kwargs.kwargs.get("n_type") or call_kwargs[1].get("n_type")
         self.assertEqual(n_type, "decision")
 
-    @patch("notifications.services.send_push_notification")
+    @patch("events.views.send_push_notification")
     def test_accept_generates_token_qr(self, mock_fcm):
         self.client.force_authenticate(user=self.owner)
         self.client.patch(self.url, {"estado": "aceptada"}, format="json")
         self.sol.refresh_from_db()
         self.assertIsNotNone(self.sol.token_qr)
 
-    @patch("notifications.services.send_push_notification")
+    @patch("events.views.send_push_notification")
     def test_reject_calls_fcm(self, mock_fcm):
         self.client.force_authenticate(user=self.owner)
         response = self.client.patch(self.url, {"estado": "rechazada"}, format="json")

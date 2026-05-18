@@ -42,6 +42,7 @@ class NotificationEsListView(generics.ListAPIView):
 
     serializer_class = NotificationEsSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = None
 
     def get_queryset(self):
         return Notification.objects.filter(user=self.request.user).order_by("-created_at")
