@@ -12,6 +12,9 @@ class OwnedEventModel {
   final String codigoPostal;
   final String provincia;
   final String? imagenUrl;
+  final bool ocultarFechas;
+  final bool esPermanente;
+  final String? modalidad;
 
   const OwnedEventModel({
     required this.eventoUsuarioId,
@@ -27,5 +30,8 @@ class OwnedEventModel {
     this.codigoPostal = '',
     this.provincia = '',
     this.imagenUrl,
+    this.ocultarFechas = false,
+    this.esPermanente = false,
+    this.modalidad,
   });
 }

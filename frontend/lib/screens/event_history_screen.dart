@@ -191,6 +191,36 @@ class _EventHistoryCard extends StatelessWidget {
     return DateFormat('d MMM y', locale).format(date);
   }
 
+  bool _isVirtual(String? modalidad) {
+    final normalized = (modalidad ?? '').toLowerCase();
+    return normalized.contains('virtual') ||
+        normalized.contains('no presencial') ||
+        normalized.contains('en linea') ||
+        normalized.contains('en línia') ||
+        normalized.contains('online') ||
+        normalized.contains('digital');
+  }
+
+  bool _hasWildcardDate(DateTime? fechaInicio, DateTime? fechaFin) {
+    return (fechaInicio?.year == 9999) || (fechaFin?.year == 9999);
+  }
+
+  String _dateRangeOrLabel(String locale) {
+    final hideDates =
+        event.ocultarFechas ||
+        event.esPermanente ||
+        _hasWildcardDate(event.fechaInicio, event.fechaFin);
+
+    if (hideDates) {
+      return _isVirtual(event.modalidad) ? 'Actividad Virtual' : 'Permanent';
+    }
+
+    if (event.fechaFin != null && event.fechaFin != event.fechaInicio) {
+      return '${_formatDate(event.fechaInicio, locale)} – ${_formatDate(event.fechaFin, locale)}';
+    }
+    return _formatDate(event.fechaInicio, locale);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -286,10 +316,7 @@ class _EventHistoryCard extends StatelessWidget {
                       const SizedBox(width: 4),
                       Expanded(
                         child: Text(
-                          event.fechaFin != null &&
-                                  event.fechaFin != event.fechaInicio
-                              ? '${_formatDate(event.fechaInicio, locale)} – ${_formatDate(event.fechaFin, locale)}'
-                              : _formatDate(event.fechaInicio, locale),
+                          _dateRangeOrLabel(locale),
                           style: TextStyle(
                             fontFamily: 'Outfit',
                             fontSize: 12,

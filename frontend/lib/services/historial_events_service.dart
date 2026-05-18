@@ -15,6 +15,9 @@ class HistorialEventoModel {
   final String? ciudad;
   final String? categoria;
   final String visibilidad;
+  final bool ocultarFechas;
+  final bool esPermanente;
+  final String? modalidad;
 
   const HistorialEventoModel({
     required this.id,
@@ -27,6 +30,9 @@ class HistorialEventoModel {
     this.ciudad,
     this.categoria,
     required this.visibilidad,
+    this.ocultarFechas = false,
+    this.esPermanente = false,
+    this.modalidad,
   });
 
   factory HistorialEventoModel.fromJson(Map<String, dynamic> json) {
@@ -45,6 +51,9 @@ class HistorialEventoModel {
           ? (categorias.first['nombre'] as String?)
           : null,
       visibilidad: (json['visibilidad'] ?? '').toString(),
+      ocultarFechas: json['ocultar_fechas'] == true,
+      esPermanente: json['es_permanente'] == true,
+      modalidad: json['modalidad'] as String?,
     );
   }
 
