@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../services/event_service.dart';
@@ -275,6 +276,45 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
     }
   }
 
+  void _showQrDialog(BuildContext context, String tokenQr, String titulo) {
+    final l10n = AppLocalizations.of(context)!;
+    showDialog<void>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: Text(
+          titulo,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              l10n.mostrarEntrada,
+              style: TextStyle(
+                fontFamily: 'Outfit',
+                color: Colors.grey.shade600,
+                fontSize: 13,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Center(
+              child: QrImageView(data: tokenQr, version: QrVersions.auto, size: 250),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: Text(l10n.cancelar),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatDate(DateTime? date, String locale) {
     if (date == null) return '-';
     return DateFormat('d MMM y', locale).format(date);
@@ -418,35 +458,81 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                         ),
                       ],
                       const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.event_available_rounded,
-                              size: 11,
-                              color: AppColors.primary,
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
                             ),
-                            const SizedBox(width: 3),
-                            Text(
-                              l10n.registratBadge,
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 11,
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w500,
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.08),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.event_available_rounded,
+                                  size: 11,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  l10n.registratBadge,
+                                  style: TextStyle(
+                                    fontFamily: 'Outfit',
+                                    fontSize: 11,
+                                    color: AppColors.primary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          if (widget.event.esPrivado &&
+                              widget.event.tokenQr != null)
+                            GestureDetector(
+                              onTap: () => _showQrDialog(
+                                context,
+                                widget.event.tokenQr!,
+                                widget.event.titulo,
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 3,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.secondary.withValues(
+                                    alpha: 0.08,
+                                  ),
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.qr_code_2_rounded,
+                                      size: 13,
+                                      color: AppColors.secondary,
+                                    ),
+                                    const SizedBox(width: 4),
+                                    Text(
+                                      l10n.mostrarEntrada,
+                                      style: TextStyle(
+                                        fontFamily: 'Outfit',
+                                        fontSize: 11,
+                                        color: AppColors.secondary,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
-                          ],
-                        ),
+                        ],
                       ),
                     ],
                   ),

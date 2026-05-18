@@ -131,4 +131,73 @@ void main() {
       expect(() => service.getProximos(), throwsA(isA<Exception>()));
     });
   });
+
+  group('ProximoEventoModel.fromJson — tokenQr + esPrivado', () {
+    test(
+      'TC-PES-07: parsea token_qr y es_privado:true correctamente',
+      () {
+        final json = {
+          'id': 10,
+          'evento_id': 55,
+          'titulo': 'Festa Privada',
+          'descripcion': 'Una festa',
+          'fecha_inicio': '2026-09-01',
+          'fecha_fin': null,
+          'imagen_url': null,
+          'ubicacion': null,
+          'categorias': [],
+          'token_qr': 'abc-123-uuid',
+          'es_privado': true,
+        };
+
+        final model = ProximoEventoModel.fromJson(json);
+
+        expect(model.tokenQr, 'abc-123-uuid');
+        expect(model.esPrivado, true);
+      },
+    );
+
+    test(
+      'TC-PES-08: tokenQr es null cuando no hay campo token_qr',
+      () {
+        final json = {
+          'id': 11,
+          'evento_id': 56,
+          'titulo': 'Event Públic',
+          'descripcion': 'Un event',
+          'fecha_inicio': null,
+          'fecha_fin': null,
+          'imagen_url': null,
+          'ubicacion': null,
+          'categorias': [],
+        };
+
+        final model = ProximoEventoModel.fromJson(json);
+
+        expect(model.tokenQr, isNull);
+        expect(model.esPrivado, false);
+      },
+    );
+
+    test(
+      'TC-PES-09: esPrivado es false cuando es_privado no está presente',
+      () {
+        final json = {
+          'id': 12,
+          'evento_id': 57,
+          'titulo': 'Event sense camp',
+          'descripcion': '',
+          'fecha_inicio': null,
+          'fecha_fin': null,
+          'imagen_url': null,
+          'ubicacion': null,
+          'categorias': [],
+        };
+
+        final model = ProximoEventoModel.fromJson(json);
+
+        expect(model.esPrivado, false);
+      },
+    );
+  });
 }

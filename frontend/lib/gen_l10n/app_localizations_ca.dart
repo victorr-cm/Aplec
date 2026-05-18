@@ -694,4 +694,66 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get errorCancellarInscripcio =>
       'No s\'ha pogut cancel·lar la inscripció.';
+
+  @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'T\'avisarem quan l\'organitzador respongui. Si t\'accepten, ho veuràs a Pròxims.';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get tots => 'Tots';
+
+  @override
+  String get acceptats => 'Acceptats';
+
+  @override
+  String get pendents => 'Pendents';
+
+  @override
+  String get rebutjats => 'Rebutjats';
+
+  @override
+  String get noHiHaParticipants => 'No hi ha participants en aquest filtre';
+
+  @override
+  String get escanejar => 'Escanejar';
+
+  @override
+  String get mostrarEntrada => 'Mostrar entrada';
+
+  @override
+  String get entradaValida => 'Entrada vàlida';
+
+  @override
+  String get entradaJaEscanejada => 'Ja escanejada';
+
+  @override
+  String get entradaInvalida => 'Entrada invàlida';
+
+  @override
+  String get continuar => 'Continuar';
+
+  @override
+  String get escanejarEntrades => 'Escanejar entrades';
+
+  @override
+  String get esperantCodiQR => 'Esperant codi QR...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'Has estat acceptat/da a $eventTitle. Ja pots veure la teva entrada a Pròxims.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'La teva sol·licitud per a $eventTitle no ha estat acceptada.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No tens notificacions';
+
+  @override
+  String get marcadaComLlegida => 'Marcada com a llegida';
 }

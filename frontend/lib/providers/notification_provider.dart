@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import '../models/notification_model.dart';
+import '../services/notification_service.dart';
 import '../services/private_event_service.dart';
 
 /// Modelo de una solicitud de acceso pendiente con datos del evento.
@@ -37,6 +39,7 @@ class SolicitudNotificacion {
 /// ```
 class NotificationProvider extends ChangeNotifier {
   final PrivateEventService _service;
+  final NotificationService _notificationService;
 
   /// Intervalo de polling (30 segundos).
   static const _pollInterval = Duration(seconds: 30);
@@ -59,8 +62,16 @@ class NotificationProvider extends ChangeNotifier {
   bool get hasNew => _newRequests.isNotEmpty;
   int get totalPending => _pending.length;
 
-  NotificationProvider({PrivateEventService? service})
-    : _service = service ?? PrivateEventService();
+  /// Historial de notificaciones del backend (para NotificationsScreen).
+  List<NotificationModel> _notifications = const [];
+  List<NotificationModel> get notifications => _notifications;
+
+  NotificationProvider({
+    PrivateEventService? service,
+    NotificationService? notificationService,
+  }) : _service = service ?? PrivateEventService(),
+       _notificationService =
+           notificationService ?? NotificationService();
 
   // ──────────────────────────────────────────────
   //  Ciclo de vida
@@ -190,6 +201,34 @@ class NotificationProvider extends ChangeNotifier {
 
   /// Fuerza un refresco manual del polling.
   Future<void> refresh() => _poll();
+
+  // ──────────────────────────────────────────────
+  //  Notificaciones del backend (historial)
+  // ──────────────────────────────────────────────
+
+  /// Carga el historial de notificaciones del backend.
+  Future<void> fetchNotifications() async {
+    try {
+      final result = await _notificationService.getNotifications();
+      _notifications = result;
+      notifyListeners();
+    } catch (_) {
+      // Silently ignore errors — stale list is kept.
+    }
+  }
+
+  /// Marca una notificación como leída y actualiza el estado local.
+  Future<void> markAsRead(int id) async {
+    try {
+      await _notificationService.markAsRead(id);
+      _notifications = _notifications
+          .map((n) => n.id == id ? n.markRead() : n)
+          .toList();
+      notifyListeners();
+    } catch (_) {
+      // Silently ignore errors.
+    }
+  }
 
   // ──────────────────────────────────────────────
   //  Helpers

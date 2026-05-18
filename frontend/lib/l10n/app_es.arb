@@ -252,5 +252,33 @@
   "cancelarInscripcio": "Cancelar inscripción",
   "cancelarInscripcioMissatge": "¿Seguro que quieres cancelar tu inscripción en este evento?",
   "confirmar": "Confirmar",
-  "errorCancellarInscripcio": "No se pudo cancelar la inscripción."
+  "errorCancellarInscripcio": "No se pudo cancelar la inscripción.",
+
+  "solicitudEnviadaAmbNotificacio": "Te avisaremos cuando el organizador responda. Si te aceptan, lo verás en Próximos.",
+  "participants": "Participantes",
+  "tots": "Todos",
+  "acceptats": "Aceptados",
+  "pendents": "Pendientes",
+  "rebutjats": "Rechazados",
+  "noHiHaParticipants": "No hay participantes en este filtro",
+  "escanejar": "Escanear",
+
+  "mostrarEntrada": "Mostrar entrada",
+  "entradaValida": "Entrada válida",
+  "entradaJaEscanejada": "Ya escaneada",
+  "entradaInvalida": "Entrada inválida",
+  "continuar": "Continuar",
+  "escanejarEntrades": "Escanear entradas",
+  "esperantCodiQR": "Esperando código QR...",
+
+  "solicitudAcceptadaNotificacio": "Has sido aceptado/a en {eventTitle}. Ya puedes ver tu entrada en Próximos.",
+  "@solicitudAcceptadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "solicitudRebutjadaNotificacio": "Tu solicitud para {eventTitle} no fue aceptada.",
+  "@solicitudRebutjadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "noHiHaNotificacions": "No tienes notificaciones",
+  "marcadaComLlegida": "Marcada como leída"
 }

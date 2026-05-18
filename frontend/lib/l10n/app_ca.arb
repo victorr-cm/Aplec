@@ -252,5 +252,33 @@
   "cancelarInscripcio": "Cancel·lar inscripció",
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
-  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció."
+  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
+
+  "solicitudEnviadaAmbNotificacio": "T'avisarem quan l'organitzador respongui. Si t'accepten, ho veuràs a Pròxims.",
+  "participants": "Participants",
+  "tots": "Tots",
+  "acceptats": "Acceptats",
+  "pendents": "Pendents",
+  "rebutjats": "Rebutjats",
+  "noHiHaParticipants": "No hi ha participants en aquest filtre",
+  "escanejar": "Escanejar",
+
+  "mostrarEntrada": "Mostrar entrada",
+  "entradaValida": "Entrada vàlida",
+  "entradaJaEscanejada": "Ja escanejada",
+  "entradaInvalida": "Entrada invàlida",
+  "continuar": "Continuar",
+  "escanejarEntrades": "Escanejar entrades",
+  "esperantCodiQR": "Esperant codi QR...",
+
+  "solicitudAcceptadaNotificacio": "Has estat acceptat/da a {eventTitle}. Ja pots veure la teva entrada a Pròxims.",
+  "@solicitudAcceptadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "solicitudRebutjadaNotificacio": "La teva sol·licitud per a {eventTitle} no ha estat acceptada.",
+  "@solicitudRebutjadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "noHiHaNotificacions": "No tens notificacions",
+  "marcadaComLlegida": "Marcada com a llegida"
 }

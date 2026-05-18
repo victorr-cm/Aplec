@@ -4,8 +4,10 @@ import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
+import 'create_private_event_screen.dart';
 import 'edit_private_event_screen.dart';
-import 'manage_requests_screen.dart';
+import 'participants_screen.dart';
+import 'qr_scanner_screen.dart';
 
 class MyEventsScreen extends StatefulWidget {
   final PrivateEventService service;
@@ -119,12 +121,24 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     await _loadData();
   }
 
-  Future<void> _openRequests(OwnedEventModel event) async {
+  Future<void> _openParticipants(OwnedEventModel event) async {
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => ManageRequestsScreen(
+        builder: (_) => ParticipantsScreen(
           eventoUsuarioId: event.eventoUsuarioId,
           eventTitle: event.title,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openScanner(OwnedEventModel event) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => QrScannerScreen(
+          eventoId: event.eventoId,
+          eventTitle: event.title,
+          service: widget.service,
         ),
       ),
     );
@@ -138,6 +152,22 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
         title: Text(AppLocalizations.of(context)!.elsmeusEsdeveniments),
         backgroundColor: Colors.transparent,
         elevation: 0,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () {
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => CreatePrivateEventScreen()),
+          );
+        },
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(
+          AppLocalizations.of(context)!.crearEsdevenimentPrivat,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: RefreshIndicator(onRefresh: _loadData, child: _buildBody()),
     );
@@ -241,14 +271,20 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                       const SizedBox(width: 10),
                       Expanded(
                         child: ElevatedButton.icon(
-                          onPressed: () => _openRequests(event),
-                          icon: const Icon(Icons.how_to_reg_outlined),
-                          label: Text(l10n.solicituds),
+                          onPressed: () => _openParticipants(event),
+                          icon: const Icon(Icons.people_outlined),
+                          label: Text(l10n.participants),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             foregroundColor: Colors.white,
                           ),
                         ),
+                      ),
+                      const SizedBox(width: 10),
+                      OutlinedButton.icon(
+                        onPressed: () => _openScanner(event),
+                        icon: const Icon(Icons.qr_code_scanner),
+                        label: Text(l10n.escanejar),
                       ),
                     ],
                   ],

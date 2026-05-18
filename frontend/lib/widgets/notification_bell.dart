@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/notification_provider.dart';
+import '../screens/notifications_screen.dart';
 import '../utils/constants.dart';
 
 /// Icono de campana con badge de notificaciones y panel desplegable.
@@ -55,11 +56,8 @@ class _NotificationBellState extends State<NotificationBell>
 
   void _openPanel(BuildContext context) {
     context.read<NotificationProvider>().markAllSeen();
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const NotificationPanel(),
+    Navigator.of(context).push(
+      MaterialPageRoute(builder: (_) => const NotificationsScreen()),
     );
   }
 

@@ -203,12 +203,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   context,
                 ).push(MaterialPageRoute(builder: (_) => MyEventsScreen())),
               ),
-              _buildDivider(),
-              _buildTile(
-                Icons.qr_code_scanner,
-                l10n.escanerQR,
-                () => _showComingSoon(context),
-              ),
             ]),
             const SizedBox(height: 20),
             _buildSection(l10n.ajustos, [

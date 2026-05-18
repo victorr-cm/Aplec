@@ -4,6 +4,8 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Necessitem accés a la càmera per escanejar codis QR.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Aplec necesita tu ubicación para mostrar eventos cercanos.</string>
 	<key>NSLocationAlwaysUsageDescription</key>

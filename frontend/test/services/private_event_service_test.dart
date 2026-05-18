@@ -395,6 +395,121 @@ void main() {
   });
 
   // ─────────────────────────────────────────────────────────────────
+  // getParticipants
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.getParticipants', () {
+    // Equivalence Class válida: HTTP 200 → lista de participantes
+    test(
+      'TC-PE-GP-01: devuelve lista de participantes cuando el servidor responde 200',
+      () async {
+        final body = jsonEncode([
+          {'id': 1, 'username': 'alice', 'estado': 'aceptado'},
+          {'id': 2, 'username': 'bob', 'estado': 'pendiente'},
+        ]);
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.getParticipants(42);
+
+        expect(result, hasLength(2));
+        expect(result.first['username'], equals('alice'));
+        expect(result.first['estado'], equals('aceptado'));
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 403 → lanza excepción
+    test(
+      'TC-PE-GP-02: lanza excepción cuando el servidor responde 403',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail":"Forbidden"}', 403),
+        );
+
+        expect(service.getParticipants(42), throwsException);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // validateQr
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.validateQr', () {
+    // Equivalence Class válida: token válido primera vez
+    test(
+      'TC-PE-VQ-01: devuelve success:true, valid:true con nombre cuando el token es válido',
+      () async {
+        final body = jsonEncode({
+          'success': true,
+          'valid': true,
+          'nombre': 'Alice',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.validateQr(eventoId: 10, token: 'uuid-123');
+
+        expect(result['success'], isTrue);
+        expect(result['valid'], isTrue);
+        expect(result['nombre'], equals('Alice'));
+      },
+    );
+
+    // Equivalence Class: token ya usado
+    test(
+      'TC-PE-VQ-02: devuelve success:true, valid:false con reason:already_used cuando el token ya fue usado',
+      () async {
+        final body = jsonEncode({
+          'success': true,
+          'valid': false,
+          'reason': 'already_used',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.validateQr(eventoId: 10, token: 'uuid-used');
+
+        expect(result['success'], isTrue);
+        expect(result['valid'], isFalse);
+        expect(result['reason'], equals('already_used'));
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 401 → lanza excepción
+    test(
+      'TC-PE-VQ-03: lanza excepción cuando el servidor responde 401',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail":"No autenticado."}', 401),
+        );
+
+        expect(
+          service.validateQr(eventoId: 10, token: 'uuid-invalid'),
+          throwsException,
+        );
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
   // _extractError (indirectamente a través de llamadas con error)
   // ─────────────────────────────────────────────────────────────────
   group('PrivateEventService._extractError (via responses de error)', () {

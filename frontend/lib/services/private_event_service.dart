@@ -194,6 +194,46 @@ class PrivateEventService {
     };
   }
 
+  Future<List<Map<String, dynamic>>> getParticipants(
+    int eventoUsuarioId,
+  ) async {
+    final response = await _apiService.get(
+      '/eventos-privados/$eventoUsuarioId/participantes/',
+      requiresAuth: true,
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response.body));
+    }
+
+    final decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+
+    final results = _extractListFromResponse(decoded);
+    return results.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> validateQr({
+    required int eventoId,
+    required String token,
+  }) async {
+    final response = await _apiService.post(
+      '/eventos-privados/$eventoId/validar-qr/',
+      {'token': token},
+      requiresAuth: true,
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response.body));
+    }
+
+    final decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+    return Map<String, dynamic>.from(decoded as Map);
+  }
+
   String _toYmd(DateTime date) {
     final y = date.year.toString().padLeft(4, '0');
     final m = date.month.toString().padLeft(2, '0');

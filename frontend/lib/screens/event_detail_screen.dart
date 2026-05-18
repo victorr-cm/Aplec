@@ -211,45 +211,47 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                       ),
                     ),
-                    const SizedBox(height: 15),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _isAttendLoading
-                            ? null
-                            : () => _handleAttendance(l10n),
-                        icon: _isAttendLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
+                    if (!widget.isPrivate) ...[
+                      const SizedBox(height: 15),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _isAttendLoading
+                              ? null
+                              : () => _handleAttendance(l10n),
+                          icon: _isAttendLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
                                   ),
+                                )
+                              : const Icon(
+                                  Icons.check_circle_outline_rounded,
+                                  color: Colors.white,
                                 ),
-                              )
-                            : const Icon(
-                                Icons.check_circle_outline_rounded,
-                                color: Colors.white,
-                              ),
-                        label: Text(
-                          l10n.assistire,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                          label: Text(
+                            l10n.assistire,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 16,
+                            ),
                           ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 15),
                     SizedBox(
                       width: double.infinity,
@@ -309,7 +311,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(l10n.solicitudEnviadaCorrectament),
+              content: Text(l10n.solicitudEnviadaAmbNotificacio),
               backgroundColor: Colors.green,
             ),
           );

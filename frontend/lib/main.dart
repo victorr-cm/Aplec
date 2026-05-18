@@ -97,12 +97,68 @@ class _AplecAppState extends State<AplecApp> {
           }
         }
       }
+
+      if (data['type'] == 'solicitud_aceptada') {
+        final titulo = data['evento_titulo']?.toString() ?? '';
+        final notifProvider = Provider.of<NotificationProvider>(
+          context,
+          listen: false,
+        );
+        notifProvider.fetchNotifications();
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Has sido aceptado/a en $titulo. Ya puedes ver tu entrada en Próximos.',
+            ),
+            backgroundColor: Colors.green.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(12),
+          ),
+        );
+      }
+
+      if (data['type'] == 'solicitud_rechazada') {
+        final titulo = data['evento_titulo']?.toString() ?? '';
+        final notifProvider = Provider.of<NotificationProvider>(
+          context,
+          listen: false,
+        );
+        notifProvider.fetchNotifications();
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('Tu solicitud para $titulo no fue aceptada.'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(12),
+          ),
+        );
+      }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final data = message.data;
       if (data['type'] == 'chat_message') {
         // Navigation handled elsewhere.
+      }
+      if (data['type'] == 'solicitud_aceptada') {
+        // Navigate to ProximosEventsScreen — user should see their ticket.
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/home',
+          (route) => false,
+        );
+      }
+      if (data['type'] == 'solicitud_rechazada') {
+        // Navigate to HomeScreen.
+        Navigator.of(context).pushNamedAndRemoveUntil(
+          '/home',
+          (route) => false,
+        );
       }
     });
   }

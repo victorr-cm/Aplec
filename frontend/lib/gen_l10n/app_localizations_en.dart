@@ -685,4 +685,66 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorCancellarInscripcio => 'Could not cancel registration.';
+
+  @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'We\'ll notify you when the organiser responds. If accepted, you\'ll find it in Upcoming.';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get tots => 'All';
+
+  @override
+  String get acceptats => 'Accepted';
+
+  @override
+  String get pendents => 'Pending';
+
+  @override
+  String get rebutjats => 'Rejected';
+
+  @override
+  String get noHiHaParticipants => 'No participants in this filter';
+
+  @override
+  String get escanejar => 'Scan';
+
+  @override
+  String get mostrarEntrada => 'Show ticket';
+
+  @override
+  String get entradaValida => 'Valid ticket';
+
+  @override
+  String get entradaJaEscanejada => 'Already scanned';
+
+  @override
+  String get entradaInvalida => 'Invalid ticket';
+
+  @override
+  String get continuar => 'Continue';
+
+  @override
+  String get escanejarEntrades => 'Scan tickets';
+
+  @override
+  String get esperantCodiQR => 'Waiting for QR code...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'You\'ve been accepted to $eventTitle. You can now view your ticket in Upcoming.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'Your request for $eventTitle was not accepted.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No notifications yet';
+
+  @override
+  String get marcadaComLlegida => 'Marked as read';
 }
