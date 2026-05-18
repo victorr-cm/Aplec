@@ -24,9 +24,12 @@ class GeocodingService {
 
     try {
       final response = await http.get(
-        Uri.parse('$_baseUrl?format=json&q=${Uri.encodeComponent(query)}&limit=5&addressdetails=1'),
+        Uri.parse(
+          '$_baseUrl?format=json&q=${Uri.encodeComponent(query)}&limit=5&addressdetails=1',
+        ),
         headers: {
-          'User-Agent': 'AplecApp/1.0', // Nominatim requiere un User-Agent identificativo
+          'User-Agent':
+              'AplecApp/1.0', // Nominatim requiere un User-Agent identificativo
         },
       );
 
@@ -34,16 +37,19 @@ class GeocodingService {
         final List<dynamic> data = jsonDecode(response.body);
         return data.map((item) {
           final addressData = item['address'] as Map<String, dynamic>?;
-          final city = addressData?['city'] ?? 
-                       addressData?['town'] ?? 
-                       addressData?['village'] ?? 
-                       addressData?['municipality'];
+          final city =
+              addressData?['city'] ??
+              addressData?['town'] ??
+              addressData?['village'] ??
+              addressData?['municipality'];
 
-          final name = addressData?['road'] ?? 
-                       addressData?['amenity'] ?? 
-                       addressData?['house_number'] ?? 
-                       item['name'] ??
-                       item['display_name']?.toString().split(',').first ?? '';
+          final name =
+              addressData?['road'] ??
+              addressData?['amenity'] ??
+              addressData?['house_number'] ??
+              item['name'] ??
+              item['display_name']?.toString().split(',').first ??
+              '';
 
           return GeocodingResult(
             name: name.toString(),
