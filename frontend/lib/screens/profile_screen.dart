@@ -1,15 +1,21 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:image_picker/image_picker.dart';
 import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/notification_provider.dart';
+import '../providers/locale_provider.dart';
 import '../services/auth_service.dart';
+import '../services/proximos_events_service.dart';
 import 'my_events_screen.dart';
+import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
 import '../utils/constants.dart';
 import '../widgets/notification_bell.dart';
+import '../gen_l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,12 +25,24 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
+  int _proximosCount = 0;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
+      _loadProximosCount();
     });
+  }
+
+  Future<void> _loadProximosCount() async {
+    try {
+      final events = await ProximosEventsService().getProximos();
+      if (mounted) setState(() => _proximosCount = events.length);
+    } catch (_) {
+      // Count stays 0 on error
+    }
   }
 
   void _showNotificationsPanel(BuildContext context) {
@@ -38,12 +56,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   void _showComingSoon(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text(
-          'Próximamente',
-          style: TextStyle(fontFamily: 'Outfit'),
+        content: Text(
+          l10n.proxImament,
+          style: const TextStyle(fontFamily: 'Outfit'),
         ),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
@@ -52,10 +71,328 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  void _showLanguagePicker(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final localeProvider = context.read<LocaleProvider>();
+    final current = localeProvider.locale.languageCode;
+
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 4,
+                  margin: const EdgeInsets.only(bottom: 16, top: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(left: 20, bottom: 12),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      l10n.seleccionaIdioma,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Outfit',
+                        color: Colors.grey.shade500,
+                        letterSpacing: 1.0,
+                      ),
+                    ),
+                  ),
+                ),
+                _LanguageOption(
+                  label: l10n.catala,
+                  languageCode: 'ca',
+                  isSelected: current == 'ca',
+                  onTap: () {
+                    localeProvider.setLocale(const Locale('ca'));
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                _LanguageOption(
+                  flag: '🇪🇸',
+                  label: l10n.castella,
+                  languageCode: 'es',
+                  isSelected: current == 'es',
+                  onTap: () {
+                    localeProvider.setLocale(const Locale('es'));
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                _LanguageOption(
+                  flag: '🇬🇧',
+                  label: l10n.angles,
+                  languageCode: 'en',
+                  isSelected: current == 'en',
+                  onTap: () {
+                    localeProvider.setLocale(const Locale('en'));
+                    Navigator.of(sheetContext).pop();
+                  },
+                ),
+                const SizedBox(height: 8),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Future<void> _selectAndUploadAvatar(BuildContext context) async {
+    final picker = ImagePicker();
+
+    // Mostrar un bottom sheet premium para elegir el origen de la foto
+    final ImageSource? source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const Text(
+                  'Foto de perfil',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    fontFamily: 'Outfit',
+                    color: Colors.black87,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Selecciona una foto para tu perfil de Aplec.',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontFamily: 'Outfit',
+                    color: Colors.grey.shade600,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: InkWell(
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(ImageSource.camera),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade200),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.camera_alt_outlined,
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Cámara',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'Outfit',
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: InkWell(
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(ImageSource.gallery),
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade200),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.photo_library_outlined,
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
+                              SizedBox(height: 8),
+                              Text(
+                                'Galería',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                  fontFamily: 'Outfit',
+                                  fontSize: 15,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+
+    if (source == null) return;
+
+    try {
+      final XFile? pickedFile = await picker.pickImage(
+        source: source,
+        maxWidth: 1020,
+        maxHeight: 1020,
+        imageQuality: 85,
+      );
+
+      if (pickedFile == null) return;
+
+      if (!context.mounted) return;
+
+      // Mostrar diálogo de carga
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (BuildContext loadingContext) {
+          return const Center(
+            child: Card(
+              color: Colors.white,
+              child: Padding(
+                padding: EdgeInsets.all(24.0),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    CircularProgressIndicator(color: AppColors.primary),
+                    SizedBox(height: 16),
+                    Text(
+                      'Subiendo foto de perfil...',
+                      style: TextStyle(
+                        fontFamily: 'Outfit',
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      );
+
+      final authProvider = context.read<AuthProvider>();
+      final result = await authProvider.changeAvatar(File(pickedFile.path));
+
+      if (!context.mounted) return;
+      Navigator.of(context).pop(); // Cerrar diálogo de carga
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Foto de perfil actualizada correctamente.',
+              style: TextStyle(fontFamily: 'Outfit'),
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            backgroundColor: AppColors.success,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message'] ?? 'Error al subir la foto de perfil.',
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
+    } catch (e) {
+      if (context.mounted) {
+        // En caso de que el loading dialog siga abierto
+        if (Navigator.canPop(context)) {
+          Navigator.of(context).pop();
+        }
+        ScaffoldMessenger.of(context).clearSnackBars();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Ocurrió un error inesperado.',
+              style: TextStyle(fontFamily: 'Outfit'),
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
     final user = authProvider.currentUser;
+    final l10n = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -64,17 +401,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
           children: [
             const SizedBox(height: 12),
-            // Header
-            _buildHeader(user),
+            _buildHeader(user, l10n),
             const SizedBox(height: 24),
-            // Stats
-            _buildStatsRow(),
+            _buildStatsRow(l10n),
             const SizedBox(height: 28),
-            // Mis Listas
-            _buildSection('Mis Listas', [
+            _buildSection(l10n.misListes, [
               _buildTile(
                 Icons.bookmark_border,
-                'Guardados',
+                l10n.guardats,
                 () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SavedEventsScreen()),
                 ),
@@ -82,24 +416,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildDivider(),
               _buildTile(
                 Icons.calendar_today_outlined,
-                'Próximos',
-                () => _showComingSoon(context),
+                l10n.proxims,
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const ProximosEventsScreen(),
+                  ),
+                ),
               ),
               _buildDivider(),
               _buildTile(
                 Icons.history,
-                'Historial',
+                l10n.historial,
                 () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const EventHistoryScreen()),
                 ),
               ),
             ]),
             const SizedBox(height: 20),
-            // Creador
-            _buildSection('Creador', [
+            _buildSection(l10n.creador, [
               _buildTile(
                 Icons.grid_view_rounded,
-                'Mis eventos',
+                l10n.elsmeusEsdeveniments,
                 () => Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => MyEventsScreen())),
@@ -107,40 +444,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildDivider(),
               _buildTile(
                 Icons.qr_code_scanner,
-                'Escáner QR',
+                l10n.escanerQR,
                 () => _showComingSoon(context),
               ),
             ]),
             const SizedBox(height: 20),
-            // Ajustes
-            _buildSection('Ajustes', [
+            _buildSection(l10n.ajustos, [
               _buildTile(
                 Icons.edit_outlined,
-                'Editar perfil',
+                l10n.editarPerfil,
                 () => _showEditProfileSheet(context),
               ),
               _buildDivider(),
               _buildTile(
                 Icons.notifications_outlined,
-                'Notificaciones',
+                l10n.notificacions,
                 () => _showNotificationsPanel(context),
               ),
               _buildDivider(),
               _buildTile(
                 Icons.language,
-                'Idioma',
-                () => _showComingSoon(context),
+                l10n.idioma,
+                () => _showLanguagePicker(context),
               ),
               _buildDivider(),
               _buildTile(
                 Icons.help_outline,
-                'Ayuda y soporte',
+                l10n.ajudaSuport,
                 () => _showComingSoon(context),
               ),
             ]),
             const SizedBox(height: 28),
-            // Logout
-            _buildLogoutButton(context),
+            _buildLogoutButton(context, l10n),
             const SizedBox(height: 24),
           ],
         ),
@@ -150,10 +485,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── HEADER ──────────────────────────────────────────
 
-  Widget _buildHeader(dynamic user) {
+  Widget _buildHeader(dynamic user, AppLocalizations l10n) {
     return Column(
       children: [
-        // Avatar with gradient border
         Stack(
           alignment: Alignment.bottomRight,
           children: [
@@ -182,9 +516,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-            // Camera button
             GestureDetector(
-              onTap: () => _showComingSoon(context),
+              onTap: () => _selectAndUploadAvatar(context),
               child: Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
@@ -202,9 +535,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ],
         ),
         const SizedBox(height: 14),
-        // Username
         Text(
-          user?.username ?? 'Usuario',
+          user?.username ?? l10n.usuari,
           style: const TextStyle(
             fontSize: 22,
             fontWeight: FontWeight.bold,
@@ -229,20 +561,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── STATS ROW ───────────────────────────────────────
 
-  Widget _buildStatsRow() {
+  Widget _buildStatsRow(AppLocalizations l10n) {
     return Consumer<SavedEventsProvider>(
       builder: (context, savedProvider, _) {
         return Row(
           children: [
             _buildStatCard(
-              'Guardados',
+              l10n.guardats,
               '${savedProvider.savedEvents.length}',
               Icons.bookmark_border,
             ),
             const SizedBox(width: 10),
-            _buildStatCard('Próximos', '0', Icons.calendar_today_outlined),
+            _buildStatCard(
+              l10n.proxims,
+              '$_proximosCount',
+              Icons.calendar_today_outlined,
+            ),
             const SizedBox(width: 10),
-            _buildStatCard('Historial', '0', Icons.history),
+            _buildStatCard(l10n.historial, '0', Icons.history),
           ],
         );
       },
@@ -383,7 +719,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── LOGOUT ──────────────────────────────────────────
 
-  Widget _buildLogoutButton(BuildContext context) {
+  Widget _buildLogoutButton(BuildContext context, AppLocalizations l10n) {
     return OutlinedButton.icon(
       onPressed: () async {
         context.read<EventProvider>().clearCache();
@@ -394,9 +730,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
       },
       icon: const Icon(Icons.logout, color: Colors.red),
-      label: const Text(
-        'Cerrar Sesión',
-        style: TextStyle(
+      label: Text(
+        l10n.tancaSessio,
+        style: const TextStyle(
           color: Colors.red,
           fontWeight: FontWeight.w600,
           fontFamily: 'Outfit',
@@ -412,12 +748,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── EDIT PROFILE SHEET ──────────────────────────────
 
-  String? _validateUsername(String value) {
+  String? _validateUsername(String value, AppLocalizations l10n) {
     final trimmed = value.trim();
-    if (trimmed.isEmpty) return 'El nombre de usuario no puede estar vacío.';
-    if (trimmed.length < 3) return 'Mínimo 3 caracteres.';
+    if (trimmed.isEmpty) return l10n.nomUsuariNoPotEstarBuit;
+    if (trimmed.length < 3) return l10n.minim3CaractersPerfil;
     if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(trimmed)) {
-      return 'Solo letras, números y guión bajo (_).';
+      return l10n.nomesLletresXifresGuioBaixPerfil;
     }
     return null;
   }
@@ -425,6 +761,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _showEditProfileSheet(BuildContext context) {
     final authProvider = context.read<AuthProvider>();
     final user = authProvider.currentUser;
+    final l10n = AppLocalizations.of(context)!;
     final usernameController = TextEditingController(
       text: user?.username ?? '',
     );
@@ -465,9 +802,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Editar perfil',
-                    style: TextStyle(
+                  Text(
+                    l10n.editarPerfil,
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
                       fontFamily: 'Outfit',
@@ -478,7 +815,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   TextFormField(
                     controller: usernameController,
                     decoration: InputDecoration(
-                      labelText: 'Nombre de usuario',
+                      labelText: l10n.nomDUsuariPerfil,
                       labelStyle: const TextStyle(fontFamily: 'Outfit'),
                       prefixIcon: const Icon(Icons.person_outline),
                       border: OutlineInputBorder(
@@ -521,9 +858,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   .trim();
                               final currentUsername = user?.username ?? '';
 
-                              // Local validation
                               final validationError = _validateUsername(
                                 newUsername,
+                                l10n,
                               );
                               if (validationError != null) {
                                 setSheetState(
@@ -537,21 +874,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 errorText = null;
                               });
 
-                              // Check username availability if changed
                               if (newUsername != currentUsername) {
                                 final available = await authService
                                     .checkUsername(newUsername);
                                 if (available == false) {
                                   setSheetState(() {
                                     isSaving = false;
-                                    errorText =
-                                        'Este nombre de usuario ya está en uso.';
+                                    errorText = l10n.nomUsuariJaEnUsPerfil;
                                   });
                                   return;
                                 }
                               }
 
-                              // Update profile via PATCH
                               final result = await authService.updateProfile(
                                 username: newUsername,
                               );
@@ -561,15 +895,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                   isSaving = false;
                                   errorText =
                                       result['message'] as String? ??
-                                      'Error al guardar los cambios.';
+                                      l10n.errorDesarCanvis;
                                 });
                                 return;
                               }
 
-                              // Refresh user data in provider
                               await authProvider.refreshCurrentUser();
 
-                              // Close sheet and show success
                               if (builderContext.mounted) {
                                 Navigator.of(builderContext).pop();
                               }
@@ -577,9 +909,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 ScaffoldMessenger.of(context).clearSnackBars();
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   SnackBar(
-                                    content: const Text(
-                                      'Perfil actualizado correctamente.',
-                                      style: TextStyle(fontFamily: 'Outfit'),
+                                    content: Text(
+                                      l10n.perfilActualitzat,
+                                      style: const TextStyle(
+                                        fontFamily: 'Outfit',
+                                      ),
                                     ),
                                     behavior: SnackBarBehavior.floating,
                                     shape: RoundedRectangleBorder(
@@ -609,9 +943,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Guardar cambios',
-                              style: TextStyle(
+                          : Text(
+                              l10n.desaCanvis,
+                              style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w600,
                                 fontFamily: 'Outfit',
@@ -625,6 +959,86 @@ class _ProfileScreenState extends State<ProfileScreen> {
           },
         );
       },
+    );
+  }
+}
+
+// ─── Language Option Widget ───────────────────────────
+
+class _SenyeraFlag extends StatelessWidget {
+  const _SenyeraFlag();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 28,
+      height: 20,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(2),
+        child: Column(
+          children: List.generate(
+            9,
+            (i) => Expanded(
+              child: Container(
+                color: i % 2 == 0
+                    ? const Color(0xFFFFCC00)
+                    : const Color(0xFFCC0000),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LanguageOption extends StatelessWidget {
+  final String? flag;
+  final String label;
+  final String languageCode;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _LanguageOption({
+    this.flag,
+    required this.label,
+    required this.languageCode,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          child: Row(
+            children: [
+              if (languageCode == 'ca')
+                const _SenyeraFlag()
+              else
+                Text(flag ?? '', style: const TextStyle(fontSize: 24)),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontFamily: 'Outfit',
+                    fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                    color: isSelected ? AppColors.primary : Colors.black87,
+                  ),
+                ),
+              ),
+              if (isSelected)
+                Icon(Icons.check_circle, color: AppColors.primary, size: 22),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

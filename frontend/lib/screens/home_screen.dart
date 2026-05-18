@@ -7,6 +7,7 @@ import '../providers/chat_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
 import '../widgets/notification_bell.dart';
+import '../gen_l10n/app_localizations.dart';
 import 'event_detail_screen.dart';
 import 'create_private_event_screen.dart';
 
@@ -66,8 +67,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se han podido cargar los detalles de este evento'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.noPodenCarregarDetalls),
         ),
       );
     }
@@ -119,9 +120,12 @@ class _HomeScreenState extends State<HomeScreen> {
         },
         backgroundColor: AppColors.primary,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text(
-          'Crear evento',
-          style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+        label: Text(
+          AppLocalizations.of(context)!.crearEsdeveniment,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
         ),
       ),
       body: SafeArea(
@@ -135,19 +139,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildContent(EventProvider provider) {
+    final l10n = AppLocalizations.of(context)!;
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _buildHeader(),
-          _buildSearchBar(),
+          _buildSearchBar(l10n),
           if (_searchQuery.isEmpty) ...[
-            // ── Recomanats per a tu ─────────────────────────────────────
-            _buildSectionTitle('Recomanats per a tu'),
+            _buildSectionTitle(l10n.recomanatsPerATu),
             _buildRecommendedSection(provider),
             const SizedBox(height: 8),
-            // ── Seccions per categoria ───────────────────────────────
             if (provider.isLoadingCategories)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -157,11 +160,14 @@ class _HomeScreenState extends State<HomeScreen> {
               )
             else if (provider.categories.isEmpty &&
                 !provider.isLoadingCategories)
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 16,
+                ),
                 child: Text(
-                  'No hay categorías disponibles',
-                  style: TextStyle(color: Colors.grey),
+                  l10n.noCategoriesDisponibles,
+                  style: const TextStyle(color: Colors.grey),
                 ),
               )
             else
@@ -223,7 +229,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  /// Secció de recomanats: mostra events reals, loading o missatge buit
   Widget _buildRecommendedSection(EventProvider provider) {
     if (provider.isLoadingRecommended) {
       return SizedBox(
@@ -251,6 +256,7 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     if (provider.recommendedEvents.isEmpty) {
+      final l10n = AppLocalizations.of(context)!;
       return Container(
         margin: const EdgeInsets.symmetric(horizontal: 20),
         padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
@@ -289,7 +295,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Explora esdeveniments',
+                    l10n.aviatDisponible,
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
@@ -299,7 +305,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Guarda i valora esdeveniments per rebre recomanacions personalitzades.',
+                    l10n.recomanacionsPersonalitzades,
                     style: TextStyle(
                       fontSize: 13,
                       color: Colors.grey[600],
@@ -343,7 +349,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSearchBar() {
+  Widget _buildSearchBar(AppLocalizations l10n) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
@@ -363,7 +369,7 @@ class _HomeScreenState extends State<HomeScreen> {
             child: TextField(
               controller: _searchController,
               decoration: InputDecoration(
-                hintText: 'Cerca esdeveniments, artistes...',
+                hintText: l10n.cercaHintText,
                 hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
                 prefixIcon: const Icon(Icons.search, color: Colors.grey),
                 suffixIcon: _searchQuery.isNotEmpty
@@ -430,10 +436,10 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ],
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'No se encontraron eventos',
-              style: TextStyle(color: Colors.grey),
+              AppLocalizations.of(context)!.noEventsTrobats,
+              style: const TextStyle(color: Colors.grey),
             ),
           ),
         ),

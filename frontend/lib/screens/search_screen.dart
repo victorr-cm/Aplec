@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import '../utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 
 class SearchScreen extends StatelessWidget {
   const SearchScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -19,9 +21,9 @@ class SearchScreen extends StatelessWidget {
                 color: AppColors.primary.withValues(alpha: 0.4),
               ),
               const SizedBox(height: 20),
-              const Text(
-                'Descubrir',
-                style: TextStyle(
+              Text(
+                l10n.descobrir,
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
                   fontFamily: 'Outfit',
@@ -30,7 +32,7 @@ class SearchScreen extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               Text(
-                'Próximamente',
+                l10n.proxImament,
                 style: TextStyle(
                   fontSize: 16,
                   color: Colors.grey[500],

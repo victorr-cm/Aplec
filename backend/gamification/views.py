@@ -6,7 +6,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from events.constants import COMARCAS_CATALUNYA, COMARCAS_CATALUNYA_SET
 from events.models import Asistencia, Categoria
+from events.utils.comarcas import comarca_canonica_de_ubicacion
 
 from .models import Badge, UserBadge
 
@@ -74,6 +76,7 @@ class UserBadgeProgressView(APIView):
                     "level": badge.level,
                     "icon_url": badge.icon_url,
                     "icon_locked_url": badge.icon_locked_url,
+                    "is_special": badge.is_special,
                     "earned": is_earned,
                     "earned_at": earned_at,
                     "progress": {
@@ -127,58 +130,12 @@ class UserBadgeProgressView(APIView):
         )
 
 
-COMARCAS_CATALUNYA = [
-    "Alt Camp",
-    "Alt Empordà",
-    "Alt Penedès",
-    "Alt Urgell",
-    "Alta Ribagorça",
-    "Anoia",
-    "Bages",
-    "Baix Camp",
-    "Baix Ebre",
-    "Baix Empordà",
-    "Baix Llobregat",
-    "Baix Penedès",
-    "Barcelonès",
-    "Berguedà",
-    "Cerdanya",
-    "Conca de Barberà",
-    "Garraf",
-    "Garrigues",
-    "Garrotxa",
-    "Gironès",
-    "Lluçanès",
-    "Maresme",
-    "Moianès",
-    "Montsià",
-    "Noguera",
-    "Osona",
-    "Pallars Jussà",
-    "Pallars Sobirà",
-    "Pla de l'Estany",
-    "Pla d'Urgell",
-    "Priorat",
-    "Ribera d'Ebre",
-    "Ripollès",
-    "Segarra",
-    "Segrià",
-    "Selva",
-    "Solsonès",
-    "Tarragonès",
-    "Terra Alta",
-    "Urgell",
-    "Val d'Aran",
-    "Vallès Occidental",
-    "Vallès Oriental",
-]
-
-
 class UserComarcasProgressView(APIView):
     """
     GET /api/usuarios/me/comarcas/
     Devuelve el estado de las 43 comarcas de Cataluña para el usuario.
-    Cruza el historial de asistencias aceptadas con la comarca del evento.
+    Cruza asistencias completadas con la comarca del evento (coordenadas GPS
+    y, en su defecto, el texto almacenado en ubicacion.comarca).
     """
 
     permission_classes = [IsAuthenticated]
@@ -196,11 +153,13 @@ class UserComarcasProgressView(APIView):
         )
         visited = {}
         for att in attendances:
-            comarca = att.evento.ubicacion.comarca
-            if comarca:
-                c_name = comarca.strip()
-                if c_name not in visited:
-                    visited[c_name] = att.created_at
+            ubicacion = att.evento.ubicacion
+            if not ubicacion:
+                continue
+
+            comarca = comarca_canonica_de_ubicacion(ubicacion)
+            if comarca and comarca in COMARCAS_CATALUNYA_SET and comarca not in visited:
+                visited[comarca] = att.created_at
         return visited
 
     def _build_comarca_entry(self, name, visited_comarcas):
@@ -210,6 +169,12 @@ class UserComarcasProgressView(APIView):
             "desbloqueada": first_visit is not None,
             "fecha_descubrimiento": first_visit,
         }
+
+    def _fuzzy_match(self, name, visited_comarcas):
+        for v_name, v_date in visited_comarcas.items():
+            if v_name.lower() == name.lower():
+                return v_date
+        return None
 
 
 class RankingPagination(PageNumberPagination):
@@ -519,54 +484,7 @@ class RankingOptionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        # 1. Comarcas (las mismas 43 que en UserComarcasProgressView)
-        COMARCAS_CATALUNYA = [
-            "Alt Camp",
-            "Alt Empordà",
-            "Alt Penedès",
-            "Alt Urgell",
-            "Alta Ribagorça",
-            "Anoia",
-            "Bages",
-            "Baix Camp",
-            "Baix Ebre",
-            "Baix Empordà",
-            "Baix Llobregat",
-            "Baix Penedès",
-            "Barcelonès",
-            "Berguedà",
-            "Cerdanya",
-            "Conca de Barberà",
-            "Garraf",
-            "Garrigues",
-            "Garrotxa",
-            "Gironès",
-            "Lluçanès",
-            "Maresme",
-            "Moianès",
-            "Montsià",
-            "Noguera",
-            "Osona",
-            "Pallars Jussà",
-            "Pallars Sobirà",
-            "Pla de l'Estany",
-            "Pla d'Urgell",
-            "Priorat",
-            "Ribera d'Ebre",
-            "Ripollès",
-            "Segarra",
-            "Segrià",
-            "Selva",
-            "Solsonès",
-            "Tarragonès",
-            "Terra Alta",
-            "Urgell",
-            "Val d'Aran",
-            "Vallès Occidental",
-            "Vallès Oriental",
-        ]
-
-        # 2. Categorías (desde la base de datos)
+        # Categorías (desde la base de datos)
         categorias = Categoria.objects.filter(activa=True).values("id", "nombre")
 
         return Response(
@@ -575,9 +493,3 @@ class RankingOptionsView(APIView):
                 "categorias": list(categorias),
             }
         )
-
-    def _fuzzy_match(self, name, visited_comarcas):
-        for v_name, v_date in visited_comarcas.items():
-            if v_name.lower() == name.lower():
-                return v_date
-        return None

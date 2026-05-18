@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/services/saved_event_service.dart';
 import 'package:aplec/models/event_model.dart';
@@ -14,7 +15,12 @@ class MockSavedEventService extends Mock implements SavedEventService {}
 Widget _buildScreen(SavedEventsProvider provider) {
   return ChangeNotifierProvider<SavedEventsProvider>.value(
     value: provider,
-    child: const MaterialApp(home: SavedEventsScreen()),
+    child: MaterialApp(
+      locale: const Locale('es'),
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const SavedEventsScreen(),
+    ),
   );
 }
 

@@ -1,3 +1,5 @@
+import re
+
 from django.utils import timezone
 
 from rest_framework import serializers
@@ -13,6 +15,18 @@ from .models import (
     Ubicacion,
 )
 
+EMOJI_RE = re.compile(
+    "[\U0001F300-\U0001F9FF"
+    "\U00002600-\U000027BF"
+    "\U0000FE00-\U0000FE0F"
+    "\U0001FA00-\U0001FAFF"
+    "\U00002300-\U000023FF"
+    "\U00002B50-\U00002B55"
+    "\U0000200D"
+    "\U0000FE0F]",
+    flags=re.UNICODE,
+)
+
 
 class CategoriaSerializer(serializers.ModelSerializer):
     class Meta:
@@ -21,6 +35,9 @@ class CategoriaSerializer(serializers.ModelSerializer):
 
 
 class UbicacionSerializer(serializers.ModelSerializer):
+    comarca_detectada = serializers.SerializerMethodField()
+    es_comarca_valida = serializers.SerializerMethodField()
+
     class Meta:
         model = Ubicacion
         fields = [
@@ -31,7 +48,15 @@ class UbicacionSerializer(serializers.ModelSerializer):
             "codigo_postal",
             "latitud",
             "longitud",
+            "comarca_detectada",
+            "es_comarca_valida",
         ]
+
+    def get_comarca_detectada(self, obj):
+        return obj.comarca_desde_coordenadas()
+
+    def get_es_comarca_valida(self, obj):
+        return obj.es_comarca_valida()
 
 
 class EventoDatasetSerializer(serializers.ModelSerializer):
@@ -183,11 +208,32 @@ class EventoDetailSerializer(serializers.ModelSerializer):
 class EventoMapaSerializer(serializers.ModelSerializer):
     lat = serializers.DecimalField(source="ubicacion.latitud", max_digits=9, decimal_places=6)
     lon = serializers.DecimalField(source="ubicacion.longitud", max_digits=9, decimal_places=6)
+    comarca_detectada = serializers.SerializerMethodField()
+    es_comarca_valida = serializers.SerializerMethodField()
     categorias = CategoriaSerializer(many=True, read_only=True)
 
     class Meta:
         model = Evento
-        fields = ["id", "titulo", "lat", "lon", "imagen_url", "categorias"]
+        fields = [
+            "id",
+            "titulo",
+            "lat",
+            "lon",
+            "comarca_detectada",
+            "es_comarca_valida",
+            "imagen_url",
+            "categorias",
+        ]
+
+    def get_comarca_detectada(self, obj):
+        if not obj.ubicacion:
+            return None
+        return obj.ubicacion.comarca_desde_coordenadas()
+
+    def get_es_comarca_valida(self, obj):
+        if not obj.ubicacion:
+            return False
+        return obj.ubicacion.es_comarca_valida()
 
 
 class SolicitudAccesoSerializer(serializers.ModelSerializer):
@@ -252,12 +298,20 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
     descripcion = serializers.CharField(required=False, allow_blank=True, default="")
     fecha_inicio = serializers.DateField(required=True)
     fecha_fin = serializers.DateField(required=False, allow_null=True)
-    ubicacion_lat = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
-    ubicacion_lon = serializers.DecimalField(max_digits=9, decimal_places=6, required=False)
+    direccion = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    municipio = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    codigo_postal = serializers.CharField(max_length=20, required=False, allow_blank=True)
+    provincia = serializers.CharField(max_length=100, required=False, allow_blank=True)
     max_participantes = serializers.IntegerField(required=False, default=1)
     categorias = serializers.PrimaryKeyRelatedField(
         many=True, required=False, queryset=Categoria.objects.all()
     )
+    imagen = serializers.ImageField(required=False, allow_null=True)
+
+    def validate_titulo(self, value):
+        if EMOJI_RE.search(value):
+            raise serializers.ValidationError("El título no puede contener emojis.")
+        return value
 
     def validate_fecha_inicio(self, value):
         if value < timezone.now().date():
@@ -278,22 +332,35 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
                 {"fecha_fin": "fecha_fin > fecha_inicio si se proporciona"}
             )
 
-        # Para el POST (crear), lat y lon son obligatorios
+        # Los campos de dirección son obligatorios solo al crear
         if self.instance is None:
-            if "ubicacion_lat" not in data or "ubicacion_lon" not in data:
-                raise serializers.ValidationError("ubicacion_lat y ubicacion_lon obligatorios.")
+            for field in ["direccion", "municipio", "codigo_postal", "provincia"]:
+                if not data.get(field, "").strip():
+                    raise serializers.ValidationError({field: "Este campo es obligatorio."})
 
         return data
 
     def create(self, validated_data):
         user = self.context["request"].user
 
-        ubicacion_lat = validated_data.pop("ubicacion_lat")
-        ubicacion_lon = validated_data.pop("ubicacion_lon")
+        direccion = validated_data.pop("direccion")
+        municipio = validated_data.pop("municipio")
+        codigo_postal = validated_data.pop("codigo_postal")
+        provincia = validated_data.pop("provincia")
         max_participantes = validated_data.pop("max_participantes", 1)
         categorias = validated_data.pop("categorias", [])
+        imagen = validated_data.pop("imagen", None)
 
-        ubicacion = Ubicacion.objects.create(latitud=ubicacion_lat, longitud=ubicacion_lon)
+        ubicacion = Ubicacion.objects.create(
+            direccion=direccion,
+            municipio=municipio,
+            codigo_postal=codigo_postal,
+            region=provincia,
+            ciudad=municipio,
+        )
+
+        if imagen is not None:
+            validated_data["imagen"] = imagen
 
         evento = Evento.objects.create(ubicacion=ubicacion, tipo="usuario", **validated_data)
 
@@ -312,10 +379,26 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
         instance.fecha_inicio = validated_data.get("fecha_inicio", instance.fecha_inicio)
         instance.fecha_fin = validated_data.get("fecha_fin", instance.fecha_fin)
 
+        if "imagen" in validated_data and validated_data["imagen"] is not None:
+            instance.imagen = validated_data["imagen"]
+
         if "categorias" in validated_data:
             instance.categorias.set(validated_data["categorias"])
 
         instance.save()
+
+        if instance.ubicacion:
+            ubi = instance.ubicacion
+            if "direccion" in validated_data:
+                ubi.direccion = validated_data["direccion"]
+            if "municipio" in validated_data:
+                ubi.municipio = validated_data["municipio"]
+                ubi.ciudad = validated_data["municipio"]
+            if "codigo_postal" in validated_data:
+                ubi.codigo_postal = validated_data["codigo_postal"]
+            if "provincia" in validated_data:
+                ubi.region = validated_data["provincia"]
+            ubi.save()
 
         if "max_participantes" in validated_data:
             instance.evento_usuario.max_participantes = validated_data["max_participantes"]
@@ -344,7 +427,17 @@ class MisEventosSerializer(serializers.ModelSerializer):
     descripcion = serializers.CharField(source="evento.descripcion")
     fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
     fecha_fin = serializers.DateField(source="evento.fecha_fin")
-    imagen_url = serializers.URLField(source="evento.imagen_url")
+    imagen_url = serializers.SerializerMethodField()
+
+    def get_imagen_url(self, obj):
+        evento = obj.evento
+        if evento.imagen:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(evento.imagen.url)
+            return evento.imagen.url
+        return evento.imagen_url
+
     ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
     categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
     evento_id = serializers.IntegerField(source="evento.id")
@@ -390,4 +483,33 @@ class AsistenciaSerializer(serializers.ModelSerializer):
             "created_at",
             "qr_token",
             "qr_token_expires_at",
+        ]
+
+
+class AsistenciaProximoSerializer(serializers.ModelSerializer):
+    """Serializer para ProximosEventosView — incluye detalle del evento anidado."""
+
+    evento_id = serializers.IntegerField(source="evento.id")
+    titulo = serializers.CharField(source="evento.titulo")
+    descripcion = serializers.CharField(source="evento.descripcion")
+    fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
+    fecha_fin = serializers.DateField(source="evento.fecha_fin")
+    imagen_url = serializers.URLField(source="evento.imagen_url")
+    ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
+    categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+
+    class Meta:
+        model = Asistencia
+        fields = [
+            "id",
+            "evento_id",
+            "titulo",
+            "descripcion",
+            "fecha_inicio",
+            "fecha_fin",
+            "imagen_url",
+            "ubicacion",
+            "categorias",
+            "status",
+            "created_at",
         ]

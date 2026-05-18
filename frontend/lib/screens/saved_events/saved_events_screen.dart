@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../gen_l10n/app_localizations.dart';
 import '../../providers/saved_events_provider.dart';
 import '../../models/event_model.dart';
 import '../../utils/constants.dart';
@@ -26,7 +27,7 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Guardados'),
+        title: Text(AppLocalizations.of(context)!.guardats),
         backgroundColor: AppColors.background,
       ),
       body: Consumer<SavedEventsProvider>(
@@ -66,9 +67,9 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: const Text(
-                        'Reintentar',
-                        style: TextStyle(fontFamily: 'Outfit'),
+                      child: Text(
+                        AppLocalizations.of(context)!.reintenta,
+                        style: const TextStyle(fontFamily: 'Outfit'),
                       ),
                     ),
                   ],
@@ -90,10 +91,10 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                       color: Colors.grey.shade300,
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Aún no tienes eventos guardados',
+                    Text(
+                      AppLocalizations.of(context)!.encaNoTensGuardats,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontFamily: 'Outfit',
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -102,7 +103,7 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Los eventos que guardes aparecerán aquí',
+                      AppLocalizations.of(context)!.guardatsSubtitol,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontFamily: 'Outfit',
@@ -141,38 +142,41 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                 confirmDismiss: (_) async {
                   return await showDialog<bool>(
                         context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text(
-                            'Eliminar evento',
-                            style: TextStyle(fontFamily: 'Outfit'),
-                          ),
-                          content: const Text(
-                            '¿Quieres eliminar este evento de tus guardados?',
-                            style: TextStyle(fontFamily: 'Outfit'),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(false),
-                              child: const Text(
-                                'Cancelar',
-                                style: TextStyle(fontFamily: 'Outfit'),
-                              ),
+                        builder: (ctx) {
+                          final l10n = AppLocalizations.of(ctx)!;
+                          return AlertDialog(
+                            title: Text(
+                              l10n.eliminarEsdeveniment,
+                              style: const TextStyle(fontFamily: 'Outfit'),
                             ),
-                            TextButton(
-                              onPressed: () => Navigator.of(ctx).pop(true),
-                              style: TextButton.styleFrom(
-                                foregroundColor: AppColors.primary,
-                              ),
-                              child: const Text(
-                                'Eliminar',
-                                style: TextStyle(
-                                  fontFamily: 'Outfit',
-                                  fontWeight: FontWeight.w600,
+                            content: Text(
+                              l10n.volsEliminarGuardat,
+                              style: const TextStyle(fontFamily: 'Outfit'),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(false),
+                                child: Text(
+                                  l10n.cancelar,
+                                  style: const TextStyle(fontFamily: 'Outfit'),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
+                              TextButton(
+                                onPressed: () => Navigator.of(ctx).pop(true),
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.primary,
+                                ),
+                                child: Text(
+                                  l10n.eliminar,
+                                  style: const TextStyle(
+                                    fontFamily: 'Outfit',
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          );
+                        },
                       ) ??
                       false;
                 },

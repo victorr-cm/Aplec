@@ -327,6 +327,45 @@ class AuthService {
     }
   }
 
+  Future<Map<String, dynamic>> uploadAvatar(File imageFile) async {
+    try {
+      final response = await _apiService.multipartPost(
+        '/perfil/me/avatar/',
+        'avatar',
+        imageFile,
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {'success': true, 'avatar': data['avatar']};
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          response.body,
+          fallback: 'No se pudo subir la foto de perfil.',
+        ),
+      };
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado al subir la foto de perfil.',
+      };
+    }
+  }
+
   Future<List<int>> getUserGustos() async {
     final token = await _apiService.getToken();
     if (token == null) return [];

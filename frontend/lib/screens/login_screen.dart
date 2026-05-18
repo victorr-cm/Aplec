@@ -3,6 +3,7 @@ import 'package:aplec/utils/constants.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../gen_l10n/app_localizations.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -48,7 +49,8 @@ class _LoginScreenState extends State<LoginScreen> {
           Navigator.pushReplacementNamed(context, '/location_permission');
         } else {
           setState(() {
-            _errorMessage = authProvider.error ?? 'Falló el inicio de sesión';
+            _errorMessage =
+                authProvider.error ?? AppLocalizations.of(context)!.errorInici;
           });
         }
       }
@@ -151,10 +153,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildIdentifierField() {
+    final l10n = AppLocalizations.of(context)!;
     return TextFormField(
       controller: _identifierController,
       decoration: InputDecoration(
-        labelText: 'Email o nombre de usuario',
+        labelText: l10n.emailONomUsuari,
         labelStyle: GoogleFonts.outfit(color: Colors.grey[600]),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -185,7 +188,7 @@ class _LoginScreenState extends State<LoginScreen> {
       style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.trim().isEmpty) {
-          return 'El campo es obligatorio';
+          return l10n.campObligatori;
         }
         return null;
       },
@@ -193,10 +196,11 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildPasswordField() {
+    final l10n = AppLocalizations.of(context)!;
     return TextFormField(
       controller: _passwordController,
       decoration: InputDecoration(
-        labelText: AppStrings.passwordLabel,
+        labelText: l10n.contrasenya,
         labelStyle: GoogleFonts.outfit(color: Colors.grey[600]),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -241,15 +245,16 @@ class _LoginScreenState extends State<LoginScreen> {
       style: GoogleFonts.outfit(color: Colors.black87),
       validator: (value) {
         if (value == null || value.isEmpty) {
-          return 'El campo es obligatorio';
+          return l10n.campObligatori;
         }
-        if (value.length < 8) return 'Mínimo 8 caracteres';
+        if (value.length < 8) return l10n.minim8Caracters;
         return null;
       },
     );
   }
 
   Widget _buildForgotPassword() {
+    final l10n = AppLocalizations.of(context)!;
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
@@ -257,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                'Próximamente disponible',
+                l10n.proxIamentDisponible,
                 style: GoogleFonts.outfit(),
               ),
               duration: const Duration(seconds: 2),
@@ -269,7 +274,7 @@ class _LoginScreenState extends State<LoginScreen> {
           );
         },
         child: Text(
-          '¿Olvidaste tu contraseña?',
+          l10n.oblidesLaContrasenya,
           style: GoogleFonts.outfit(
             color: AppColors.primary,
             fontWeight: FontWeight.w500,
@@ -304,6 +309,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildLoginButton() {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: BoxDecoration(
         color: _isLoading
@@ -334,7 +340,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               )
             : Text(
-                AppStrings.loginButton,
+                l10n.entrar,
                 style: GoogleFonts.outfit(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
@@ -346,13 +352,14 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildDivider() {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       children: [
         Expanded(child: Divider(color: Colors.grey[300])),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Text(
-            'o',
+            l10n.oDivider,
             style: GoogleFonts.outfit(color: Colors.grey[500], fontSize: 14),
           ),
         ),
@@ -362,6 +369,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildGoogleButton() {
+    final l10n = AppLocalizations.of(context)!;
     return OutlinedButton(
       onPressed: _isLoading || _isGoogleLoading ? null : _handleGoogleLogin,
       style: OutlinedButton.styleFrom(
@@ -393,7 +401,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(width: 12),
                 Text(
-                  'Continuar con Google',
+                  l10n.continuaAmbGoogle,
                   style: GoogleFonts.outfit(
                     fontSize: 16,
                     fontWeight: FontWeight.w500,
@@ -406,17 +414,18 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildSignUpText() {
+    final l10n = AppLocalizations.of(context)!;
     return Row(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(
-          '¿No tienes cuenta? ',
+          l10n.noTensCompte,
           style: GoogleFonts.outfit(color: Colors.grey[600]),
         ),
         TextButton(
           onPressed: () => Navigator.pushNamed(context, '/register'),
           child: Text(
-            'Regístrate',
+            l10n.registrat,
             style: GoogleFonts.outfit(
               color: AppColors.primary,
               fontWeight: FontWeight.bold,

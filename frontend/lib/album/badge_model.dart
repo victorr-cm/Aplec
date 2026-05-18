@@ -16,6 +16,7 @@ class BadgeItem {
   final DateTime? earnedAt;
   final int currentProgress;
   final int requiredProgress;
+  final bool isSpecial;
 
   BadgeItem({
     required this.id,
@@ -29,6 +30,7 @@ class BadgeItem {
     this.earnedAt,
     required this.currentProgress,
     required this.requiredProgress,
+    this.isSpecial = false,
   });
 
   /// Factory that parses the enriched JSON format:
@@ -62,6 +64,7 @@ class BadgeItem {
           : null,
       currentProgress: progress['current'] as int? ?? 0,
       requiredProgress: progress['required'] as int? ?? 1,
+      isSpecial: json['is_special'] as bool? ?? false,
     );
   }
 

@@ -185,7 +185,9 @@ class Command(BaseCommand):
         comarca, ciudad = self._parse_comarca(item.get("comarca_i_municipi", ""))
         latitud = item.get("latitud")
         longitud = item.get("longitud")
-        return Ubicacion.objects.create(
+        from events.utils.comarcas import actualizar_comarca_desde_coordenadas
+
+        ubicacion = Ubicacion.objects.create(
             venue=item.get("nom_organitzador") or "",
             email=item.get("email_organitzador") or None,  # EmailField sí acepta null
             telefono=item.get("tel_fon_organitzador") or "",
@@ -196,6 +198,8 @@ class Command(BaseCommand):
             latitud=latitud if latitud else None,
             longitud=longitud if longitud else None,
         )
+        actualizar_comarca_desde_coordenadas(ubicacion)
+        return ubicacion
 
     def _parse_comarca(self, comarca_municipi):
         if not comarca_municipi:

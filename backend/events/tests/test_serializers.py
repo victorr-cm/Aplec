@@ -56,6 +56,8 @@ class UbicacionSerializerTest(TestCase):
             "codigo_postal",
             "latitud",
             "longitud",
+            "comarca_detectada",
+            "es_comarca_valida",
         }
         self.assertEqual(set(data.keys()), expected_keys)
         self.assertEqual(data["ciudad"], "Barcelona")
@@ -282,8 +284,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
     def test_titulo_is_required(self):
         data = {
             "fecha_inicio": str(date.today()),
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -293,8 +297,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         data = {
             "titulo": "Mi Evento",
             "fecha_inicio": "2000-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -305,8 +311,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
             "titulo": "Mi Evento",
             "fecha_inicio": "2030-01-05",
             "fecha_fin": "2030-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -316,8 +324,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         data = {
             "titulo": "Mi Evento",
             "fecha_inicio": "2030-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
             "max_participantes": 0,
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
@@ -331,4 +341,73 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
-        self.assertTrue("non_field_errors" in serializer.errors)
+        self.assertIn("direccion", serializer.errors)
+
+    def _valid_base_data(self):
+        """Payload mínimo válido con los nuevos campos de dirección."""
+        return {
+            "titulo": "Concert de Jazz",
+            "fecha_inicio": "2030-06-01",
+            "direccion": "Carrer de la Diputació, 185",
+            "municipio": "Barcelona",
+            "codigo_postal": "08011",
+            "provincia": "Barcelona",
+        }
+
+    def test_titulo_con_emoji_rechazado(self):
+        data = self._valid_base_data()
+        data["titulo"] = "Concert 🎵"
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("titulo", serializer.errors)
+
+    def test_titulo_solo_emojis_rechazado(self):
+        data = self._valid_base_data()
+        data["titulo"] = "🎵🎶🎸"
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("titulo", serializer.errors)
+
+    def test_titulo_sin_emojis_aceptado(self):
+        data = self._valid_base_data()
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_direccion_requerida(self):
+        data = self._valid_base_data()
+        del data["direccion"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("direccion", serializer.errors)
+
+    def test_municipio_requerido(self):
+        data = self._valid_base_data()
+        del data["municipio"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("municipio", serializer.errors)
+
+    def test_codigo_postal_requerido(self):
+        data = self._valid_base_data()
+        del data["codigo_postal"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("codigo_postal", serializer.errors)
+
+    def test_provincia_requerida(self):
+        data = self._valid_base_data()
+        del data["provincia"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("provincia", serializer.errors)
+
+    def test_create_guarda_ubicacion_y_evento(self):
+        data = self._valid_base_data()
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        evento = serializer.save()
+        self.assertEqual(evento.ubicacion.direccion, "Carrer de la Diputació, 185")
+        self.assertEqual(evento.ubicacion.municipio, "Barcelona")
+        self.assertEqual(evento.ubicacion.codigo_postal, "08011")
+        self.assertEqual(evento.ubicacion.region, "Barcelona")
+        self.assertEqual(evento.titulo, "Concert de Jazz")
