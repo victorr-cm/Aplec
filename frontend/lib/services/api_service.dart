@@ -258,12 +258,12 @@ class ApiService {
       request.fields.addAll(fields);
     }
 
-    request.files.add(
-      await http.MultipartFile.fromPath(fileKey, file.path),
-    );
+    request.files.add(await http.MultipartFile.fromPath(fileKey, file.path));
 
     try {
-      final streamedResponse = await _client.send(request).timeout(const Duration(seconds: 15));
+      final streamedResponse = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 15));
       return await http.Response.fromStream(streamedResponse);
     } on SocketException catch (_) {
       rethrow;

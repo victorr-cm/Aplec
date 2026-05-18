@@ -162,7 +162,10 @@ class AuthProvider extends ChangeNotifier {
       }
     } catch (e) {
       _setError('Error de conexión con el servidor.');
-      return {'success': false, 'message': 'Error de conexión con el servidor.'};
+      return {
+        'success': false,
+        'message': 'Error de conexión con el servidor.',
+      };
     } finally {
       _setLoading(false);
     }

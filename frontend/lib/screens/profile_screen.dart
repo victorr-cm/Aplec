@@ -204,7 +204,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   children: [
                     Expanded(
                       child: InkWell(
-                        onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(ImageSource.camera),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -215,7 +216,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.camera_alt_outlined, color: AppColors.primary, size: 28),
+                              Icon(
+                                Icons.camera_alt_outlined,
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
                               SizedBox(height: 8),
                               Text(
                                 'Cámara',
@@ -233,7 +238,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     const SizedBox(width: 16),
                     Expanded(
                       child: InkWell(
-                        onTap: () => Navigator.of(sheetContext).pop(ImageSource.gallery),
+                        onTap: () =>
+                            Navigator.of(sheetContext).pop(ImageSource.gallery),
                         borderRadius: BorderRadius.circular(12),
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -244,7 +250,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           child: const Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.photo_library_outlined, color: AppColors.primary, size: 28),
+                              Icon(
+                                Icons.photo_library_outlined,
+                                color: AppColors.primary,
+                                size: 28,
+                              ),
                               SizedBox(height: 8),
                               Text(
                                 'Galería',
