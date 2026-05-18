@@ -234,4 +234,43 @@ class ApiService {
       rethrow;
     }
   }
+
+  // Generic Multipart POST Request
+  Future<http.Response> multipartPost(
+    String endpoint,
+    String fileKey,
+    File file, {
+    Map<String, String>? fields,
+    bool requiresAuth = true,
+  }) async {
+    final url = Uri.parse('$baseUrl$endpoint');
+    final request = http.MultipartRequest('POST', url);
+
+    if (requiresAuth) {
+      final token = await getToken();
+      if (token != null) {
+        request.headers['Authorization'] = 'Bearer $token';
+      }
+    }
+    request.headers['Accept'] = 'application/json';
+
+    if (fields != null) {
+      request.fields.addAll(fields);
+    }
+
+    request.files.add(await http.MultipartFile.fromPath(fileKey, file.path));
+
+    try {
+      final streamedResponse = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 15));
+      return await http.Response.fromStream(streamedResponse);
+    } on SocketException catch (_) {
+      rethrow;
+    } on TimeoutException catch (_) {
+      rethrow;
+    } catch (_) {
+      rethrow;
+    }
+  }
 }

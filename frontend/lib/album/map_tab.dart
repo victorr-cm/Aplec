@@ -251,7 +251,7 @@ class _MapTabState extends State<MapTab> {
                   TweenAnimationBuilder<int>(
                     tween: IntTween(begin: 0, end: unlocked),
                     duration: const Duration(milliseconds: 800),
-                    builder: (_, value, __) => Container(
+                    builder: (context, value, child) => Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 14,
                         vertical: 8,
@@ -357,33 +357,6 @@ class _MapTabState extends State<MapTab> {
                               ],
                             );
                           },
-                        ),
-                      ),
-                    ),
-                  ),
-
-                  // Reset zoom button
-                  Positioned(
-                    top: 12,
-                    right: 24,
-                    child: Material(
-                      color: Colors.white,
-                      elevation: 2,
-                      borderRadius: BorderRadius.circular(12),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(12),
-                        onTap: () {
-                          setState(() {
-                            _ctrl.value = Matrix4.identity();
-                          });
-                        },
-                        child: const Padding(
-                          padding: EdgeInsets.all(8),
-                          child: Icon(
-                            Icons.zoom_out_map,
-                            size: 20,
-                            color: AppColors.primary,
-                          ),
                         ),
                       ),
                     ),

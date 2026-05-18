@@ -1,10 +1,14 @@
+import 'dart:async';
 import 'dart:io';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
+import '../services/geocoding_service.dart';
 import '../utils/constants.dart';
 
 class CreatePrivateEventScreen extends StatefulWidget {
@@ -28,11 +32,18 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _codigoPostalController = TextEditingController();
   final _provinciaController = TextEditingController();
   final _maxParticipantsController = TextEditingController(text: '10');
+  final _addressController = TextEditingController();
+
+  final _geocodingService = GeocodingService();
+  final _mapController = MapController();
+  LatLng _currentLocation = const LatLng(41.3851, 2.1734);
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
   bool _isSubmitting = false;
   String? _imagePath;
+
+  Timer? _debounceTimer;
 
   static final _emojiRe = RegExp(
     r'[\u{1F300}-\u{1F9FF}'
@@ -49,7 +60,19 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   bool _containsEmoji(String text) => _emojiRe.hasMatch(text);
 
   @override
+  void initState() {
+    super.initState();
+    _direccionController.addListener(_onAddressFieldsChanged);
+    _municipioController.addListener(_onAddressFieldsChanged);
+    _codigoPostalController.addListener(_onAddressFieldsChanged);
+  }
+
+  @override
   void dispose() {
+    _direccionController.removeListener(_onAddressFieldsChanged);
+    _municipioController.removeListener(_onAddressFieldsChanged);
+    _codigoPostalController.removeListener(_onAddressFieldsChanged);
+    _debounceTimer?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
     _direccionController.dispose();
@@ -57,7 +80,37 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     _codigoPostalController.dispose();
     _provinciaController.dispose();
     _maxParticipantsController.dispose();
+    _addressController.dispose();
     super.dispose();
+  }
+
+  void _onAddressFieldsChanged() {
+    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
+    _debounceTimer = Timer(const Duration(milliseconds: 800), () {
+      _geocodeCurrentAddress();
+    });
+  }
+
+  Future<void> _geocodeCurrentAddress() async {
+    final address = _direccionController.text.trim();
+    final city = _municipioController.text.trim();
+    final zip = _codigoPostalController.text.trim();
+
+    final parts = <String>[];
+    if (address.isNotEmpty) parts.add(address);
+    if (city.isNotEmpty) parts.add(city);
+    if (zip.isNotEmpty) parts.add(zip);
+
+    if (parts.isEmpty) return;
+    final query = parts.join(', ');
+
+    final results = await _geocodingService.searchAddress(query);
+    if (results.isNotEmpty && mounted) {
+      setState(() {
+        _currentLocation = results.first.location;
+      });
+      _mapController.move(results.first.location, 15.0);
+    }
   }
 
   Future<void> _pickImage() async {
@@ -231,6 +284,15 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              TextField(
+                controller: _maxParticipantsController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l10n.maxParticipantsLabel,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickFechaInicio,
                 icon: const Icon(Icons.event),
@@ -324,13 +386,55 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _maxParticipantsController,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: l10n.maxParticipantsLabel,
-                  border: const OutlineInputBorder(),
+              const Text(
+                'Ubicación del evento',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: SizedBox(
+                  height: 200,
+                  child: FlutterMap(
+                    mapController: _mapController,
+                    options: MapOptions(
+                      initialCenter: _currentLocation,
+                      initialZoom: 13.0,
+                      onTap: (tapPosition, point) {
+                        setState(() {
+                          _currentLocation = point;
+                        });
+                      },
+                    ),
+                    children: [
+                      TileLayer(
+                        urlTemplate:
+                            'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
+                        userAgentPackageName: 'com.aplec.app',
+                      ),
+                      MarkerLayer(
+                        markers: [
+                          Marker(
+                            point: _currentLocation,
+                            width: 40,
+                            height: 40,
+                            child: const Icon(
+                              Icons.location_on,
+                              color: AppColors.primary,
+                              size: 40,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Puedes tocar el mapa para ajustar la ubicación exacta.',
+                style: TextStyle(fontSize: 12, color: Colors.grey),
+                textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(

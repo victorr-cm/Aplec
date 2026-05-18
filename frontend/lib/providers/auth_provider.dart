@@ -147,6 +147,30 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> changeAvatar(File imageFile) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _authService.uploadAvatar(imageFile);
+      if (result['success'] == true) {
+        await refreshCurrentUser();
+        return {'success': true};
+      } else {
+        _setError(result['message']);
+        return {'success': false, 'message': result['message']};
+      }
+    } catch (e) {
+      _setError('Error de conexión con el servidor.');
+      return {
+        'success': false,
+        'message': 'Error de conexión con el servidor.',
+      };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> _syncFCMToken() async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
