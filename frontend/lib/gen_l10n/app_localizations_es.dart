@@ -631,4 +631,63 @@ class AppLocalizationsEs extends AppLocalizations {
   String comarcaBlocada(String comarca) {
     return '$comarca todavía no se ha desbloqueado';
   }
+
+  @override
+  String get direccioLabel => 'Dirección *';
+
+  @override
+  String get municipiLabel => 'Municipio *';
+
+  @override
+  String get codiPostalLabel => 'Código postal *';
+
+  @override
+  String get provinciaLabel => 'Provincia *';
+
+  @override
+  String get afegirFoto => 'Añadir foto';
+
+  @override
+  String get canviarFoto => 'Cambiar foto';
+
+  @override
+  String get titolNoEmojis => 'El título no puede contener emojis';
+
+  @override
+  String get direccioObligatoria => 'La dirección es obligatoria';
+
+  @override
+  String get municipiObligatori => 'El municipio es obligatorio';
+
+  @override
+  String get codiPostalObligatori => 'El código postal es obligatorio';
+
+  @override
+  String get provinciaObligatoria => 'La provincia es obligatoria';
+
+  @override
+  String get confirmarEliminarEsdeveniment => 'Eliminar evento';
+
+  @override
+  String get confirmarEliminarEsdevenimentMissatge =>
+      '¿Estás seguro de que quieres eliminar este evento privado? Esta acción no se puede deshacer.';
+
+  @override
+  String get esdevenimentEliminat => 'Evento eliminado correctamente';
+
+  @override
+  String get eliminant => 'Eliminando...';
+
+  @override
+  String get cancelarInscripcio => 'Cancelar inscripción';
+
+  @override
+  String get cancelarInscripcioMissatge =>
+      '¿Seguro que quieres cancelar tu inscripción en este evento?';
+
+  @override
+  String get confirmar => 'Confirmar';
+
+  @override
+  String get errorCancellarInscripcio => 'No se pudo cancelar la inscripción.';
 }

@@ -321,4 +321,84 @@ void main() {
       },
     );
   });
+
+  // ─────────────────────────────────────────────────────────────────
+  // unregisterAttendance
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.unregisterAttendance', () {
+    // Equivalence Class válida: HTTP 204 → success true
+    test(
+      'TC-ES-15: devuelve success:true cuando el servidor responde 204',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isTrue);
+      },
+    );
+
+    // Equivalence Class inválida: 404 → asistencia no existe
+    test(
+      'TC-ES-16: devuelve success:false cuando la asistencia no existe (404)',
+      () async {
+        final body = jsonEncode({'detail': 'No encontrado.'});
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response(body, 404));
+
+        final result = await service.unregisterAttendance(99);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+
+    // Boundary Value: SocketException → mensaje de red
+    test(
+      'TC-ES-17: devuelve mensaje de sin conexión cuando hay SocketException',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(const SocketException('Network unreachable'));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], equals('Sin conexión a internet.'));
+      },
+    );
+
+    // Boundary Value: TimeoutException → mensaje de timeout
+    test(
+      'TC-ES-18: devuelve success:false cuando hay TimeoutException',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(TimeoutException('timeout'));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], contains('tardó demasiado'));
+      },
+    );
+
+    // Boundary Value: error genérico inesperado → capturado
+    test(
+      'TC-ES-19: captura errores inesperados y devuelve success:false',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(Exception('Unexpected error'));
+
+        final result = await service.unregisterAttendance(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+  });
 }

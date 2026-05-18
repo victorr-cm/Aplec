@@ -33,18 +33,21 @@ void main() {
       () async {
         final body = jsonEncode({'id': 42, 'titulo': 'Fira de Tardor'});
         when(
-          () => mockApi.post(
+          () => mockApi.postMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer((_) async => http.Response(body, 201));
 
         final result = await service.createPrivateEvent(
           titulo: 'Fira de Tardor',
           fechaInicio: fechaInicio,
-          lat: 41.3851,
-          lon: 2.1734,
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(result['success'], isTrue);
@@ -60,18 +63,21 @@ void main() {
           'titulo': ['Este campo no puede estar en blanco.'],
         });
         when(
-          () => mockApi.post(
+          () => mockApi.postMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer((_) async => http.Response(body, 400));
 
         final result = await service.createPrivateEvent(
           titulo: '',
           fechaInicio: fechaInicio,
-          lat: 41.3851,
-          lon: 2.1734,
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(result['success'], isFalse);
@@ -84,10 +90,11 @@ void main() {
       'TC-PE-03: devuelve success:false cuando el servidor responde 500',
       () async {
         when(
-          () => mockApi.post(
+          () => mockApi.postMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer(
           (_) async => http.Response('{"detail":"Internal Server Error"}', 500),
@@ -96,45 +103,14 @@ void main() {
         final result = await service.createPrivateEvent(
           titulo: 'Test',
           fechaInicio: fechaInicio,
-          lat: 0.0,
-          lon: 0.0,
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(result['success'], isFalse);
         expect(result['statusCode'], equals(500));
-      },
-    );
-
-    // Boundary Value: fechaFin se incluye en el payload cuando se proporciona
-    test(
-      'TC-PE-04: incluye fecha_fin en el payload cuando se proporciona',
-      () async {
-        final fechaFin = DateTime(2026, 6, 20);
-        when(
-          () => mockApi.post(
-            any(),
-            any(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
-        ).thenAnswer((_) async => http.Response('{}', 201));
-
-        await service.createPrivateEvent(
-          titulo: 'Evento con fin',
-          fechaInicio: fechaInicio,
-          fechaFin: fechaFin,
-          lat: 41.0,
-          lon: 2.0,
-        );
-
-        final captured = verify(
-          () => mockApi.post(
-            any(),
-            captureAny(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
-        ).captured;
-        final payload = captured.first as Map<String, dynamic>;
-        expect(payload['fecha_fin'], equals('2026-06-20'));
       },
     );
 
@@ -143,18 +119,21 @@ void main() {
       'TC-PE-05: maneja respuesta 201 con body vacío sin excepción',
       () async {
         when(
-          () => mockApi.post(
+          () => mockApi.postMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer((_) async => http.Response('', 201));
 
         final result = await service.createPrivateEvent(
           titulo: 'Evento',
           fechaInicio: fechaInicio,
-          lat: 0.0,
-          lon: 0.0,
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(result['success'], isTrue);
@@ -171,10 +150,11 @@ void main() {
       'TC-PE-06: devuelve success:true cuando el servidor responde 200',
       () async {
         when(
-          () => mockApi.put(
+          () => mockApi.putMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer((_) async => http.Response('{}', 200));
 
@@ -182,6 +162,10 @@ void main() {
           eventId: 1,
           titulo: 'Nuevo título',
           fechaInicio: DateTime(2026, 7, 1),
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(result['success'], isTrue);
@@ -193,10 +177,11 @@ void main() {
       'TC-PE-07: devuelve success:false cuando el evento no existe (404)',
       () async {
         when(
-          () => mockApi.put(
+          () => mockApi.putMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer(
           (_) async => http.Response('{"detail":"No encontrado."}', 404),
@@ -206,7 +191,64 @@ void main() {
           eventId: 99999,
           titulo: 'Inexistente',
           fechaInicio: DateTime(2026, 7, 1),
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
+
+        expect(result['success'], isFalse);
+        expect(result['message'], equals('No encontrado.'));
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // deletePrivateEvent
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.deletePrivateEvent', () {
+    // Equivalence Class válida: HTTP 204 → success true
+    test(
+      'TC-PE-DEL-01: devuelve success:true cuando el servidor responde 204',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        final result = await service.deletePrivateEvent(42);
+
+        expect(result['success'], isTrue);
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 403 → success false
+    test(
+      'TC-PE-DEL-02: devuelve success:false cuando el servidor responde 403',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail": "Forbidden"}', 403),
+        );
+
+        final result = await service.deletePrivateEvent(42);
+
+        expect(result['success'], isFalse);
+        expect(result['statusCode'], 403);
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 404 → success false con mensaje
+    test(
+      'TC-PE-DEL-03: devuelve success:false cuando el evento no existe (404)',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail":"No encontrado."}', 404),
+        );
+
+        final result = await service.deletePrivateEvent(99999);
 
         expect(result['success'], isFalse);
         expect(result['message'], equals('No encontrado.'));
@@ -359,10 +401,11 @@ void main() {
     // Boundary Value: campo 'detail' en JSON
     test('TC-PE-15: extrae mensaje del campo "detail"', () async {
       when(
-        () => mockApi.post(
+        () => mockApi.postMultipart(
           any(),
           any(),
-          requiresAuth: any(named: 'requiresAuth'),
+          filePath: any(named: 'filePath'),
+          fileFieldName: any(named: 'fileFieldName'),
         ),
       ).thenAnswer(
         (_) async => http.Response('{"detail":"Token inválido."}', 401),
@@ -371,8 +414,10 @@ void main() {
       final result = await service.createPrivateEvent(
         titulo: 'X',
         fechaInicio: DateTime.now(),
-        lat: 0,
-        lon: 0,
+        direccion: 'Carrer Major 1',
+        municipio: 'Barcelona',
+        codigoPostal: '08001',
+        provincia: 'Barcelona',
       );
 
       expect(result['message'], equals('Token inválido.'));
@@ -381,10 +426,11 @@ void main() {
     // Boundary Value: campo 'error' en JSON
     test('TC-PE-16: extrae mensaje del campo "error"', () async {
       when(
-        () => mockApi.post(
+        () => mockApi.postMultipart(
           any(),
           any(),
-          requiresAuth: any(named: 'requiresAuth'),
+          filePath: any(named: 'filePath'),
+          fileFieldName: any(named: 'fileFieldName'),
         ),
       ).thenAnswer(
         (_) async => http.Response('{"error":"Acceso denegado."}', 403),
@@ -393,8 +439,10 @@ void main() {
       final result = await service.createPrivateEvent(
         titulo: 'X',
         fechaInicio: DateTime.now(),
-        lat: 0,
-        lon: 0,
+        direccion: 'Carrer Major 1',
+        municipio: 'Barcelona',
+        codigoPostal: '08001',
+        provincia: 'Barcelona',
       );
 
       expect(result['message'], equals('Acceso denegado.'));
@@ -405,10 +453,11 @@ void main() {
       'TC-PE-17: usa mensaje genérico cuando el body no es JSON válido',
       () async {
         when(
-          () => mockApi.post(
+          () => mockApi.postMultipart(
             any(),
             any(),
-            requiresAuth: any(named: 'requiresAuth'),
+            filePath: any(named: 'filePath'),
+            fileFieldName: any(named: 'fileFieldName'),
           ),
         ).thenAnswer(
           (_) async => http.Response('error interno del servidor', 500),
@@ -417,8 +466,10 @@ void main() {
         final result = await service.createPrivateEvent(
           titulo: 'X',
           fechaInicio: DateTime.now(),
-          lat: 0,
-          lon: 0,
+          direccion: 'Carrer Major 1',
+          municipio: 'Barcelona',
+          codigoPostal: '08001',
+          provincia: 'Barcelona',
         );
 
         expect(

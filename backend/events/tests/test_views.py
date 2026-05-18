@@ -498,8 +498,10 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
             "titulo": "Mi Evento Privado",
             "descripcion": "Una descripción genial",
             "fecha_inicio": "2030-10-10",
-            "ubicacion_lat": "41.3851",
-            "ubicacion_lon": "2.1734",
+            "direccion": "Carrer de la Diputació, 185",
+            "municipio": "Barcelona",
+            "codigo_postal": "08011",
+            "provincia": "Barcelona",
             "max_participantes": 10,
         }
         response = self.client.post("/api/eventos-privados/", data, format="json")
@@ -517,28 +519,44 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         self.client.force_authenticate(user=self.user)
         data = {
             "fecha_inicio": "2030-10-10",
-            "ubicacion_lat": "41.3851",
-            "ubicacion_lon": "2.1734",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         response = self.client.post("/api/eventos-privados/", data, format="json")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_editar_siendo_creador_ok(self):
-        """Tests: editar siendo creador -> 200"""
+        """Tests: editar siendo creador -> 200 y ubicacion se preserva"""
         self.client.force_authenticate(user=self.user)
-        ubi = Ubicacion.objects.create(latitud="41.3851", longitud="2.1734")
+        ubi = Ubicacion.objects.create(
+            direccion="Carrer Original, 1",
+            municipio="Barcelona",
+            codigo_postal="08001",
+            region="Barcelona",
+        )
         evento = Evento.objects.create(
             titulo="Original", fecha_inicio=date(2030, 1, 1), ubicacion=ubi, tipo="usuario"
         )
         EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
 
         url_update = f"/api/eventos-privados/{evento.id}/"
-        data_update = {"titulo": "Evento Editado", "fecha_inicio": "2030-10-10"}
+        data_update = {
+            "titulo": "Evento Editado",
+            "fecha_inicio": "2030-10-10",
+            "direccion": "Carrer Nou, 99",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
+        }
 
         response_update = self.client.put(url_update, data_update, format="json")
         self.assertEqual(response_update.status_code, status.HTTP_200_OK)
         evento.refresh_from_db()
         self.assertEqual(evento.titulo, "Evento Editado")
+        ubi.refresh_from_db()
+        self.assertEqual(ubi.direccion, "Carrer Nou, 99")
 
     def test_editar_sin_ser_creador(self):
         """Tests: editar sin ser creador -> 403"""
@@ -553,6 +571,69 @@ class EventoPrivadoViewTest(_EventsSetupMixin, APITestCase):
         data_update = {"titulo": "Hack", "fecha_inicio": "2030-10-10"}
         response_update = self.client.put(url_update, data_update, format="json")
         self.assertEqual(response_update.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_eliminar_siendo_creador_ok(self):
+        """DELETE por el creador -> 204 y evento eliminado."""
+        self.client.force_authenticate(user=self.user)
+        ubi = Ubicacion.objects.create(
+            direccion="Carrer 1",
+            municipio="BCN",
+            codigo_postal="08001",
+            region="Barcelona",
+        )
+        evento = Evento.objects.create(
+            titulo="A Eliminar",
+            fecha_inicio=date(2030, 1, 1),
+            ubicacion=ubi,
+            tipo="usuario",
+        )
+        EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
+
+        response = self.client.delete(f"/api/eventos-privados/{evento.id}/eliminar/")
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Evento.objects.filter(id=evento.id).exists())
+        self.assertFalse(Ubicacion.objects.filter(id=ubi.id).exists())
+
+    def test_eliminar_sin_ser_creador(self):
+        """DELETE por otro usuario -> 403."""
+        ubi = Ubicacion.objects.create(
+            direccion="Carrer 1",
+            municipio="BCN",
+            codigo_postal="08001",
+            region="Barcelona",
+        )
+        evento = Evento.objects.create(
+            titulo="Ajeno",
+            fecha_inicio=date(2030, 1, 1),
+            ubicacion=ubi,
+            tipo="usuario",
+        )
+        EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
+
+        self.client.force_authenticate(user=self.other_user)
+        response = self.client.delete(f"/api/eventos-privados/{evento.id}/eliminar/")
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertTrue(Evento.objects.filter(id=evento.id).exists())
+
+    def test_eliminar_no_autenticado(self):
+        """DELETE sin auth -> 401."""
+        ubi = Ubicacion.objects.create(
+            direccion="Carrer 1",
+            municipio="BCN",
+            codigo_postal="08001",
+            region="Barcelona",
+        )
+        evento = Evento.objects.create(
+            titulo="Sin Auth",
+            fecha_inicio=date(2030, 1, 1),
+            ubicacion=ubi,
+            tipo="usuario",
+        )
+        EventoUsuario.objects.create(evento=evento, creador=self.user, visibilidad="privado")
+
+        self.client.force_authenticate(user=None)
+        response = self.client.delete(f"/api/eventos-privados/{evento.id}/eliminar/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 class EventoAceptarViewTest(_EventsSetupMixin, APITestCase):

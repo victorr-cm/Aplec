@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
@@ -20,22 +23,47 @@ class CreatePrivateEventScreen extends StatefulWidget {
 class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _latController = TextEditingController(text: '41.3851');
-  final _lonController = TextEditingController(text: '2.1734');
+  final _direccionController = TextEditingController();
+  final _municipioController = TextEditingController();
+  final _codigoPostalController = TextEditingController();
+  final _provinciaController = TextEditingController();
   final _maxParticipantsController = TextEditingController(text: '10');
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
   bool _isSubmitting = false;
+  String? _imagePath;
+
+  static final _emojiRe = RegExp(
+    r'[\u{1F300}-\u{1F9FF}'
+    r'\u{2600}-\u{27BF}'
+    r'\u{FE00}-\u{FE0F}'
+    r'\u{1FA00}-\u{1FAFF}'
+    r'\u{2300}-\u{23FF}'
+    r'\u{2B50}-\u{2B55}'
+    r'\u{200D}'
+    r'\u{FE0F}]',
+    unicode: true,
+  );
+
+  bool _containsEmoji(String text) => _emojiRe.hasMatch(text);
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _latController.dispose();
-    _lonController.dispose();
+    _direccionController.dispose();
+    _municipioController.dispose();
+    _codigoPostalController.dispose();
+    _provinciaController.dispose();
     _maxParticipantsController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked != null) setState(() => _imagePath = picked.path);
   }
 
   Future<void> _pickFechaInicio() async {
@@ -74,8 +102,10 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final lat = double.tryParse(_latController.text.trim());
-    final lon = double.tryParse(_lonController.text.trim());
+    final direccion = _direccionController.text.trim();
+    final municipio = _municipioController.text.trim();
+    final codigoPostal = _codigoPostalController.text.trim();
+    final provincia = _provinciaController.text.trim();
     final maxParticipantes =
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
@@ -83,12 +113,28 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
       _showMessage(l10n.titolObligatori, isError: true);
       return;
     }
-    if (lat == null || lon == null) {
-      _showMessage(l10n.latLonNumeriques, isError: true);
+    if (_containsEmoji(titulo)) {
+      _showMessage(l10n.titolNoEmojis, isError: true);
       return;
     }
     if (maxParticipantes <= 0) {
       _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
+      return;
+    }
+    if (direccion.isEmpty) {
+      _showMessage(l10n.direccioObligatoria, isError: true);
+      return;
+    }
+    if (municipio.isEmpty) {
+      _showMessage(l10n.municipiObligatori, isError: true);
+      return;
+    }
+    if (codigoPostal.isEmpty) {
+      _showMessage(l10n.codiPostalObligatori, isError: true);
+      return;
+    }
+    if (provincia.isEmpty) {
+      _showMessage(l10n.provinciaObligatoria, isError: true);
       return;
     }
 
@@ -100,9 +146,12 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         descripcion: descripcion,
         fechaInicio: _fechaInicio,
         fechaFin: _fechaFin,
-        lat: lat,
-        lon: lon,
+        direccion: direccion,
+        municipio: municipio,
+        codigoPostal: codigoPostal,
+        provincia: provincia,
         maxParticipantes: maxParticipantes,
+        imagePath: _imagePath,
       );
 
       if (!mounted) return;
@@ -198,16 +247,57 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
+              GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  height: 150,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey),
+                  ),
+                  child: _imagePath == null
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.add_a_photo,
+                              size: 40,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.afegirFoto,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            File(_imagePath!),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _direccionController,
+                decoration: InputDecoration(
+                  labelText: l10n.direccioLabel,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
-                      controller: _latController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      controller: _municipioController,
                       decoration: InputDecoration(
-                        labelText: l10n.latitudLabel,
+                        labelText: l10n.municipiLabel,
                         border: const OutlineInputBorder(),
                       ),
                     ),
@@ -215,17 +305,23 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: TextField(
-                      controller: _lonController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
+                      controller: _codigoPostalController,
+                      keyboardType: TextInputType.number,
                       decoration: InputDecoration(
-                        labelText: l10n.longitudLabel,
+                        labelText: l10n.codiPostalLabel,
                         border: const OutlineInputBorder(),
                       ),
                     ),
                   ),
                 ],
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _provinciaController,
+                decoration: InputDecoration(
+                  labelText: l10n.provinciaLabel,
+                  border: const OutlineInputBorder(),
+                ),
               ),
               const SizedBox(height: 12),
               TextField(
