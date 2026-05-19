@@ -9,6 +9,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_date
 
 from events.models import Categoria, Evento, EventoDataset, Ubicacion
+from events.services.air_track_client import importar_eventos_air_track
 
 
 class Command(BaseCommand):
@@ -88,7 +89,7 @@ class Command(BaseCommand):
         for page in self._paginar_api(options):
             for item in page:
                 if limit_total and creados >= limit_total:
-                    return
+                    break
                 resultado = self._procesar_item(item, categorias_db)
                 if resultado == "creado":
                     creados += 1
@@ -106,6 +107,17 @@ class Command(BaseCommand):
                 f"- Creados: {creados}\n"
                 f"- Saltados (ya existían): {saltados}\n"
                 f"- Errores: {errores}"
+            )
+        )
+
+        self.stdout.write("\nImportando eventos de AirTrack...")
+        air_track = importar_eventos_air_track(stdout=self.stdout)
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"AirTrack completado:\n"
+                f"- Creados: {air_track['creados']}\n"
+                f"- Actualizados: {air_track['actualizados']}\n"
+                f"- Errores: {air_track['errores']}"
             )
         )
 
