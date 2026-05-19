@@ -214,6 +214,13 @@ GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", "/api/google/
 GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT", "/")
 
 
+# ---------- AirTrack External API ----------
+AIR_TRACK_API_URL = env(
+    "AIR_TRACK_API_URL", "http://nattech.fib.upc.edu:40550/api/external/events"
+)
+AIR_TRACK_API_KEY = env("AIR_TRACK_API_KEY", "")
+
+
 # ---------- Misc ----------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
@@ -264,6 +271,8 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 
+EVENT_SYNC_INTERVAL_SECONDS = int(env("EVENT_SYNC_INTERVAL_SECONDS", 86400))
+
 CELERY_BEAT_SCHEDULE = {
     "send-event-reminders-every-hour": {
         "task": "notifications.tasks.check_upcoming_events_reminders",
@@ -272,6 +281,10 @@ CELERY_BEAT_SCHEDULE = {
     "check-user-inactivity-daily": {
         "task": "notifications.tasks.check_user_inactivity",
         "schedule": 86400.0,  # Cada 24 horas (una vez al día)
+    },
+    "sync-dataset-events": {
+        "task": "events.tasks.sync_dataset_events",
+        "schedule": float(EVENT_SYNC_INTERVAL_SECONDS),
     },
 }
 

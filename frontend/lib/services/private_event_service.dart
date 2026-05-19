@@ -15,6 +15,8 @@ class PrivateEventService {
     required String municipio,
     required String codigoPostal,
     required String provincia,
+    double? lat,
+    double? lon,
     String descripcion = '',
     DateTime? fechaFin,
     int maxParticipantes = 1,
@@ -33,6 +35,12 @@ class PrivateEventService {
 
     if (fechaFin != null) {
       fields['fecha_fin'] = _toYmd(fechaFin);
+    }
+    if (lat != null) {
+      fields['ubicacion_lat'] = lat.toStringAsFixed(6);
+    }
+    if (lon != null) {
+      fields['ubicacion_lon'] = lon.toStringAsFixed(6);
     }
 
     final response = await _apiService.postMultipart(
@@ -97,6 +105,8 @@ class PrivateEventService {
     required String municipio,
     required String codigoPostal,
     required String provincia,
+    double? lat,
+    double? lon,
     String descripcion = '',
     DateTime? fechaFin,
     int? maxParticipantes,
@@ -117,6 +127,12 @@ class PrivateEventService {
     }
     if (maxParticipantes != null) {
       fields['max_participantes'] = maxParticipantes.toString();
+    }
+    if (lat != null) {
+      fields['ubicacion_lat'] = lat.toStringAsFixed(6);
+    }
+    if (lon != null) {
+      fields['ubicacion_lon'] = lon.toStringAsFixed(6);
     }
 
     final response = await _apiService.putMultipart(

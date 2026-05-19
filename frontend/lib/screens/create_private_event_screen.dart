@@ -203,6 +203,8 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         municipio: municipio,
         codigoPostal: codigoPostal,
         provincia: provincia,
+        lat: _currentLocation.latitude,
+        lon: _currentLocation.longitude,
         maxParticipantes: maxParticipantes,
         imagePath: _imagePath,
       );

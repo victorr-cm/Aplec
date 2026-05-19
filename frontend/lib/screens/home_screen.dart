@@ -17,12 +17,97 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+const Map<String, List<String>> kHomeLocationOptions = {
+  'Barcelona': ['ciudad', 'barcelona'],
+  'Girona': ['ciudad', 'girona'],
+  'Lleida': ['ciudad', 'lleida'],
+  'Tarragona': ['ciudad', 'tarragona'],
+};
+
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _debounce;
   String _searchQuery = '';
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
+
+  // Filter state
+  String? _selectedLocation;
+  DateTime? _selectedDate;
+  DateTimeRange? _selectedDateRange;
+  String _dateQuickFilter = '';
+  RangeValues _priceRange = const RangeValues(0, 200);
+  String _priceType = '';
+
+  bool _hasActiveFilters() {
+    return _selectedLocation != null ||
+        _selectedDate != null ||
+        _selectedDateRange != null ||
+        _priceType.isNotEmpty;
+  }
+
+  void _applyFiltersToProvider() {
+    String? ciudadParam;
+    String? comarcaParam;
+    if (_selectedLocation != null &&
+        kHomeLocationOptions.containsKey(_selectedLocation)) {
+      final option = kHomeLocationOptions[_selectedLocation]!;
+      if (option[0] == 'comarca') {
+        comarcaParam = option[1];
+      } else {
+        ciudadParam = option[1];
+      }
+    }
+
+    final double? precioMax =
+        (_priceType == 'gratis' || _priceRange.end >= 200.0)
+        ? null
+        : _priceRange.end;
+
+    final today = DateTime.now();
+    final defaultFechaDesde = DateTime(today.year, today.month, today.day);
+    final fechaDesde =
+        _selectedDate ?? _selectedDateRange?.start ?? defaultFechaDesde;
+    final fechaHasta = _selectedDate ?? _selectedDateRange?.end;
+
+    context.read<EventProvider>().loadCategoriesAndEvents(
+      ciudad: ciudadParam,
+      comarca: comarcaParam,
+      fechaDesde: fechaDesde,
+      fechaHasta: fechaHasta,
+      precioMax: precioMax,
+      esGratuito: _priceType == 'gratis'
+          ? true
+          : (_priceType == 'pago' ? false : null),
+    );
+  }
+
+  void _openFilterDrawer() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => _HomeFilterDrawer(
+        selectedLocation: _selectedLocation,
+        dateQuickFilter: _dateQuickFilter,
+        selectedDate: _selectedDate,
+        selectedDateRange: _selectedDateRange,
+        priceRange: _priceRange,
+        priceType: _priceType,
+        onApply: (loc, dateQuick, singleDate, dateRange, pRange, pType) {
+          setState(() {
+            _selectedLocation = loc;
+            _dateQuickFilter = dateQuick;
+            _selectedDate = singleDate;
+            _selectedDateRange = dateRange;
+            _priceRange = pRange;
+            _priceType = pType;
+          });
+          _applyFiltersToProvider();
+        },
+      ),
+    );
+  }
 
   bool _isVirtual(String? modalidad) {
     final normalized = (modalidad ?? '').toLowerCase();
@@ -153,9 +238,11 @@ class _HomeScreenState extends State<HomeScreen> {
           _buildHeader(),
           _buildSearchBar(l10n),
           if (_searchQuery.isEmpty) ...[
-            _buildSectionTitle(l10n.recomanatsPerATu),
-            _buildRecommendedSection(provider),
-            const SizedBox(height: 8),
+            if (!_hasActiveFilters()) ...[
+              _buildSectionTitle(l10n.recomanatsPerATu),
+              _buildRecommendedSection(provider),
+              const SizedBox(height: 8),
+            ],
             if (provider.isLoadingCategories)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 40),
@@ -359,42 +446,147 @@ class _HomeScreenState extends State<HomeScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
         children: [
-          Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(15),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.1),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
+                  ),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: InputDecoration(
+                      hintText: l10n.cercaHintText,
+                      hintStyle: const TextStyle(
+                        color: Colors.grey,
+                        fontSize: 15,
+                      ),
+                      prefixIcon: const Icon(Icons.search, color: Colors.grey),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.close, color: Colors.grey),
+                              onPressed: () {
+                                _searchController.clear();
+                                _onSearchChanged('');
+                                FocusScope.of(context).unfocus();
+                              },
+                            )
+                          : null,
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    ),
+                    onChanged: _onSearchChanged,
+                  ),
                 ),
-              ],
-            ),
-            child: TextField(
-              controller: _searchController,
-              decoration: InputDecoration(
-                hintText: l10n.cercaHintText,
-                hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
-                prefixIcon: const Icon(Icons.search, color: Colors.grey),
-                suffixIcon: _searchQuery.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(Icons.close, color: Colors.grey),
-                        onPressed: () {
-                          _searchController.clear();
-                          _onSearchChanged('');
-                          FocusScope.of(context).unfocus();
-                        },
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(vertical: 15),
               ),
-              onChanged: _onSearchChanged,
-            ),
+              const SizedBox(width: 10),
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: IconButton(
+                  icon: const Icon(
+                    Icons.tune_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                  onPressed: _openFilterDrawer,
+                ),
+              ),
+            ],
           ),
+          if (_hasActiveFilters()) _buildActiveFiltersBar(),
           if (_searchQuery.isNotEmpty) _buildSearchSuggestions(),
         ],
+      ),
+    );
+  }
+
+  Widget _buildActiveFiltersBar() {
+    final chips = <Widget>[];
+
+    if (_selectedLocation != null) {
+      chips.add(
+        _filterChip(_selectedLocation!, () {
+          setState(() => _selectedLocation = null);
+          _applyFiltersToProvider();
+        }),
+      );
+    }
+    if (_selectedDate != null) {
+      final label =
+          '${_selectedDate!.day}/${_selectedDate!.month}/${_selectedDate!.year}';
+      chips.add(
+        _filterChip(label, () {
+          setState(() => _selectedDate = null);
+          _applyFiltersToProvider();
+        }),
+      );
+    }
+    if (_selectedDateRange != null) {
+      final label =
+          '${_selectedDateRange!.start.day}/${_selectedDateRange!.start.month} – ${_selectedDateRange!.end.day}/${_selectedDateRange!.end.month}';
+      chips.add(
+        _filterChip(label, () {
+          setState(() => _selectedDateRange = null);
+          _applyFiltersToProvider();
+        }),
+      );
+    }
+    if (_priceType.isNotEmpty) {
+      final l10n = AppLocalizations.of(context)!;
+      final label = _priceType == 'gratis' ? l10n.gratuit : l10n.dePagament;
+      chips.add(
+        _filterChip(label, () {
+          setState(() {
+            _priceType = '';
+            _priceRange = const RangeValues(0, 200);
+          });
+          _applyFiltersToProvider();
+        }),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: SizedBox(
+        height: 40,
+        child: ListView(scrollDirection: Axis.horizontal, children: chips),
+      ),
+    );
+  }
+
+  Widget _filterChip(String label, VoidCallback onRemove) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Chip(
+        label: Text(
+          label,
+          style: const TextStyle(fontSize: 12, color: Colors.white),
+        ),
+        backgroundColor: AppColors.primary,
+        deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+        onDeleted: onRemove,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        side: BorderSide.none,
       ),
     );
   }
@@ -611,5 +803,493 @@ class _HomeScreenState extends State<HomeScreen> {
         },
       ),
     );
+  }
+}
+
+class _HomeFilterDrawer extends StatefulWidget {
+  final String? selectedLocation;
+  final String dateQuickFilter;
+  final DateTime? selectedDate;
+  final DateTimeRange? selectedDateRange;
+  final RangeValues priceRange;
+  final String priceType;
+  final void Function(
+    String? location,
+    String dateQuick,
+    DateTime? singleDate,
+    DateTimeRange? dateRange,
+    RangeValues priceRange,
+    String priceType,
+  )
+  onApply;
+
+  const _HomeFilterDrawer({
+    required this.selectedLocation,
+    required this.dateQuickFilter,
+    required this.selectedDate,
+    required this.selectedDateRange,
+    required this.priceRange,
+    required this.priceType,
+    required this.onApply,
+  });
+
+  @override
+  State<_HomeFilterDrawer> createState() => _HomeFilterDrawerState();
+}
+
+class _HomeFilterDrawerState extends State<_HomeFilterDrawer> {
+  late String? _location;
+  late String _dateQuick;
+  late DateTime? _startDate;
+  late DateTime? _endDate;
+  late RangeValues _priceRange;
+  late String _priceType;
+
+  static final List<String> _allLocations = kHomeLocationOptions.keys.toList();
+
+  @override
+  void initState() {
+    super.initState();
+    _location = widget.selectedLocation;
+    _dateQuick = widget.dateQuickFilter;
+    _startDate = widget.selectedDate ?? widget.selectedDateRange?.start;
+    _endDate = widget.selectedDateRange?.end ?? widget.selectedDate;
+    _priceRange = widget.priceRange;
+    _priceType = widget.priceType;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return DraggableScrollableSheet(
+      initialChildSize: 0.85,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 12, bottom: 8),
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      l10n.filtres,
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        fontFamily: 'Outfit',
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        setState(() {
+                          _location = null;
+                          _dateQuick = '';
+                          _startDate = null;
+                          _endDate = null;
+                          _priceRange = const RangeValues(0, 200);
+                          _priceType = '';
+                        });
+                      },
+                      child: Text(
+                        l10n.netejaFiltres,
+                        style: const TextStyle(
+                          color: AppColors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  controller: scrollController,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  children: [
+                    _buildLocationSection(),
+                    const SizedBox(height: 24),
+                    _buildDateSection(),
+                    const SizedBox(height: 24),
+                    _buildPriceSection(),
+                    const SizedBox(height: 30),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 54,
+                  child: ElevatedButton(
+                    onPressed: () {
+                      widget.onApply(
+                        _location,
+                        _dateQuick,
+                        _startDate,
+                        _endDate != null &&
+                                _startDate != null &&
+                                _endDate != _startDate
+                            ? DateTimeRange(start: _startDate!, end: _endDate!)
+                            : null,
+                        _priceRange,
+                        _priceType,
+                      );
+                      Navigator.pop(context);
+                    },
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                      textStyle: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        fontFamily: 'Outfit',
+                      ),
+                    ),
+                    child: Text(l10n.aplicaFiltres),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildLocationSection() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(Icons.location_on_outlined, l10n.ubicacioLabel),
+        const SizedBox(height: 10),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            color: Colors.grey[100],
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: _location,
+              isExpanded: true,
+              hint: Text(l10n.seleccionaUbicacio),
+              icon: const Icon(Icons.keyboard_arrow_down),
+              borderRadius: BorderRadius.circular(12),
+              items: _allLocations.map((loc) {
+                return DropdownMenuItem(value: loc, child: Text(loc));
+              }).toList(),
+              onChanged: (value) => setState(() => _location = value),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDateSection() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(Icons.calendar_today_outlined, l10n.data),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _startDate ?? now,
+                    firstDate: now,
+                    lastDate: now.add(const Duration(days: 365)),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: AppColors.primary,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _startDate = picked;
+                      if (_endDate != null && _endDate!.isBefore(_startDate!)) {
+                        _endDate = _startDate;
+                      }
+                    });
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _startDate != null
+                              ? _formatDate(_startDate!)
+                              : AppLocalizations.of(context)!.iniciData,
+                          style: TextStyle(
+                            color: _startDate != null
+                                ? Colors.black87
+                                : Colors.grey[600],
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: Text(
+                '—',
+                style: TextStyle(
+                  fontSize: 18,
+                  color: Colors.grey[500],
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final now = DateTime.now();
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _endDate ?? _startDate ?? now,
+                    firstDate: _startDate ?? now,
+                    lastDate: now.add(const Duration(days: 365)),
+                    builder: (context, child) {
+                      return Theme(
+                        data: Theme.of(context).copyWith(
+                          colorScheme: const ColorScheme.light(
+                            primary: AppColors.primary,
+                            onPrimary: Colors.white,
+                            surface: Colors.white,
+                            onSurface: Colors.black,
+                          ),
+                        ),
+                        child: child!,
+                      );
+                    },
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _endDate = picked;
+                    });
+                  }
+                },
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey[100],
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.calendar_today,
+                        color: AppColors.primary,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          _endDate != null
+                              ? _formatDate(_endDate!)
+                              : AppLocalizations.of(context)!.finalData,
+                          style: TextStyle(
+                            color: _endDate != null
+                                ? Colors.black87
+                                : Colors.grey[600],
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPriceSection() {
+    final l10n = AppLocalizations.of(context)!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(Icons.euro_outlined, l10n.preuLabel),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            _priceToggle(l10n.gratuit, 'gratis'),
+            const SizedBox(width: 10),
+            _priceToggle(l10n.dePagament, 'pago'),
+          ],
+        ),
+        const SizedBox(height: 16),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              '${_priceRange.start.round()} €',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+            Text(
+              '${_priceRange.end.round()} €',
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+              ),
+            ),
+          ],
+        ),
+        SliderTheme(
+          data: SliderThemeData(
+            activeTrackColor: AppColors.primary,
+            inactiveTrackColor: Colors.grey[200],
+            thumbColor: AppColors.primary,
+            overlayColor: AppColors.primary.withValues(alpha: 0.15),
+            rangeThumbShape: const RoundRangeSliderThumbShape(
+              enabledThumbRadius: 10,
+            ),
+          ),
+          child: RangeSlider(
+            values: _priceRange,
+            min: 0,
+            max: 200,
+            divisions: 40,
+            labels: RangeLabels(
+              '${_priceRange.start.round()} €',
+              _priceRange.end >= 200
+                  ? AppLocalizations.of(context)!.maxAbreviatura
+                  : '${_priceRange.end.round()} €',
+            ),
+            onChanged: (values) {
+              setState(() {
+                _priceRange = values;
+                _priceType = '';
+              });
+            },
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _priceToggle(String label, String value) {
+    final selected = _priceType == value;
+    return Expanded(
+      child: OutlinedButton(
+        onPressed: () {
+          setState(() {
+            _priceType = selected ? '' : value;
+            if (_priceType == 'gratis') {
+              _priceRange = const RangeValues(0, 0);
+            } else if (_priceType == 'pago') {
+              _priceRange = const RangeValues(1, 200);
+            }
+          });
+        },
+        style: OutlinedButton.styleFrom(
+          backgroundColor: selected ? AppColors.primary : Colors.white,
+          foregroundColor: selected ? Colors.white : Colors.black87,
+          side: BorderSide(
+            color: selected ? AppColors.primary : Colors.grey[300]!,
+          ),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 12),
+        ),
+        child: Text(label, style: const TextStyle(fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+
+  Widget _sectionTitle(IconData icon, String title) {
+    return Row(
+      children: [
+        Icon(icon, size: 20, color: AppColors.primary),
+        const SizedBox(width: 8),
+        Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            fontFamily: 'Outfit',
+          ),
+        ),
+      ],
+    );
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 }
