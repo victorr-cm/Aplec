@@ -68,6 +68,9 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     final fechaInicio = _parseDate(raw['fecha_inicio']);
     final fechaFin = _parseDate(raw['fecha_fin']);
     final imagenUrl = raw['imagen_url']?.toString();
+    final ocultarFechas = raw['ocultar_fechas'] == true;
+    final esPermanente = raw['es_permanente'] == true;
+    final modalidad = raw['modalidad']?.toString();
 
     final ubicacion = raw['ubicacion'] as Map<String, dynamic>? ?? {};
     final direccion = (ubicacion['direccion'] ?? '').toString();
@@ -89,6 +92,9 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
       codigoPostal: codigoPostal,
       provincia: provincia,
       imagenUrl: imagenUrl,
+      ocultarFechas: ocultarFechas,
+      esPermanente: esPermanente,
+      modalidad: modalidad,
     );
   }
 
@@ -108,6 +114,31 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     final m = date.month.toString().padLeft(2, '0');
     final y = date.year.toString();
     return '$d/$m/$y';
+  }
+
+  bool _isVirtual(String? modalidad) {
+    final normalized = (modalidad ?? '').toLowerCase();
+    return normalized.contains('virtual') ||
+        normalized.contains('no presencial') ||
+        normalized.contains('en linea') ||
+        normalized.contains('en línia') ||
+        normalized.contains('online') ||
+        normalized.contains('digital');
+  }
+
+  bool _hasWildcardDate(DateTime? fechaInicio, DateTime? fechaFin) {
+    return (fechaInicio?.year == 9999) || (fechaFin?.year == 9999);
+  }
+
+  String _formatEventDateLabel(OwnedEventModel event) {
+    final hideDates =
+        event.ocultarFechas ||
+        event.esPermanente ||
+        _hasWildcardDate(event.fechaInicio, event.fechaFin);
+    if (hideDates) {
+      return _isVirtual(event.modalidad) ? 'Actividad Virtual' : 'Permanent';
+    }
+    return _formatDate(event.fechaInicio);
   }
 
   Future<void> _openEdit(OwnedEventModel event) async {
@@ -216,7 +247,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '${l10n.iniciColon} ${_formatDate(event.fechaInicio)}',
+                  '${l10n.iniciColon} ${_formatEventDateLabel(event)}',
                   style: TextStyle(color: Colors.grey.shade700),
                 ),
                 Text(

@@ -57,6 +57,7 @@ INSTALLED_APPS = ["daphne"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.UTF8CharsetMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -118,6 +119,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Charset configuration for proper UTF-8 handling
+FILE_CHARSET = "utf-8"
+DEFAULT_CHARSET = "utf-8"
+
 
 # ---------- Archivos estáticos y media ----------
 
@@ -153,6 +158,9 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
     },
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
 }
 
 
