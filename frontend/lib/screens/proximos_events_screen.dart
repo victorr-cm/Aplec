@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../gen_l10n/app_localizations.dart';
-import '../services/event_service.dart';
+import '../providers/event_provider.dart';
 import '../services/proximos_events_service.dart';
 import '../utils/constants.dart';
+import 'event_detail_screen.dart';
 
 class ProximosEventsScreen extends StatefulWidget {
-  const ProximosEventsScreen({super.key});
+  final ProximosEventsService? serviceOverride;
+
+  const ProximosEventsScreen({super.key, this.serviceOverride});
 
   @override
   State<ProximosEventsScreen> createState() => _ProximosEventsScreenState();
 }
 
 class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
-  final ProximosEventsService _service = ProximosEventsService();
+  late final ProximosEventsService _service;
 
   bool _isLoading = true;
   String? _error;
@@ -23,6 +27,7 @@ class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
   @override
   void initState() {
     super.initState();
+    _service = widget.serviceOverride ?? ProximosEventsService();
     _loadProximos();
   }
 
@@ -210,68 +215,46 @@ class _ProximoEventoCard extends StatefulWidget {
 }
 
 class _ProximoEventoCardState extends State<_ProximoEventoCard> {
-  bool _isUnregistering = false;
-  final EventService _eventService = EventService();
+  bool _isNavigating = false;
 
-  Future<void> _showUnregisterDialog() async {
+  Future<void> _navigateToDetail(BuildContext context) async {
+    setState(() => _isNavigating = true);
+
+    final provider = context.read<EventProvider>();
     final l10n = AppLocalizations.of(context)!;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(
-          l10n.cancelarInscripcio,
-          style: const TextStyle(
-            fontFamily: 'Outfit',
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Text(
-          l10n.cancelarInscripcioMissatge,
-          style: const TextStyle(fontFamily: 'Outfit'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: Text(
-              l10n.cancelar,
-              style: const TextStyle(fontFamily: 'Outfit'),
-            ),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(
-              l10n.confirmar,
-              style: const TextStyle(fontFamily: 'Outfit'),
-            ),
-          ),
-        ],
-      ),
-    );
 
-    if (!mounted || confirmed != true) return;
-
-    setState(() => _isUnregistering = true);
-
-    final result = await _eventService.unregisterAttendance(
-      widget.event.eventoId,
+    final fullEvent = await provider.getEventById(
+      widget.event.eventoId.toString(),
     );
 
     if (!mounted) return;
 
-    if (result['success'] == true) {
-      widget.onUnregistered();
-    } else {
-      setState(() => _isUnregistering = false);
+    if (fullEvent == null) {
+      setState(() => _isNavigating = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            result['message']?.toString() ??
-                AppLocalizations.of(context)!.errorCancellarInscripcio,
+            l10n.noPodenCarregarDetalls,
             style: const TextStyle(fontFamily: 'Outfit'),
           ),
         ),
       );
+      return;
+    }
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            EventDetailScreen(event: fullEvent, isAttending: true),
+      ),
+    );
+
+    if (!mounted) return;
+    setState(() => _isNavigating = false);
+
+    if (result == true) {
+      widget.onUnregistered();
     }
   }
 
@@ -322,119 +305,98 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
 
     return Stack(
       children: [
-        Container(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.06),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
-              ),
-            ],
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.only(
-                  topLeft: Radius.circular(16),
-                  bottomLeft: Radius.circular(16),
+        InkWell(
+          onTap: _isNavigating ? null : () => _navigateToDetail(context),
+          borderRadius: BorderRadius.circular(16),
+          child: Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.06),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
                 ),
-                child: SizedBox(
-                  width: 90,
-                  height: 110,
-                  child: hasImage
-                      ? Image.network(
-                          widget.event.imagenUrl!,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, _) => _imageFallback(),
-                        )
-                      : _imageFallback(),
+              ],
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(16),
+                    bottomLeft: Radius.circular(16),
+                  ),
+                  child: SizedBox(
+                    width: 90,
+                    height: 110,
+                    child: hasImage
+                        ? Image.network(
+                            widget.event.imagenUrl!,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, _) =>
+                                _imageFallback(),
+                          )
+                        : _imageFallback(),
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (widget.event.categoria != null)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 3,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            widget.event.categoria!,
-                            style: const TextStyle(
-                              fontFamily: 'Outfit',
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: AppColors.primary,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (widget.event.categoria != null)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
                             ),
-                          ),
-                        ),
-                      if (widget.event.categoria != null)
-                        const SizedBox(height: 6),
-                      Text(
-                        widget.event.titulo,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Outfit',
-                          fontWeight: FontWeight.w700,
-                          fontSize: 14,
-                          color: Colors.black87,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.calendar_today_outlined,
-                            size: 12,
-                            color: AppColors.primary,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
+                            decoration: BoxDecoration(
+                              color: AppColors.primary.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
                             child: Text(
-                              _dateRangeOrLabel(locale),
-                              style: TextStyle(
+                              widget.event.categoria!,
+                              style: const TextStyle(
                                 fontFamily: 'Outfit',
-                                fontSize: 12,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.primary,
-                                fontWeight: FontWeight.w500,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
-                        ],
-                      ),
-                      if (widget.event.ciudad != null &&
-                          widget.event.ciudad!.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        if (widget.event.categoria != null)
+                          const SizedBox(height: 6),
+                        Text(
+                          widget.event.titulo,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Outfit',
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: Colors.black87,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
                         Row(
                           children: [
                             Icon(
-                              Icons.location_on_outlined,
+                              Icons.calendar_today_outlined,
                               size: 12,
-                              color: Colors.grey.shade500,
+                              color: AppColors.primary,
                             ),
                             const SizedBox(width: 4),
                             Expanded(
                               child: Text(
-                                widget.event.ciudad!,
+                                _dateRangeOrLabel(locale),
                                 style: TextStyle(
                                   fontFamily: 'Outfit',
                                   fontSize: 12,
-                                  color: Colors.grey.shade600,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w500,
                                 ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -442,82 +404,90 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                             ),
                           ],
                         ),
-                      ],
-                      const SizedBox(height: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.primary.withValues(alpha: 0.08),
-                          borderRadius: BorderRadius.circular(6),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.event_available_rounded,
-                              size: 11,
-                              color: AppColors.primary,
-                            ),
-                            const SizedBox(width: 3),
-                            Text(
-                              l10n.registratBadge,
-                              style: TextStyle(
-                                fontFamily: 'Outfit',
-                                fontSize: 11,
-                                color: AppColors.primary,
-                                fontWeight: FontWeight.w500,
+                        if (widget.event.ciudad != null &&
+                            widget.event.ciudad!.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.location_on_outlined,
+                                size: 12,
+                                color: Colors.grey.shade500,
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: Text(
+                                  widget.event.ciudad!,
+                                  style: TextStyle(
+                                    fontFamily: 'Outfit',
+                                    fontSize: 12,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 7,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withValues(alpha: 0.08),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.event_available_rounded,
+                                size: 11,
+                                color: AppColors.primary,
+                              ),
+                              const SizedBox(width: 3),
+                              Text(
+                                l10n.registratBadge,
+                                style: TextStyle(
+                                  fontFamily: 'Outfit',
+                                  fontSize: 11,
+                                  color: AppColors.primary,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (_isNavigating)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.65),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: AppColors.primary,
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-        ),
-        Positioned(
-          top: 2,
-          right: 2,
-          child: _isUnregistering
-              ? const SizedBox(
-                  width: 32,
-                  height: 32,
-                  child: Center(
-                    child: SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                  ),
-                )
-              : PopupMenuButton<String>(
-                  padding: EdgeInsets.zero,
-                  icon: Icon(
-                    Icons.more_vert,
-                    size: 18,
-                    color: Colors.grey.shade400,
-                  ),
-                  itemBuilder: (ctx) => [
-                    PopupMenuItem(
-                      value: 'unregister',
-                      child: Text(
-                        l10n.cancelarInscripcio,
-                        style: const TextStyle(fontFamily: 'Outfit'),
-                      ),
-                    ),
-                  ],
-                  onSelected: (_) => _showUnregisterDialog(),
-                ),
-        ),
       ],
     );
   }
