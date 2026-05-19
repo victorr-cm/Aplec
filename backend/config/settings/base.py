@@ -214,6 +214,13 @@ GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", "/api/google/
 GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT", "/")
 
 
+# ---------- AirTrack External API ----------
+AIR_TRACK_API_URL = env(
+    "AIR_TRACK_API_URL", "http://nattech.fib.upc.edu:40550/api/external/events"
+)
+AIR_TRACK_API_KEY = env("AIR_TRACK_API_KEY", "")
+
+
 # ---------- Misc ----------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
