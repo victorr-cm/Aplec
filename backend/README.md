@@ -82,7 +82,27 @@ El sistema permite importar eventos culturales directamente desde el portal de D
   Puedes personalizar la importación pasando variables al comando `make`:
   - `LIMIT`: Limitar el número de registros (ej: `make import-dataset LIMIT=50`).
   - `DESDE`: Importar eventos desde una fecha YYYY-MM-DD (ej: `make import-dataset DESDE=2026-06-01`).
-  - `SOLO_ACTIVOS`: Vacío para importar todo el histórico con eventos ya finalizados(ej: `make import-dataset SOLO_ACTIVOS=""`).
+  - `SOLO_ACTIVOS`: Vacío para importar todo el histórico con eventos ya finalizados (ej: `make import-dataset SOLO_ACTIVOS=""`).
+  - `make import-dataset-futuros`: Solo eventos con `fecha_inicio >= hoy` (mismo criterio que la sync automática).
+
+### Filtros de fecha
+
+| Flag / Make | Criterio |
+|-------------|----------|
+| `--solo-activos` | Eventos que **no han terminado** (`fecha_fin >= hoy`, o sin fin y inicio reciente). Incluye eventos que empezaron hace días pero siguen activos. |
+| `--solo-futuros` | Eventos que **empiezan hoy o después** (`data_inici >= hoy`). |
+
+### Sincronización automática (Celery Beat)
+
+La tarea `events.tasks.sync_dataset_events` importa periódicamente eventos futuros nuevos del dataset (idempotente: no duplica por `external_id`).
+
+- **Intervalo**: variable de entorno `EVENT_SYNC_INTERVAL_SECONDS` (por defecto `86400`, una vez al día).
+- **Servicios**: en desarrollo, `celery-worker` y `celery-beat` del `docker-compose.yml`; en producción, los mismos servicios en `docker-compose.prod.yml`.
+- **Prueba manual** (equivalente a una ejecución de la tarea):
+
+  ```bash
+  docker compose exec web python manage.py importar_dades_obertes --solo-futuros
+  ```
 
 ## Ejecución con Docker
 
@@ -159,6 +179,7 @@ Ejecuta `make help` para ver la lista en la terminal.
 | `make showmigrations` | Ver estado de migraciones |
 | `make check`      | Verificar configuración Django |
 | `make import-dataset` | Importar eventos desde el dataset oficial |
+| `make import-dataset-futuros` | Importar solo eventos futuros (sync manual) |
 
 ### Utilidades
 
