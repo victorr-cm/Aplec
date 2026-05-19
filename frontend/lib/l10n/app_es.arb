@@ -251,6 +251,12 @@
   "eliminant": "Eliminando...",
   "cancelarInscripcio": "Cancelar inscripción",
   "cancelarInscripcioMissatge": "¿Seguro que quieres cancelar tu inscripción en este evento?",
-  "confirmar": "Confirmar",
-  "errorCancellarInscripcio": "No se pudo cancelar la inscripción."
+  "errorCancellarInscripcio": "No se pudo cancelar la inscripción.",
+  
+  "configuracioNotificacions": "Configuración de notificaciones",
+  "solicitudsAcceso": "Solicitudes de acceso",
+  "recordatoris": "Recordatorios",
+  "decisions": "Decisiones",
+  "missatgesChat": "Mensajes de chat",
+  "alertesInactivitat": "Alertas de inactividad"
 }
