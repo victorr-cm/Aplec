@@ -116,6 +116,7 @@
   "solicitarUnirse": "Request to join",
   "reservarEntrades": "Book / Tickets",
   "assistire": "I'll attend",
+  "yaAsistiras": "You are already attending this event",
   "chatDelEsdeveniment": "Event chat",
   "solicitudEnviadaCorrectament": "Request sent successfully",
   "guardarAGoogleCalendar": "Save to Google Calendar?",

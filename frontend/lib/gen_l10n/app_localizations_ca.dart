@@ -333,6 +333,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get assistire => 'Assistiré';
 
   @override
+  String get yaAsistiras => 'Ja assistiràs a aquest esdeveniment';
+
+  @override
   String get chatDelEsdeveniment => 'Xat de l\'esdeveniment';
 
   @override

@@ -401,4 +401,66 @@ void main() {
       },
     );
   });
+
+  // ─────────────────────────────────────────────────────────────────
+  // registerAttendance
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.registerAttendance', () {
+    test('returns success: true when server returns 201', () async {
+      when(
+        () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 201));
+
+      final result = await service.registerAttendance(42);
+      expect(result['success'], isTrue);
+    });
+
+    test('returns success: false and already_registered: true on 409', () async {
+      when(
+        () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 409));
+
+      final result = await service.registerAttendance(42);
+      expect(result['success'], isFalse);
+      expect(result['already_registered'], isTrue);
+      expect(result['message'], equals('Ya asistirás a este evento'));
+    });
+
+    test('returns success: false and already_registered: true on 400 with unique error', () async {
+      final body = jsonEncode({
+        'non_field_errors': ['Los campos user, evento deben formar un conjunto único.']
+      });
+      when(
+        () => mockApi.post(any(), any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response(body, 400));
+
+      final result = await service.registerAttendance(42);
+      expect(result['success'], isFalse);
+      expect(result['already_registered'], isTrue);
+      expect(result['message'], equals('Ya asistirás a este evento'));
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // isAttending
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.isAttending', () {
+    test('returns true when server returns 200', () async {
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 200));
+
+      final result = await service.isAttending(42);
+      expect(result, isTrue);
+    });
+
+    test('returns false when server returns 404', () async {
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 404));
+
+      final result = await service.isAttending(42);
+      expect(result, isFalse);
+    });
+  });
 }
