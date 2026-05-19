@@ -15,8 +15,9 @@ class NotificationService {
         final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
         return data.cast<Map<String, dynamic>>();
       } else {
-        if (kDebugMode)
+        if (kDebugMode) {
           debugPrint('Error getting notifications: ${response.body}');
+        }
         return [];
       }
     } catch (e) {

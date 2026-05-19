@@ -14,7 +14,6 @@ import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
 import '../utils/constants.dart';
-import '../widgets/notification_bell.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -1186,7 +1185,7 @@ class _NotificationSettingsSheet extends StatelessWidget {
               );
             }
           },
-          activeColor: AppColors.primary,
+          activeThumbColor: AppColors.primary,
           secondary: Icon(icon, color: AppColors.primary),
           title: Text(
             title,

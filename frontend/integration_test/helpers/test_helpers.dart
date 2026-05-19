@@ -22,6 +22,7 @@ import 'package:aplec/services/badge_service.dart';
 import 'package:aplec/services/private_event_service.dart';
 import 'package:aplec/services/saved_event_service.dart';
 import 'package:aplec/services/swipe_service.dart';
+import 'package:aplec/services/notification_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:mocktail/mocktail.dart';
@@ -40,6 +41,8 @@ class MockPrivateEventService extends Mock implements PrivateEventService {}
 class MockSwipeService extends Mock implements SwipeService {}
 
 class MockBadgeService extends Mock implements BadgeService {}
+
+class MockNotificationService extends Mock implements NotificationService {}
 
 // ─── Pantalla stub para rutas de navegación ───────────────────────────────────
 
@@ -216,6 +219,7 @@ Widget buildAppFromMain({
   required MockApiServiceFiltros mockFiltros,
   MockPrivateEventService? mockPrivateEvent,
   MockSwipeService? mockSwipe,
+  MockNotificationService? mockNotification,
 }) {
   // Llamado aquí (dentro del cuerpo del test) para envolver el handler del
   // binding, que se instala al inicio de cada test body. Así el HandshakeException
@@ -247,7 +251,7 @@ Widget buildAppFromMain({
         create: (_) => SavedEventsProvider(service: mockSaved),
       ),
       ChangeNotifierProvider<NotificationProvider>(
-        create: (_) => NotificationProvider(service: privateService),
+        create: (_) => NotificationProvider(service: mockNotification ?? MockNotificationService()),
       ),
       ChangeNotifierProvider<SwipeProvider>(
         create: (_) => SwipeProvider(service: swipeService),
