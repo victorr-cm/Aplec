@@ -251,6 +251,7 @@
   "eliminant": "Deleting...",
   "cancelarInscripcio": "Cancel registration",
   "cancelarInscripcioMissatge": "Are you sure you want to cancel your registration for this event?",
+  "confirmar": "Confirm",
   "errorCancellarInscripcio": "Could not cancel the registration.",
 
   "configuracioNotificacions": "Notification settings",

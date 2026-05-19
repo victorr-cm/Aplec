@@ -684,5 +684,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmar => 'Confirm';
 
   @override
-  String get errorCancellarInscripcio => 'Could not cancel registration.';
+  String get errorCancellarInscripcio => 'Could not cancel the registration.';
+
+  @override
+  String get configuracioNotificacions => 'Notification settings';
+
+  @override
+  String get solicitudsAcceso => 'Access requests';
+
+  @override
+  String get recordatoris => 'Reminders';
+
+  @override
+  String get decisions => 'Decisions';
+
+  @override
+  String get missatgesChat => 'Chat messages';
+
+  @override
+  String get alertesInactivitat => 'Inactivity alerts';
 }

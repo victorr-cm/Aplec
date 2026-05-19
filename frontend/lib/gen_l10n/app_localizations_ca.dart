@@ -694,4 +694,22 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get errorCancellarInscripcio =>
       'No s\'ha pogut cancel·lar la inscripció.';
+
+  @override
+  String get configuracioNotificacions => 'Configuració de notificacions';
+
+  @override
+  String get solicitudsAcceso => 'Sol·licituds d\'accés';
+
+  @override
+  String get recordatoris => 'Recordatoris';
+
+  @override
+  String get decisions => 'Decisions';
+
+  @override
+  String get missatgesChat => 'Missatges de xat';
+
+  @override
+  String get alertesInactivitat => 'Alertes d\'inactivitat';
 }

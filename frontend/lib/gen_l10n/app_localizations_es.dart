@@ -690,4 +690,22 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorCancellarInscripcio => 'No se pudo cancelar la inscripción.';
+
+  @override
+  String get configuracioNotificacions => 'Configuración de notificaciones';
+
+  @override
+  String get solicitudsAcceso => 'Solicitudes de acceso';
+
+  @override
+  String get recordatoris => 'Recordatorios';
+
+  @override
+  String get decisions => 'Decisiones';
+
+  @override
+  String get missatgesChat => 'Mensajes de chat';
+
+  @override
+  String get alertesInactivitat => 'Alertas de inactividad';
 }

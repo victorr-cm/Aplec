@@ -251,6 +251,7 @@
   "eliminant": "Eliminant...",
   "cancelarInscripcio": "Cancel·lar inscripció",
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
+  "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
   
   "configuracioNotificacions": "Configuració de notificacions",
