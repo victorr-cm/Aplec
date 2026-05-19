@@ -1,5 +1,7 @@
+from datetime import datetime
 from io import StringIO
 from unittest.mock import MagicMock, patch
+from zoneinfo import ZoneInfo
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -39,7 +41,7 @@ class ImportCommandTest(TestCase):
             },
         ]
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_import_success(self, mock_get):
         # Mock de la respuesta de la API
         mock_response = MagicMock()
@@ -66,7 +68,7 @@ class ImportCommandTest(TestCase):
         dataset = EventoDataset.objects.get(external_id="2026001")
         self.assertEqual(dataset.evento, evento)
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_idempotency_skip_duplicates(self, mock_get):
         # Importar primero
         mock_response = MagicMock()
@@ -84,7 +86,7 @@ class ImportCommandTest(TestCase):
         self.assertEqual(Evento.objects.count(), 1)
         self.assertIn("Saltados (ya existían): 1", out.getvalue())
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_incomplete_data_handling(self, mock_get):
         # Registro sin denominaci y sin tags
         incomplete_data = [{"codi": "MISSING_FIELDS", "data_inici": "2026-01-01T00:00:00"}]
@@ -98,7 +100,7 @@ class ImportCommandTest(TestCase):
         self.assertEqual(evento.titulo, "Sin título")
         self.assertEqual(evento.categorias.first().nombre, "Altres")
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_limit_flag(self, mock_get):
         mock_response = MagicMock()
         mock_response.json.return_value = self.mock_data
@@ -107,7 +109,7 @@ class ImportCommandTest(TestCase):
         call_command("importar_dades_obertes", limit=1)
         self.assertEqual(Evento.objects.count(), 1)
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_desde_flag_params(self, mock_get):
         mock_response = MagicMock()
         mock_response.json.return_value = []
@@ -120,7 +122,7 @@ class ImportCommandTest(TestCase):
         params = kwargs.get("params", {})
         self.assertIn("data_inici >= '2026-10-10T00:00:00'", params.get("$where", ""))
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_solo_activos_flag_params(self, mock_get):
         mock_response = MagicMock()
         mock_response.json.return_value = []
@@ -134,7 +136,7 @@ class ImportCommandTest(TestCase):
         self.assertIn("data_fi >= '", where)
         self.assertIn("OR (data_fi IS NULL AND data_inici >= '", where)
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     @patch.dict("os.environ", {"SOCRATA_APP_TOKEN": "token-del-env"})
     def test_token_from_env_header(self, mock_get):
         mock_response = MagicMock()
@@ -148,38 +150,46 @@ class ImportCommandTest(TestCase):
         headers = kwargs.get("headers", {})
         self.assertEqual(headers.get("X-App-Token"), "token-del-env")
 
-    def test_boolean_parsing(self):
-        # El comando tiene el método _parse_bool (accedido vía la clase o instancia)
-        from events.management.commands.importar_dades_obertes import Command
+    @patch("events.services.dataset_import.requests.get")
+    def test_solo_futuros_flag_params(self, mock_get):
+        mock_response = MagicMock()
+        mock_response.json.return_value = []
+        mock_get.return_value = mock_response
 
-        cmd = Command()
-        self.assertTrue(cmd._parse_bool("Si"))
-        self.assertTrue(cmd._parse_bool("Sí"))
-        self.assertTrue(cmd._parse_bool("true"))
-        self.assertFalse(cmd._parse_bool("No"))
-        self.assertFalse(cmd._parse_bool(None))
+        fixed_now = datetime(2026, 5, 19, 12, 0, tzinfo=ZoneInfo("Europe/Madrid"))
+        with patch("events.services.dataset_import.timezone.now", return_value=fixed_now):
+            call_command("importar_dades_obertes", solo_futuros=True)
+
+        _args, kwargs = mock_get.call_args
+        params = kwargs.get("params", {})
+        self.assertIn("data_inici >= '2026-05-19T00:00:00'", params.get("$where", ""))
+
+    def test_boolean_parsing(self):
+        from events.services import dataset_import as svc
+
+        self.assertTrue(svc._parse_bool("Si"))
+        self.assertTrue(svc._parse_bool("Sí"))
+        self.assertTrue(svc._parse_bool("true"))
+        self.assertFalse(svc._parse_bool("No"))
+        self.assertFalse(svc._parse_bool(None))
 
     def test_price_parsing(self):
-        from events.management.commands.importar_dades_obertes import Command
+        from events.services import dataset_import as svc
 
-        cmd = Command()
-        self.assertEqual(cmd._parse_price("Entrada: 15,50 €"), 15.5)
-        self.assertEqual(cmd._parse_price("Precio 20 euros"), 20.0)
-        self.assertEqual(cmd._parse_price("Gratis"), None)
+        self.assertEqual(svc._parse_price("Entrada: 15,50 €"), 15.5)
+        self.assertEqual(svc._parse_price("Precio 20 euros"), 20.0)
+        self.assertEqual(svc._parse_price("Gratis"), None)
 
     def test_image_url_construction(self):
-        from events.management.commands.importar_dades_obertes import Command
+        from events.services import dataset_import as svc
 
-        cmd = Command()
-        # Relative path
         self.assertEqual(
-            cmd._parse_image("/content/img.png"),
+            svc._parse_image("/content/img.png"),
             "https://agenda.cultura.gencat.cat/content/img.png",
         )
-        # Absolute path (external)
-        self.assertEqual(cmd._parse_image("http://other.com/a.jpg"), "http://other.com/a.jpg")
+        self.assertEqual(svc._parse_image("http://other.com/a.jpg"), "http://other.com/a.jpg")
 
-    @patch("requests.get")
+    @patch("events.services.dataset_import.requests.get")
     def test_category_mapping(self, mock_get):
         # Test con un tag no mapeado explícitamente -> Altres
         mock_data = [

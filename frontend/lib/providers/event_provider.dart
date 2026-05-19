@@ -152,7 +152,14 @@ class EventProvider extends ChangeNotifier {
   }
 
   // ── Carga de categorías y eventos por categoría ──────────────────────
-  Future<void> loadCategoriesAndEvents() async {
+  Future<void> loadCategoriesAndEvents({
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+  }) async {
     _isLoadingCategories = true;
     _notify();
 
@@ -163,7 +170,7 @@ class EventProvider extends ChangeNotifier {
         ..addAll(_sortCategories(cats));
 
       final today = DateTime.now();
-      final fechaDesde = DateTime(today.year, today.month, today.day);
+      final defaultFechaDesde = DateTime(today.year, today.month, today.day);
 
       // Load events for each category in parallel
       final futures = cats.map((cat) async {
@@ -171,7 +178,12 @@ class EventProvider extends ChangeNotifier {
         if (id == null) return;
         final events = await _filtrosService.getFilteredEvents(
           categorias: [id],
-          fechaDesde: fechaDesde,
+          ciudad: ciudad,
+          comarca: comarca,
+          fechaDesde: fechaDesde ?? defaultFechaDesde,
+          fechaHasta: fechaHasta,
+          precioMax: precioMax,
+          esGratuito: esGratuito,
         );
         for (final e in events) {
           _cache[e.id] = e;

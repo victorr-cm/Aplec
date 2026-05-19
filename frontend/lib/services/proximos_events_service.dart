@@ -14,6 +14,9 @@ class ProximoEventoModel {
   final String? imagenUrl;
   final String? ciudad;
   final String? categoria;
+  final bool ocultarFechas;
+  final bool esPermanente;
+  final String? modalidad;
 
   const ProximoEventoModel({
     required this.id,
@@ -25,6 +28,9 @@ class ProximoEventoModel {
     this.imagenUrl,
     this.ciudad,
     this.categoria,
+    this.ocultarFechas = false,
+    this.esPermanente = false,
+    this.modalidad,
   });
 
   factory ProximoEventoModel.fromJson(Map<String, dynamic> json) {
@@ -42,6 +48,9 @@ class ProximoEventoModel {
       categoria: categorias != null && categorias.isNotEmpty
           ? (categorias.first['nombre'] as String?)
           : null,
+      ocultarFechas: json['ocultar_fechas'] == true,
+      esPermanente: json['es_permanente'] == true,
+      modalidad: json['modalidad'] as String?,
     );
   }
 

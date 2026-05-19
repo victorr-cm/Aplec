@@ -57,6 +57,7 @@ INSTALLED_APPS = ["daphne"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.UTF8CharsetMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -118,6 +119,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Charset configuration for proper UTF-8 handling
+FILE_CHARSET = "utf-8"
+DEFAULT_CHARSET = "utf-8"
+
 
 # ---------- Archivos estáticos y media ----------
 
@@ -153,6 +158,9 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
     },
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
 }
 
 
@@ -256,6 +264,8 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
 
+EVENT_SYNC_INTERVAL_SECONDS = int(env("EVENT_SYNC_INTERVAL_SECONDS", 86400))
+
 CELERY_BEAT_SCHEDULE = {
     "send-event-reminders-every-hour": {
         "task": "notifications.tasks.check_upcoming_events_reminders",
@@ -264,6 +274,10 @@ CELERY_BEAT_SCHEDULE = {
     "check-user-inactivity-daily": {
         "task": "notifications.tasks.check_user_inactivity",
         "schedule": 86400.0,  # Cada 24 horas (una vez al día)
+    },
+    "sync-dataset-events": {
+        "task": "events.tasks.sync_dataset_events",
+        "schedule": float(EVENT_SYNC_INTERVAL_SECONDS),
     },
 }
 
