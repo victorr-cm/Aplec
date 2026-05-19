@@ -1050,9 +1050,9 @@ class _NotificationSettingsSheet extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.6,
-      minChildSize: 0.4,
-      maxChildSize: 0.9,
+      initialChildSize: 0.85,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
       expand: false,
       builder: (context, scrollController) {
         return Container(

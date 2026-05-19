@@ -19,7 +19,9 @@ class NotificationModel {
       type: json['type']?.toString() ?? 'unknown',
       message: json['message']?.toString() ?? '',
       isRead: json['is_read'] == true,
-      createdAt: json['created_at'] != null ? DateTime.tryParse(json['created_at'].toString()) : null,
+      createdAt: json['created_at'] != null
+          ? DateTime.tryParse(json['created_at'].toString())
+          : null,
     );
   }
 }

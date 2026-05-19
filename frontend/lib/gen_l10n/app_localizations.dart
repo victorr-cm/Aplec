@@ -1443,6 +1443,42 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Alertes d\'inactivitat'**
   String get alertesInactivitat;
+
+  /// No description provided for @sinNotificaciones.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sense notificacions'**
+  String get sinNotificaciones;
+
+  /// No description provided for @aquiApareixeranNotificacions.
+  ///
+  /// In ca, this message translates to:
+  /// **'Aquí apareixeran les teves notificacions.'**
+  String get aquiApareixeranNotificacions;
+
+  /// No description provided for @araMateix.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ara mateix'**
+  String get araMateix;
+
+  /// No description provided for @faMinuts.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {min} min'**
+  String faMinuts(int min);
+
+  /// No description provided for @faHores.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {h} h'**
+  String faHores(int h);
+
+  /// No description provided for @faDies.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {d} dies'**
+  String faDies(int d);
 }
 
 class _AppLocalizationsDelegate

@@ -259,5 +259,15 @@
   "recordatoris": "Reminders",
   "decisions": "Decisions",
   "missatgesChat": "Chat messages",
-  "alertesInactivitat": "Inactivity alerts"
+  "alertesInactivitat": "Inactivity alerts",
+
+  "sinNotificaciones": "No notifications",
+  "aquiApareixeranNotificacions": "Your notifications will appear here.",
+  "araMateix": "Just now",
+  "faMinuts": "{min} min ago",
+  "@faMinuts": { "placeholders": { "min": { "type": "int" } } },
+  "faHores": "{h} h ago",
+  "@faHores": { "placeholders": { "h": { "type": "int" } } },
+  "faDies": "{d} days ago",
+  "@faDies": { "placeholders": { "d": { "type": "int" } } }
 }

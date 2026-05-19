@@ -708,4 +708,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get alertesInactivitat => 'Alertas de inactividad';
+
+  @override
+  String get sinNotificaciones => 'Sin notificaciones';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí aparecerán tus notificaciones.';
+
+  @override
+  String get araMateix => 'Ahora mismo';
+
+  @override
+  String faMinuts(int min) {
+    return 'Hace $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Hace $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Hace $d días';
+  }
 }

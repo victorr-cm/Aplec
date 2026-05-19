@@ -703,4 +703,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get alertesInactivitat => 'Inactivity alerts';
+
+  @override
+  String get sinNotificaciones => 'No notifications';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Your notifications will appear here.';
+
+  @override
+  String get araMateix => 'Just now';
+
+  @override
+  String faMinuts(int min) {
+    return '$min min ago';
+  }
+
+  @override
+  String faHores(int h) {
+    return '$h h ago';
+  }
+
+  @override
+  String faDies(int d) {
+    return '$d days ago';
+  }
 }

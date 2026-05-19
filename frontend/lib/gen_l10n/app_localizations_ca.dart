@@ -712,4 +712,29 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get alertesInactivitat => 'Alertes d\'inactivitat';
+
+  @override
+  String get sinNotificaciones => 'Sense notificacions';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí apareixeran les teves notificacions.';
+
+  @override
+  String get araMateix => 'Ara mateix';
+
+  @override
+  String faMinuts(int min) {
+    return 'Fa $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Fa $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Fa $d dies';
+  }
 }

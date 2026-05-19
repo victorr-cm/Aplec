@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../providers/notification_provider.dart';
 import '../models/notification_model.dart';
 import '../utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 
 /// Icono de campana con badge de notificaciones y panel desplegable.
 /// Se integra en el header del HomeScreen.
@@ -139,6 +140,7 @@ class NotificationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return DraggableScrollableSheet(
       initialChildSize: 0.55,
       minChildSize: 0.3,
@@ -173,10 +175,10 @@ class NotificationPanel extends StatelessWidget {
                       size: 22,
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Notificaciones',
-                        style: TextStyle(
+                        l10n.notificacions,
+                        style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
                           fontFamily: 'Outfit',
@@ -187,7 +189,7 @@ class NotificationPanel extends StatelessWidget {
                       onPressed: () =>
                           context.read<NotificationProvider>().refresh(),
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Actualizar'),
+                      label: Text(l10n.actualitzar),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(
@@ -241,14 +243,14 @@ class _NotificationCard extends StatelessWidget {
   final NotificationModel notification;
   const _NotificationCard({required this.notification});
 
-  String _formatTime(DateTime? dt) {
+  String _formatTime(DateTime? dt, AppLocalizations l10n) {
     if (dt == null) return '';
     final now = DateTime.now();
     final diff = now.difference(dt);
-    if (diff.inMinutes < 1) return 'Ahora mismo';
-    if (diff.inMinutes < 60) return 'Hace ${diff.inMinutes} min';
-    if (diff.inHours < 24) return 'Hace ${diff.inHours} h';
-    return 'Hace ${diff.inDays} días';
+    if (diff.inMinutes < 1) return l10n.araMateix;
+    if (diff.inMinutes < 60) return l10n.faMinuts(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.faHores(diff.inHours);
+    return l10n.faDies(diff.inDays);
   }
 
   IconData _getIconForType(String type) {
@@ -270,6 +272,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       decoration: BoxDecoration(
@@ -318,7 +321,7 @@ class _NotificationCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   if (notification.createdAt != null)
                     Text(
-                      _formatTime(notification.createdAt),
+                      _formatTime(notification.createdAt, l10n),
                       style: TextStyle(
                         color: Colors.grey.shade500,
                         fontSize: 11,
@@ -353,6 +356,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -360,7 +364,7 @@ class _EmptyState extends StatelessWidget {
           Icon(Icons.notifications_none, size: 64, color: Colors.grey.shade300),
           const SizedBox(height: 12),
           Text(
-            'Sin notificaciones',
+            l10n.sinNotificaciones,
             style: TextStyle(
               color: Colors.grey.shade500,
               fontSize: 16,
@@ -369,7 +373,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Aquí aparecerán tus notificaciones.',
+            l10n.aquiApareixeranNotificacions,
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
           ),
