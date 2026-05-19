@@ -251,7 +251,9 @@ Widget buildAppFromMain({
         create: (_) => SavedEventsProvider(service: mockSaved),
       ),
       ChangeNotifierProvider<NotificationProvider>(
-        create: (_) => NotificationProvider(service: mockNotification ?? MockNotificationService()),
+        create: (_) => NotificationProvider(
+          service: mockNotification ?? MockNotificationService(),
+        ),
       ),
       ChangeNotifierProvider<SwipeProvider>(
         create: (_) => SwipeProvider(service: swipeService),
