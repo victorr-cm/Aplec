@@ -53,7 +53,8 @@ class GoogleAuthSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    # Acepta email o nombre de usuario (el cliente envía el campo "email").
+    email = serializers.CharField()
     password = serializers.CharField(write_only=True)
 
 
