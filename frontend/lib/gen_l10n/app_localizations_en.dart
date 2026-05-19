@@ -684,5 +684,48 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmar => 'Confirm';
 
   @override
-  String get errorCancellarInscripcio => 'Could not cancel registration.';
+  String get errorCancellarInscripcio => 'Could not cancel the registration.';
+
+  @override
+  String get configuracioNotificacions => 'Notification settings';
+
+  @override
+  String get solicitudsAcceso => 'Access requests';
+
+  @override
+  String get recordatoris => 'Reminders';
+
+  @override
+  String get decisions => 'Decisions';
+
+  @override
+  String get missatgesChat => 'Chat messages';
+
+  @override
+  String get alertesInactivitat => 'Inactivity alerts';
+
+  @override
+  String get sinNotificaciones => 'No notifications';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Your notifications will appear here.';
+
+  @override
+  String get araMateix => 'Just now';
+
+  @override
+  String faMinuts(int min) {
+    return '$min min ago';
+  }
+
+  @override
+  String faHores(int h) {
+    return '$h h ago';
+  }
+
+  @override
+  String faDies(int d) {
+    return '$d days ago';
+  }
 }

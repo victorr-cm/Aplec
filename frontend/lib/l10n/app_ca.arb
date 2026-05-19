@@ -252,5 +252,22 @@
   "cancelarInscripcio": "Cancel·lar inscripció",
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
-  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció."
+  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
+  
+  "configuracioNotificacions": "Configuració de notificacions",
+  "solicitudsAcceso": "Sol·licituds d'accés",
+  "recordatoris": "Recordatoris",
+  "decisions": "Decisions",
+  "missatgesChat": "Missatges de xat",
+  "alertesInactivitat": "Alertes d'inactivitat",
+
+  "sinNotificaciones": "Sense notificacions",
+  "aquiApareixeranNotificacions": "Aquí apareixeran les teves notificacions.",
+  "araMateix": "Ara mateix",
+  "faMinuts": "Fa {min} min",
+  "@faMinuts": { "placeholders": { "min": { "type": "int" } } },
+  "faHores": "Fa {h} h",
+  "@faHores": { "placeholders": { "h": { "type": "int" } } },
+  "faDies": "Fa {d} dies",
+  "@faDies": { "placeholders": { "d": { "type": "int" } } }
 }

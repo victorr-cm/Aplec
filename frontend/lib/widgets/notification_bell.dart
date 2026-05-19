@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/notification_provider.dart';
+import '../models/notification_model.dart';
 import '../utils/constants.dart';
+import '../gen_l10n/app_localizations.dart';
 
 /// Icono de campana con badge de notificaciones y panel desplegable.
 /// Se integra en el header del HomeScreen.
@@ -79,18 +81,18 @@ class _NotificationBellState extends State<NotificationBell>
               clipBehavior: Clip.none,
               children: [
                 Icon(
-                  provider.totalPending > 0
+                  provider.unreadCount > 0
                       ? Icons.notifications
                       : Icons.notifications_none_outlined,
                   size: 28,
                   color: provider.hasNew ? AppColors.primary : Colors.black87,
                 ),
-                if (provider.totalPending > 0)
+                if (provider.unreadCount > 0)
                   Positioned(
                     right: -4,
                     top: -4,
                     child: AnimatedScale(
-                      scale: provider.totalPending > 0 ? 1.0 : 0.0,
+                      scale: provider.unreadCount > 0 ? 1.0 : 0.0,
                       duration: const Duration(milliseconds: 250),
                       curve: Curves.elasticOut,
                       child: Container(
@@ -107,9 +109,9 @@ class _NotificationBellState extends State<NotificationBell>
                           minHeight: 18,
                         ),
                         child: Text(
-                          provider.totalPending > 9
+                          provider.unreadCount > 9
                               ? '9+'
-                              : '${provider.totalPending}',
+                              : '${provider.unreadCount}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 11,
@@ -138,6 +140,7 @@ class NotificationPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return DraggableScrollableSheet(
       initialChildSize: 0.55,
       minChildSize: 0.3,
@@ -172,10 +175,10 @@ class NotificationPanel extends StatelessWidget {
                       size: 22,
                     ),
                     const SizedBox(width: 8),
-                    const Expanded(
+                    Expanded(
                       child: Text(
-                        'Notificaciones',
-                        style: TextStyle(
+                        l10n.notificacions,
+                        style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 18,
                           fontFamily: 'Outfit',
@@ -186,7 +189,7 @@ class NotificationPanel extends StatelessWidget {
                       onPressed: () =>
                           context.read<NotificationProvider>().refresh(),
                       icon: const Icon(Icons.refresh, size: 18),
-                      label: const Text('Actualizar'),
+                      label: Text(l10n.actualitzar),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.primary,
                         padding: const EdgeInsets.symmetric(
@@ -204,7 +207,7 @@ class NotificationPanel extends StatelessWidget {
               Expanded(
                 child: Consumer<NotificationProvider>(
                   builder: (context, provider, _) {
-                    if (provider.pendingRequests.isEmpty) {
+                    if (provider.notifications.isEmpty) {
                       return const _EmptyState();
                     }
                     return ListView.separated(
@@ -213,12 +216,12 @@ class NotificationPanel extends StatelessWidget {
                         horizontal: 16,
                         vertical: 12,
                       ),
-                      itemCount: provider.pendingRequests.length,
+                      itemCount: provider.notifications.length,
                       separatorBuilder: (context, index) =>
                           const SizedBox(height: 10),
                       itemBuilder: (context, index) {
-                        final req = provider.pendingRequests[index];
-                        return _RequestCard(solicitud: req);
+                        final notif = provider.notifications[index];
+                        return _NotificationCard(notification: notif);
                       },
                     );
                   },
@@ -233,65 +236,43 @@ class NotificationPanel extends StatelessWidget {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-//  Tarjeta de solicitud individual
+//  Tarjeta de notificación genérica
 // ─────────────────────────────────────────────────────────────────────────────
 
-class _RequestCard extends StatefulWidget {
-  final SolicitudNotificacion solicitud;
-  const _RequestCard({required this.solicitud});
+class _NotificationCard extends StatelessWidget {
+  final NotificationModel notification;
+  const _NotificationCard({required this.notification});
 
-  @override
-  State<_RequestCard> createState() => _RequestCardState();
-}
-
-class _RequestCardState extends State<_RequestCard> {
-  bool _isLoading = false;
-
-  Future<void> _respond(String estado) async {
-    setState(() => _isLoading = true);
-    final provider = context.read<NotificationProvider>();
-    final success = await provider.respond(
-      eventoUsuarioId: widget.solicitud.eventoUsuarioId,
-      solicitudId: widget.solicitud.solicitudId,
-      estado: estado,
-    );
-
-    if (!mounted) return;
-    setState(() => _isLoading = false);
-
-    final isAccept = estado == 'aceptada';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? (isAccept ? '✅ Solicitud aceptada.' : '❌ Solicitud rechazada.')
-              : 'No se pudo responder. Inténtalo de nuevo.',
-        ),
-        backgroundColor: success
-            ? (isAccept ? AppColors.success : Colors.red.shade700)
-            : Colors.orange,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(12),
-      ),
-    );
-  }
-
-  String _formatTime(DateTime? dt) {
+  String _formatTime(DateTime? dt, AppLocalizations l10n) {
     if (dt == null) return '';
     final now = DateTime.now();
     final diff = now.difference(dt);
-    if (diff.inMinutes < 1) return 'Ahora mismo';
-    if (diff.inMinutes < 60) return 'Hace ${diff.inMinutes} min';
-    if (diff.inHours < 24) return 'Hace ${diff.inHours} h';
-    return 'Hace ${diff.inDays} días';
+    if (diff.inMinutes < 1) return l10n.araMateix;
+    if (diff.inMinutes < 60) return l10n.faMinuts(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.faHores(diff.inHours);
+    return l10n.faDies(diff.inDays);
+  }
+
+  IconData _getIconForType(String type) {
+    switch (type) {
+      case 'solicitud':
+        return Icons.person_add_alt_1;
+      case 'recordatorio':
+        return Icons.event_available;
+      case 'decision':
+        return Icons.gavel;
+      case 'chat':
+        return Icons.chat_bubble_outline;
+      case 'inactividad':
+        return Icons.warning_amber_rounded;
+      default:
+        return Icons.notifications;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sol = widget.solicitud;
-    final username = sol.solicitanteUsername ?? 'Usuario #${sol.solicitanteId}';
-
+    final l10n = AppLocalizations.of(context)!;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 300),
       decoration: BoxDecoration(
@@ -311,133 +292,54 @@ class _RequestCardState extends State<_RequestCard> {
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
-        child: Column(
+        child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Avatar + nombre + tiempo
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 22,
-                  backgroundColor: AppColors.primary.withValues(alpha: 0.12),
-                  child: Text(
-                    username.isNotEmpty ? username[0].toUpperCase() : '?',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                      fontSize: 18,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        username,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.lock_outline,
-                            size: 13,
-                            color: Colors.grey,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              sol.eventTitle,
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 13,
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-                if (sol.createdAt != null)
+            CircleAvatar(
+              radius: 22,
+              backgroundColor: AppColors.primary.withValues(alpha: 0.12),
+              child: Icon(
+                _getIconForType(notification.type),
+                color: AppColors.primary,
+                size: 20,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    _formatTime(sol.createdAt),
-                    style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
+                    notification.message,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      fontSize: 14,
+                      color: Colors.black87,
+                      height: 1.3,
+                    ),
                   ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            // Mensaje
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Text(
-                '$username quiere unirse a "${sol.eventTitle}".',
-                style: TextStyle(
-                  color: Colors.grey.shade700,
-                  fontSize: 13,
-                  height: 1.4,
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            // Botones Aceptar / Rechazar
-            _isLoading
-                ? const Center(
-                    child: SizedBox(
-                      height: 36,
-                      width: 36,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: AppColors.primary,
+                  const SizedBox(height: 6),
+                  if (notification.createdAt != null)
+                    Text(
+                      _formatTime(notification.createdAt, l10n),
+                      style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 11,
                       ),
                     ),
-                  )
-                : Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton.icon(
-                          onPressed: () => _respond('rechazada'),
-                          icon: const Icon(Icons.close_rounded, size: 18),
-                          label: const Text('Rechazar'),
-                          style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.red.shade600,
-                            side: BorderSide(color: Colors.red.shade300),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _respond('aceptada'),
-                          icon: const Icon(Icons.check_rounded, size: 18),
-                          label: const Text('Aceptar'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            padding: const EdgeInsets.symmetric(vertical: 10),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                ],
+              ),
+            ),
+            if (!notification.isRead)
+              Container(
+                margin: const EdgeInsets.only(left: 8, top: 4),
+                width: 8,
+                height: 8,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  shape: BoxShape.circle,
+                ),
+              ),
           ],
         ),
       ),
@@ -454,6 +356,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -461,7 +364,7 @@ class _EmptyState extends StatelessWidget {
           Icon(Icons.notifications_none, size: 64, color: Colors.grey.shade300),
           const SizedBox(height: 12),
           Text(
-            'Sin notificaciones',
+            l10n.sinNotificaciones,
             style: TextStyle(
               color: Colors.grey.shade500,
               fontSize: 16,
@@ -470,7 +373,7 @@ class _EmptyState extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            'Aquí aparecerán tus notificaciones.',
+            l10n.aquiApareixeranNotificacions,
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.grey.shade400, fontSize: 13),
           ),
