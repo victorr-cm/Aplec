@@ -1,4 +1,5 @@
 import hashlib
+from datetime import datetime
 
 import requests
 
@@ -17,8 +18,6 @@ def _parse_date(iso_str):
     if not iso_str:
         return None
     try:
-        from datetime import datetime
-
         dt = datetime.fromisoformat(iso_str.replace("Z", "+00:00"))
         return dt.date()
     except (ValueError, AttributeError):
@@ -66,13 +65,14 @@ def importar_eventos_air_track(stdout=None) -> dict:
         try:
             existing = EventoDataset.objects.filter(external_id=ext_id).first()
             if existing:
-                distancia = event_data.get("distancia")
-                ev = existing.evento
-                ev.titulo = titol or "Sense títol"
-                ev.descripcion = event_data.get("descripcio") or ""
-                ev.imagen_url = event_data.get("imatge")
-                ev.horario = f"Distància: {distancia / 1000:.1f} km" if distancia else ""
-                ev.save(update_fields=["titulo", "descripcion", "imagen_url", "horario"])
+                with transaction.atomic():
+                    distancia = event_data.get("distancia")
+                    ev = existing.evento
+                    ev.titulo = titol or "Sense títol"
+                    ev.descripcion = event_data.get("descripcio") or ""
+                    ev.imagen_url = event_data.get("imatge")
+                    ev.horario = f"Distància: {distancia / 1000:.1f} km" if distancia else ""
+                    ev.save(update_fields=["titulo", "descripcion", "imagen_url", "horario"])
                 actualizados += 1
             else:
                 with transaction.atomic():

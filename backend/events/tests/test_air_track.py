@@ -108,6 +108,7 @@ class AirTrackClientTest(TestCase):
 
         self.assertEqual(result, {"creados": 0, "actualizados": 0, "errores": 1})
         self.assertEqual(Evento.objects.filter(tipo="air_track").count(), 0)
+        self.assertIn("connection error", out.getvalue())
 
     @override_settings(AIR_TRACK_API_URL="")
     def test_url_no_configurada_no_hace_nada(self):
@@ -116,3 +117,4 @@ class AirTrackClientTest(TestCase):
 
         self.assertEqual(result, {"creados": 0, "actualizados": 0, "errores": 0})
         self.assertEqual(Evento.objects.filter(tipo="air_track").count(), 0)
+        self.assertIn("not configured", out.getvalue())
