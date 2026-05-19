@@ -98,6 +98,26 @@ class EventService {
     }
   }
 
+  /// Returns whether the user has an active registration for the event.
+  /// GET /eventos/asistencias/{eventoId}/
+  Future<bool> isAttendanceRegistered(int eventoId) async {
+    try {
+      final response = await _apiService.get(
+        '/eventos/asistencias/$eventoId/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['status'] == 'registrada';
+      }
+
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// Unregister attendance for a public event.
   /// DELETE /eventos/asistencias/{eventoId}/
   Future<Map<String, dynamic>> unregisterAttendance(int eventoId) async {

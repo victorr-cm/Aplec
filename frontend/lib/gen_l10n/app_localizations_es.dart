@@ -690,4 +690,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorCancellarInscripcio => 'No se pudo cancelar la inscripción.';
+
+  @override
+  String get inscripcioCancelada => 'Inscripción cancelada correctamente';
 }

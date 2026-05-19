@@ -252,5 +252,6 @@
   "cancelarInscripcio": "Cancel·lar inscripció",
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
-  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció."
+  "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
+  "inscripcioCancelada": "Inscripció cancel·lada correctament"
 }

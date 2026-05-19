@@ -1407,6 +1407,12 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'No s\'ha pogut cancel·lar la inscripció.'**
   String get errorCancellarInscripcio;
+
+  /// No description provided for @inscripcioCancelada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Inscripció cancel·lada correctament'**
+  String get inscripcioCancelada;
 }
 
 class _AppLocalizationsDelegate

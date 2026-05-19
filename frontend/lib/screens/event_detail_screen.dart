@@ -13,11 +13,13 @@ import 'package:url_launcher/url_launcher.dart';
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
   final bool isPrivate;
+  final bool? initialIsRegistered;
 
   const EventDetailScreen({
     super.key,
     required this.event,
     this.isPrivate = false,
+    this.initialIsRegistered,
   });
 
   @override
@@ -29,6 +31,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   bool _isLoading = false;
 
   bool _isAttendLoading = false;
+  bool? _isRegistered;
   EventModel? _detailedEvent;
 
   bool _isVirtual(String? modalidad) {
@@ -58,7 +61,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void initState() {
     super.initState();
     _eventService = EventService();
+    _isRegistered = widget.initialIsRegistered;
     _fetchDetails();
+    _loadAttendanceStatus();
   }
 
   Future<void> _fetchDetails() async {
@@ -68,6 +73,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       setState(() {
         _detailedEvent = evt;
       });
+    }
+  }
+
+  Future<void> _loadAttendanceStatus() async {
+    if (widget.initialIsRegistered == true) return;
+    final eventId = int.tryParse(widget.event.id);
+    if (eventId == null) return;
+    final registered = await _eventService.isAttendanceRegistered(eventId);
+    if (mounted) {
+      setState(() => _isRegistered = registered);
     }
   }
 
@@ -235,44 +250,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ),
                     const SizedBox(height: 15),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _isAttendLoading
-                            ? null
-                            : () => _handleAttendance(l10n),
-                        icon: _isAttendLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.check_circle_outline_rounded,
-                                color: Colors.white,
-                              ),
-                        label: Text(
-                          l10n.assistire,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
-                        ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
-                          ),
-                        ),
-                      ),
-                    ),
+                    _buildAttendanceButton(l10n),
                     const SizedBox(height: 15),
                     SizedBox(
                       width: double.infinity,
@@ -362,6 +340,89 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
   }
 
+  Widget _buildAttendanceButton(AppLocalizations l10n) {
+    final isRegistered = _isRegistered == true;
+
+    if (_isRegistered == null) {
+      return const SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: Center(
+          child: SizedBox(
+            width: 24,
+            height: 24,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+
+    if (isRegistered) {
+      return SizedBox(
+        width: double.infinity,
+        child: OutlinedButton.icon(
+          onPressed: _isAttendLoading
+              ? null
+              : () => _handleUnregisterAttendance(l10n),
+          icon: _isAttendLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.event_busy_outlined),
+          label: Text(
+            l10n.cancelarInscripcio,
+            style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+          ),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: Colors.red.shade700,
+            side: BorderSide(color: Colors.red.shade300),
+            padding: const EdgeInsets.symmetric(vertical: 15),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return SizedBox(
+      width: double.infinity,
+      child: ElevatedButton.icon(
+        onPressed: _isAttendLoading ? null : () => _handleAttendance(l10n),
+        icon: _isAttendLoading
+            ? const SizedBox(
+                height: 20,
+                width: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                ),
+              )
+            : const Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.white,
+              ),
+        label: Text(
+          l10n.assistire,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+            fontSize: 16,
+          ),
+        ),
+        style: ElevatedButton.styleFrom(
+          backgroundColor: AppColors.primary,
+          padding: const EdgeInsets.symmetric(vertical: 15),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _handleAttendance(AppLocalizations l10n) async {
     setState(() => _isAttendLoading = true);
     try {
@@ -371,6 +432,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
+        setState(() => _isRegistered = true);
         final alreadyRegistered = result['already_registered'] == true;
         if (!alreadyRegistered) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -385,6 +447,84 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message']?.toString() ?? ''),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isAttendLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleUnregisterAttendance(AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.cancelarInscripcio,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          l10n.cancelarInscripcioMissatge,
+          style: const TextStyle(fontFamily: 'Outfit'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              l10n.cancelar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(
+              l10n.confirmar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _isAttendLoading = true);
+    try {
+      final eventId = int.parse(widget.event.id);
+      final result = await _eventService.unregisterAttendance(eventId);
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        setState(() => _isRegistered = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.inscripcioCancelada),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ?? l10n.errorCancellarInscripcio,
+            ),
             backgroundColor: Colors.red,
           ),
         );
@@ -477,6 +617,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(link);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           }
         }
       } else if (result['needs_auth'] == true) {
@@ -485,7 +626,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(authUrl);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           } else {
+            if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.noPodenObrirAutenticacio),
