@@ -1,203 +1,117 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import '../services/private_event_service.dart';
+import '../models/notification_model.dart';
+import '../services/notification_service.dart';
 
-/// Modelo de una solicitud de acceso pendiente con datos del evento.
-class SolicitudNotificacion {
-  final int solicitudId;
-  final int eventoUsuarioId;
-  final String eventTitle;
-  final int solicitanteId;
-  final String? solicitanteUsername;
-  final DateTime? createdAt;
-
-  const SolicitudNotificacion({
-    required this.solicitudId,
-    required this.eventoUsuarioId,
-    required this.eventTitle,
-    required this.solicitanteId,
-    this.solicitanteUsername,
-    this.createdAt,
-  });
-
-  @override
-  bool operator ==(Object other) =>
-      other is SolicitudNotificacion && other.solicitudId == solicitudId;
-
-  @override
-  int get hashCode => solicitudId.hashCode;
-}
-
-/// Provider que hace polling periódico para detectar nuevas solicitudes
-/// de acceso a los eventos privados del usuario autenticado.
-///
-/// Uso:
-/// ```dart
-/// context.watch<NotificationProvider>().pendingRequests
-/// ```
 class NotificationProvider extends ChangeNotifier {
-  final PrivateEventService _service;
+  final NotificationService _service;
 
-  /// Intervalo de polling (30 segundos).
   static const _pollInterval = Duration(seconds: 30);
-
   Timer? _timer;
   bool _active = false;
 
-  /// Lista plana de todas las solicitudes pendientes a través de todos los
-  /// eventos privados del usuario.
-  List<SolicitudNotificacion> _pending = const [];
-  List<SolicitudNotificacion> get pendingRequests => _pending;
+  List<NotificationModel> _notifications = [];
+  List<NotificationModel> get notifications => _notifications;
 
-  /// Set de IDs de solicitudes que el usuario ya ha visto (para detectar nuevas).
-  final Set<int> _seenIds = {};
+  int get unreadCount => _notifications.where((n) => !n.isRead).length;
+  bool get hasNew => unreadCount > 0;
 
-  /// Lista de solicitudes NUEVAS (no vistas aún) para mostrar la notificación.
-  List<SolicitudNotificacion> _newRequests = const [];
-  List<SolicitudNotificacion> get newRequests => _newRequests;
+  // Preferencias
+  Map<String, bool> _settings = {
+    'solicitud': true,
+    'recordatorio': true,
+    'decision': true,
+    'chat': true,
+    'inactividad': true,
+  };
+  Map<String, bool> get settings => _settings;
+  bool _isLoadingSettings = false;
+  bool get isLoadingSettings => _isLoadingSettings;
 
-  bool get hasNew => _newRequests.isNotEmpty;
-  int get totalPending => _pending.length;
+  NotificationProvider({NotificationService? service})
+    : _service = service ?? NotificationService();
 
-  NotificationProvider({PrivateEventService? service})
-    : _service = service ?? PrivateEventService();
-
-  // ──────────────────────────────────────────────
-  //  Ciclo de vida
-  // ──────────────────────────────────────────────
-
-  /// Arranca el polling. Llámalo cuando el usuario se autentique.
   void start() {
     if (_active) return;
     _active = true;
-    _poll(); // primera llamada inmediata
+    _poll();
+    loadSettings();
     _timer = Timer.periodic(_pollInterval, (_) => _poll());
   }
 
-  /// Para el polling. Llámalo al hacer logout.
   void stop() {
     _active = false;
     _timer?.cancel();
     _timer = null;
-    _pending = const [];
-    _newRequests = const [];
-    _seenIds.clear();
+    _notifications = [];
     notifyListeners();
   }
-
-  // ──────────────────────────────────────────────
-  //  Lógica de polling
-  // ──────────────────────────────────────────────
 
   Future<void> _poll() async {
     try {
-      // 1. Obtener todos los eventos privados del usuario.
-      final myEvents = await _service.getMyEvents();
-      final privateEvents = myEvents.where(
-        (e) => (e['visibilidad'] ?? '').toString() == 'privado',
-      );
-
-      // 2. Para cada evento privado, pedir solicitudes recibidas.
-      final allRequests = <SolicitudNotificacion>[];
-
-      for (final ev in privateEvents) {
-        final eventoUsuarioId = _toInt(ev['id']);
-        if (eventoUsuarioId == 0) continue;
-
-        // Obtenemos el título del evento (puede ser nulo si no hay detalle).
-        final eventoId = _toInt(ev['evento']);
-        String eventTitle = 'Evento #$eventoId';
-        try {
-          final detail = await _service.getEventDetail(eventoId);
-          eventTitle = (detail['titulo'] ?? eventTitle).toString();
-        } catch (_) {}
-
-        try {
-          final solicitudes = await _service.getReceivedRequests(
-            eventoUsuarioId,
-          );
-          for (final sol in solicitudes) {
-            allRequests.add(
-              SolicitudNotificacion(
-                solicitudId: _toInt(sol['id']),
-                eventoUsuarioId: eventoUsuarioId,
-                eventTitle: eventTitle,
-                solicitanteId: _toInt(sol['solicitante']),
-                solicitanteUsername:
-                    sol['solicitante_username']?.toString() ??
-                    sol['username']?.toString(),
-                createdAt: sol['created_at'] != null
-                    ? DateTime.tryParse(sol['created_at'].toString())
-                    : null,
-              ),
-            );
-          }
-        } catch (_) {
-          // Si un evento falla, seguimos con los demás.
-        }
-      }
-
-      // 3. Detectar solicitudes nuevas (no vistas antes).
-      final newOnes = allRequests
-          .where((s) => !_seenIds.contains(s.solicitudId))
+      final data = await _service.getNotifications();
+      _notifications = data
+          .map((json) => NotificationModel.fromJson(json))
           .toList();
-
-      _pending = allRequests;
-      _newRequests = newOnes;
       notifyListeners();
-    } catch (_) {
-      // Silenciosamente ignoramos errores de red en el polling.
+    } catch (_) {}
+  }
+
+  Future<void> refresh() => _poll();
+
+  Future<void> markAllSeen() async {
+    if (unreadCount == 0) return;
+    final success = await _service.markAllAsRead();
+    if (success) {
+      _notifications = _notifications.map((n) {
+        if (!n.isRead) {
+          return NotificationModel(
+            id: n.id,
+            type: n.type,
+            message: n.message,
+            isRead: true,
+            createdAt: n.createdAt,
+          );
+        }
+        return n;
+      }).toList();
+      notifyListeners();
     }
   }
 
-  // ──────────────────────────────────────────────
-  //  Acciones
-  // ──────────────────────────────────────────────
+  // --- Settings ---
+  Future<void> loadSettings() async {
+    _isLoadingSettings = true;
+    notifyListeners();
 
-  /// Marca todas las solicitudes actuales como vistas (limpia el badge).
-  void markAllSeen() {
-    for (final s in _pending) {
-      _seenIds.add(s.solicitudId);
+    final data = await _service.getSettings();
+    if (data != null) {
+      _settings = {
+        'solicitud': data['solicitud'] ?? true,
+        'recordatorio': data['recordatorio'] ?? true,
+        'decision': data['decision'] ?? true,
+        'chat': data['chat'] ?? true,
+        'inactividad': data['inactividad'] ?? true,
+      };
     }
-    _newRequests = const [];
+
+    _isLoadingSettings = false;
     notifyListeners();
   }
 
-  /// Responde a una solicitud y actualiza la lista local.
-  Future<bool> respond({
-    required int eventoUsuarioId,
-    required int solicitudId,
-    required String estado, // 'aceptada' | 'rechazada'
-  }) async {
-    final result = await _service.respondToRequest(
-      eventoUsuarioId: eventoUsuarioId,
-      solicitudId: solicitudId,
-      estado: estado,
-    );
+  Future<bool> updateSetting(String key, bool value) async {
+    final oldSettings = Map<String, bool>.from(_settings);
+    _settings[key] = value;
+    notifyListeners();
 
-    if (result['success'] == true) {
-      // Eliminar de la lista local sin esperar al siguiente poll.
-      _seenIds.add(solicitudId);
-      _pending = _pending.where((s) => s.solicitudId != solicitudId).toList();
-      _newRequests = _newRequests
-          .where((s) => s.solicitudId != solicitudId)
-          .toList();
+    final success = await _service.updateSettings(_settings);
+    if (!success) {
+      // Revert if failed
+      _settings = oldSettings;
       notifyListeners();
-      return true;
+      return false;
     }
-    return false;
-  }
-
-  /// Fuerza un refresco manual del polling.
-  Future<void> refresh() => _poll();
-
-  // ──────────────────────────────────────────────
-  //  Helpers
-  // ──────────────────────────────────────────────
-
-  int _toInt(dynamic value) {
-    if (value is int) return value;
-    return int.tryParse(value?.toString() ?? '') ?? 0;
+    return true;
   }
 
   @override
