@@ -1,8 +1,11 @@
 import base64
 import hashlib
 import json
+import logging
 import uuid
 from datetime import date, datetime, timedelta
+
+logger = logging.getLogger(__name__)
 
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
@@ -19,6 +22,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
+from django.db import transaction
 from django.db.models import Prefetch
 
 from rest_framework import filters, generics, status
@@ -438,6 +442,16 @@ class ValidarQrPrivadoView(APIView):
 
         solicitud.token_qr_usado = True
         solicitud.save(update_fields=["token_qr_usado"])
+
+        # Update Asistencia record if it exists (REQ-A1-1, REQ-A1-3)
+        try:
+            Asistencia.objects.filter(
+                user=solicitud.solicitante,
+                evento=solicitud.evento_usuario.evento,
+            ).update(status="completada", validated_at=timezone.now(), validation_method="qr")
+        except Exception as e:
+            print(f"Warning: could not update Asistencia after QR scan: {e}")
+
         nombre = solicitud.solicitante.username or solicitud.solicitante.email
         return Response({"valid": True, "nombre": nombre}, status=status.HTTP_200_OK)
 
@@ -1279,3 +1293,53 @@ class AsistenciaDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Asistencia.objects.filter(user=self.request.user)
+
+
+class CancelParticipanteView(APIView):
+    """
+    DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/
+    Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push notification.
+    Only the event organizer (creador) may call this endpoint.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, eu_id, solicitud_id):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=eu_id)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        solicitud = get_object_or_404(
+            SolicitudAcceso, pk=solicitud_id, evento_usuario=evento_usuario
+        )
+        if solicitud.estado != "aceptada":
+            return Response(
+                {"error": "Solo se pueden cancelar participantes aceptados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        solicitante = solicitud.solicitante
+        evento = evento_usuario.evento
+
+        with transaction.atomic():
+            Asistencia.objects.filter(user=solicitante, evento=evento).delete()
+            solicitud.delete()
+
+        # Notify participant (fire-and-forget)
+        try:
+            send_push_notification(
+                user=solicitante,
+                title="L'Aplec",
+                body=f"Has sido eliminado del evento {evento.titulo}",
+                n_type="decision",
+                data={
+                    "type": "participante_cancelado",
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
+                event=evento,
+            )
+        except Exception as e:
+            logger.warning("Error enviando notificación de cancelación: %s", e)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

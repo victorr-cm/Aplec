@@ -19,6 +19,7 @@ class ProximoEventoModel {
   final bool ocultarFechas;
   final bool esPermanente;
   final String? modalidad;
+  final bool tokenQrUsat;
 
   const ProximoEventoModel({
     required this.id,
@@ -35,6 +36,7 @@ class ProximoEventoModel {
     this.ocultarFechas = false,
     this.esPermanente = false,
     this.modalidad,
+    this.tokenQrUsat = false,
   });
 
   factory ProximoEventoModel.fromJson(Map<String, dynamic> json) {
@@ -57,6 +59,7 @@ class ProximoEventoModel {
       ocultarFechas: json['ocultar_fechas'] == true,
       esPermanente: json['es_permanente'] == true,
       modalidad: json['modalidad'] as String?,
+      tokenQrUsat: (json['token_qr_usado'] as bool?) ?? false,
     );
   }
 

@@ -158,6 +158,65 @@ void main() {
     );
 
     testWidgets(
+      'TC-QSS-06: onQrDetected shows success when backend returns {valid: true} without success key',
+      (tester) async {
+        when(
+          () => mockService.validateQr(
+            eventoId: any(named: 'eventoId'),
+            token: any(named: 'token'),
+          ),
+        ).thenAnswer(
+          // Backend returns only {valid: true, nombre: 'Joan'} — NO 'success' key
+          (_) async => {'valid': true, 'nombre': 'Joan'},
+        );
+
+        await tester.pumpWidget(
+          _buildTestable(
+            QrScannerScreen(
+              eventoId: 1,
+              eventTitle: 'Festa',
+              service: mockService,
+              useMockScanner: true,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        final state = tester.state<QrScannerScreenState>(
+          find.byType(QrScannerScreen),
+        );
+        await state.onQrDetected('valid-token-no-success-key');
+        await tester.pump();
+
+        expect(find.text('Entrada vàlida'), findsOneWidget);
+        expect(find.text('Joan'), findsOneWidget);
+        expect(find.text('Entrada invàlida'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TC-QSS-07: viewfinder frame (key: qr_viewfinder) is visible when no result showing',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildTestable(
+            QrScannerScreen(
+              eventoId: 1,
+              eventTitle: 'Festa',
+              service: mockService,
+              useMockScanner: true,
+            ),
+          ),
+        );
+        await tester.pump();
+
+        // The viewfinder container must be present when no scan result is shown
+        expect(find.byKey(const Key('qr_viewfinder')), findsOneWidget);
+        // Instructional text must be visible
+        expect(find.text('Apunta al codi QR'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
       'TC-QSS-05: tapping "Continuar" dismisses overlay and scanner resumes',
       (tester) async {
         when(

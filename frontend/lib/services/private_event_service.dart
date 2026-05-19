@@ -198,7 +198,7 @@ class PrivateEventService {
     int eventoUsuarioId,
   ) async {
     final response = await _apiService.get(
-      '/eventos-privados/$eventoUsuarioId/participantes/',
+      '/eventos-privados/$eventoUsuarioId/solicitudes/participantes/',
       requiresAuth: true,
     );
 
@@ -212,6 +212,22 @@ class PrivateEventService {
 
     final results = _extractListFromResponse(decoded);
     return results.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> cancelParticipant({
+    required int eventoUsuarioId,
+    required int solicitudId,
+  }) async {
+    final response = await _apiService.delete(
+      '/eventos-privados/$eventoUsuarioId/participantes/$solicitudId/',
+      requiresAuth: true,
+    );
+    if (response.statusCode == 204) return {'success': true};
+    return {
+      'success': false,
+      'statusCode': response.statusCode,
+      'message': _extractError(response.body),
+    };
   }
 
   Future<Map<String, dynamic>> validateQr({

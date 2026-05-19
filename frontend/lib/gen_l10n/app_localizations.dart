@@ -1521,6 +1521,54 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Marcada com a llegida'**
   String get marcadaComLlegida;
+
+  /// No description provided for @ubicacioEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació de l\'esdeveniment'**
+  String get ubicacioEsdeveniment;
+
+  /// No description provided for @tocaElMapa.
+  ///
+  /// In ca, this message translates to:
+  /// **'Pots tocar el mapa per ajustar la ubicació exacta.'**
+  String get tocaElMapa;
+
+  /// No description provided for @entradaValidada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Entrada validada ✓'**
+  String get entradaValidada;
+
+  /// No description provided for @apuntaAlCodiQR.
+  ///
+  /// In ca, this message translates to:
+  /// **'Apunta al codi QR'**
+  String get apuntaAlCodiQR;
+
+  /// No description provided for @codiEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi de l\'esdeveniment'**
+  String get codiEsdeveniment;
+
+  /// No description provided for @unirsPerCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Unir-se per codi'**
+  String get unirsPerCodi;
+
+  /// No description provided for @cercaEsdevenimentPrivat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cerca esdeveniment privat'**
+  String get cercaEsdevenimentPrivat;
+
+  /// No description provided for @buscar.
+  ///
+  /// In ca, this message translates to:
+  /// **'Buscar'**
+  String get buscar;
 }
 
 class _AppLocalizationsDelegate

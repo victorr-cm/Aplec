@@ -434,6 +434,93 @@ void main() {
   });
 
   // ─────────────────────────────────────────────────────────────────
+  // getParticipants URL (T07)
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.getParticipants URL', () {
+    test(
+      'TC-PE-GP-URL: llama a /eventos-privados/7/solicitudes/participantes/',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('[]', 200));
+
+        await service.getParticipants(7);
+
+        verify(
+          () => mockApi.get(
+            '/eventos-privados/7/solicitudes/participantes/',
+            requiresAuth: true,
+          ),
+        ).called(1);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // cancelParticipant (T31)
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.cancelParticipant', () {
+    // TC-PE-CP-1: 204 → success true
+    test(
+      'TC-PE-CP-1: devuelve success:true cuando el servidor responde 204',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        final result = await service.cancelParticipant(
+          eventoUsuarioId: 5,
+          solicitudId: 3,
+        );
+
+        expect(result['success'], isTrue);
+      },
+    );
+
+    // TC-PE-CP-2: non-204 → success false
+    test(
+      'TC-PE-CP-2: devuelve success:false cuando el servidor responde 403',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail":"Forbidden"}', 403),
+        );
+
+        final result = await service.cancelParticipant(
+          eventoUsuarioId: 5,
+          solicitudId: 3,
+        );
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+
+    // TC-PE-CP-3: verifica URL DELETE /eventos-privados/5/participantes/3/
+    test(
+      'TC-PE-CP-3: llama a DELETE /eventos-privados/5/participantes/3/',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        await service.cancelParticipant(
+          eventoUsuarioId: 5,
+          solicitudId: 3,
+        );
+
+        verify(
+          () => mockApi.delete(
+            '/eventos-privados/5/participantes/3/',
+            requiresAuth: true,
+          ),
+        ).called(1);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
   // validateQr
   // ─────────────────────────────────────────────────────────────────
   group('PrivateEventService.validateQr', () {

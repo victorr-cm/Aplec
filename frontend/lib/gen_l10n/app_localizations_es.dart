@@ -752,4 +752,29 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get marcadaComLlegida => 'Marcada como leída';
+
+  @override
+  String get ubicacioEsdeveniment => 'Ubicación del evento';
+
+  @override
+  String get tocaElMapa =>
+      'Puedes tocar el mapa para ajustar la ubicación exacta.';
+
+  @override
+  String get entradaValidada => 'Entrada validada ✓';
+
+  @override
+  String get apuntaAlCodiQR => 'Apunta al código QR';
+
+  @override
+  String get codiEsdeveniment => 'Código del evento';
+
+  @override
+  String get unirsPerCodi => 'Unirse por código';
+
+  @override
+  String get cercaEsdevenimentPrivat => 'Buscar evento privado';
+
+  @override
+  String get buscar => 'Buscar';
 }

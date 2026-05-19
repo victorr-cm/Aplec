@@ -71,8 +71,7 @@ class QrScannerScreenState extends State<QrScannerScreen> {
 
       if (!mounted) return;
 
-      final success = response['success'] == true;
-      final valid = success && response['valid'] == true;
+      final valid = response['valid'] == true;
       final reason = response['reason']?.toString() ?? '';
       final alreadyUsed = !valid && reason == 'already_used';
 
@@ -142,9 +141,42 @@ class QrScannerScreenState extends State<QrScannerScreen> {
               ),
             ),
 
+          // Viewfinder overlay — shown when waiting for a scan
+          if (_result == null) _buildViewfinder(l10n),
+
           // Overlay shown when a result is available
           if (_result != null) _buildResultOverlay(context, l10n, _result!),
         ],
+      ),
+    );
+  }
+
+  Widget _buildViewfinder(AppLocalizations l10n) {
+    return IgnorePointer(
+      child: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              key: const Key('qr_viewfinder'),
+              width: 250,
+              height: 250,
+              decoration: BoxDecoration(
+                border: Border.all(color: Colors.white, width: 2),
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              l10n.apuntaAlCodiQR,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 14,
+                fontFamily: 'Outfit',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

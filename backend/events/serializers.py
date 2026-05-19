@@ -509,11 +509,21 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
     descripcion = serializers.CharField(source="evento.descripcion")
     fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
     fecha_fin = serializers.DateField(source="evento.fecha_fin")
-    imagen_url = serializers.URLField(source="evento.imagen_url")
+    imagen_url = serializers.SerializerMethodField()
     ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
     categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
     token_qr = serializers.SerializerMethodField()
     es_privado = serializers.SerializerMethodField()
+    token_qr_usado = serializers.SerializerMethodField()
+
+    def get_imagen_url(self, obj):
+        evento = obj.evento
+        if evento.imagen:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(evento.imagen.url)
+            return evento.imagen.url
+        return evento.imagen_url
 
     def get_token_qr(self, obj):
         try:
@@ -525,6 +535,13 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
     def get_es_privado(self, obj):
         try:
             return obj.evento.evento_usuario.visibilidad == "privado"
+        except AttributeError:
+            return False
+
+    def get_token_qr_usado(self, obj):
+        try:
+            solicitudes = obj.evento.evento_usuario.solicitudes_aceptadas_usuario
+            return bool(solicitudes and solicitudes[0].token_qr_usado)
         except AttributeError:
             return False
 
@@ -544,4 +561,5 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
             "created_at",
             "token_qr",
             "es_privado",
+            "token_qr_usado",
         ]

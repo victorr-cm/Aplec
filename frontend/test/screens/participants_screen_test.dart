@@ -25,6 +25,8 @@ Widget _buildScreen(PrivateEventService service) {
 void main() {
   setUpAll(() {
     dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+    registerFallbackValue(0);
+    registerFallbackValue('');
   });
 
   late MockPrivateEventService mockService;
@@ -33,94 +35,245 @@ void main() {
     mockService = MockPrivateEventService();
   });
 
-  group('ParticipantsScreen', () {
-    testWidgets('shows CircularProgressIndicator while loading', (tester) async {
-      final completer = Completer<List<Map<String, dynamic>>>();
-      when(
-        () => mockService.getParticipants(any()),
-      ).thenAnswer((_) => completer.future);
+  // Helper stubs
+  void stubRequests(List<Map<String, dynamic>> requests) {
+    when(
+      () => mockService.getReceivedRequests(any()),
+    ).thenAnswer((_) async => requests);
+  }
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pump();
+  void stubParticipants(List<Map<String, dynamic>> participants) {
+    when(
+      () => mockService.getParticipants(any()),
+    ).thenAnswer((_) async => participants);
+  }
 
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
+  group('ParticipantsScreen — two-tab layout (T20)', () {
+    testWidgets(
+      'TC-C1-1: two tabs visible — "Solicituds" and "Participants"',
+      (tester) async {
+        stubRequests([]);
+        stubParticipants([]);
 
-      completer.complete([]);
-      await tester.pumpAndSettle();
-    });
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
 
-    testWidgets('shows list of participants after mock resolves', (tester) async {
-      final participants = [
-        {'id': 1, 'username': 'alice', 'estado': 'aceptado'},
-        {'id': 2, 'username': 'bob', 'estado': 'pendiente'},
-        {'id': 3, 'username': 'carol', 'estado': 'rechazado'},
-      ];
-      when(
-        () => mockService.getParticipants(any()),
-      ).thenAnswer((_) async => participants);
+        expect(find.text('Solicituds'), findsOneWidget);
+        expect(find.text('Participants'), findsOneWidget);
+      },
+    );
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'TC-C1-2: Solicituds tab shows only pendiente items with Acceptar + Rebutjar buttons',
+      (tester) async {
+        stubRequests([
+          {
+            'id': 1,
+            'solicitante_id': 10,
+            'solicitante_username': 'alice',
+            'estado': 'pendiente',
+            'created_at': '2026-05-01',
+          },
+        ]);
+        stubParticipants([]);
 
-      expect(find.text('alice'), findsOneWidget);
-      expect(find.text('bob'), findsOneWidget);
-      expect(find.text('carol'), findsOneWidget);
-    });
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
 
-    testWidgets('FilterChip Aceptados tap shows only accepted participants',
-        (tester) async {
-      final participants = [
-        {'id': 1, 'username': 'alice', 'estado': 'aceptado'},
-        {'id': 2, 'username': 'bob', 'estado': 'pendiente'},
-      ];
-      when(
-        () => mockService.getParticipants(any()),
-      ).thenAnswer((_) async => participants);
+        // Should be on Solicituds tab by default
+        expect(find.text('alice'), findsOneWidget);
+        expect(find.text('Acceptar'), findsOneWidget);
+        expect(find.text('Rebutjar'), findsOneWidget);
+      },
+    );
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'TC-C1-3: tapping Acceptar calls respondToRequest with estado: aceptada and removes item',
+      (tester) async {
+        stubRequests([
+          {
+            'id': 1,
+            'solicitante_id': 10,
+            'solicitante_username': 'bob',
+            'estado': 'pendiente',
+            'created_at': '2026-05-01',
+          },
+        ]);
+        stubParticipants([]);
 
-      // Tap the "Aceptados" filter chip
-      await tester.tap(find.text('Aceptados'));
-      await tester.pumpAndSettle();
+        when(
+          () => mockService.respondToRequest(
+            eventoUsuarioId: any(named: 'eventoUsuarioId'),
+            solicitudId: any(named: 'solicitudId'),
+            estado: any(named: 'estado'),
+          ),
+        ).thenAnswer((_) async => {'success': true});
 
-      expect(find.text('alice'), findsOneWidget);
-      expect(find.text('bob'), findsNothing);
-    });
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
 
-    testWidgets('empty state text shown when filtered list is empty',
-        (tester) async {
-      final participants = [
-        {'id': 1, 'username': 'alice', 'estado': 'aceptado'},
-      ];
-      when(
-        () => mockService.getParticipants(any()),
-      ).thenAnswer((_) async => participants);
+        expect(find.text('bob'), findsOneWidget);
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pumpAndSettle();
+        await tester.tap(find.text('Acceptar'));
+        await tester.pumpAndSettle();
 
-      // Tap the "Pendientes" filter chip — no pending participants
-      await tester.tap(find.text('Pendientes'));
-      await tester.pumpAndSettle();
+        // Verify respondToRequest called with aceptada
+        verify(
+          () => mockService.respondToRequest(
+            eventoUsuarioId: 1,
+            solicitudId: 1,
+            estado: 'aceptada',
+          ),
+        ).called(1);
 
-      expect(find.text('No hay participantes en este filtro'), findsOneWidget);
-    });
+        // Item removed from list
+        expect(find.text('bob'), findsNothing);
+      },
+    );
 
-    testWidgets('pull-to-refresh calls service again', (tester) async {
-      when(
-        () => mockService.getParticipants(any()),
-      ).thenAnswer((_) async => []);
+    testWidgets(
+      'TC-C1-4: Participants tab shows only aceptada items with Cancel·lar button',
+      (tester) async {
+        stubRequests([]);
+        stubParticipants([
+          {
+            'id': 2,
+            'solicitante_id': 11,
+            'solicitante_username': 'carol',
+            'estado': 'aceptada',
+            'created_at': '2026-05-01',
+          },
+        ]);
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
 
-      // Perform pull-to-refresh
-      await tester.drag(find.byType(RefreshIndicator), const Offset(0, 300));
-      await tester.pumpAndSettle();
+        // Tap "Participants" tab
+        await tester.tap(find.text('Participants'));
+        await tester.pumpAndSettle();
 
-      // Service should have been called twice (initial load + refresh)
-      verify(() => mockService.getParticipants(any())).called(2);
-    });
+        expect(find.text('carol'), findsOneWidget);
+        expect(find.text('Cancel·lar'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'TC-C1-5: tapping Cancel·lar calls cancelParticipant and removes item',
+      (tester) async {
+        stubRequests([]);
+        stubParticipants([
+          {
+            'id': 3,
+            'solicitante_id': 12,
+            'solicitante_username': 'dave',
+            'estado': 'aceptada',
+            'created_at': '2026-05-01',
+          },
+        ]);
+
+        when(
+          () => mockService.cancelParticipant(
+            eventoUsuarioId: any(named: 'eventoUsuarioId'),
+            solicitudId: any(named: 'solicitudId'),
+          ),
+        ).thenAnswer((_) async => {'success': true});
+
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
+
+        // Switch to Participants tab
+        await tester.tap(find.text('Participants'));
+        await tester.pumpAndSettle();
+
+        expect(find.text('dave'), findsOneWidget);
+
+        await tester.tap(find.text('Cancel·lar'));
+        await tester.pumpAndSettle();
+
+        verify(
+          () => mockService.cancelParticipant(
+            eventoUsuarioId: 1,
+            solicitudId: 3,
+          ),
+        ).called(1);
+
+        expect(find.text('dave'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TC-C1-6: error in Participants tab does not hide Solicituds content (independent state)',
+      (tester) async {
+        stubRequests([
+          {
+            'id': 1,
+            'solicitante_id': 10,
+            'solicitante_username': 'alice',
+            'estado': 'pendiente',
+            'created_at': '2026-05-01',
+          },
+        ]);
+
+        // Participants tab fails
+        when(
+          () => mockService.getParticipants(any()),
+        ).thenThrow(Exception('Network error'));
+
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
+
+        // Solicituds tab should show alice
+        expect(find.text('alice'), findsOneWidget);
+
+        // Switch to Participants tab — should show error, not alice
+        await tester.tap(find.text('Participants'));
+        await tester.pumpAndSettle();
+
+        // Error is shown in Participants tab
+        expect(find.text('alice'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Solicituds tab shows loading indicator while loading',
+      (tester) async {
+        final completer = Completer<List<Map<String, dynamic>>>();
+        when(
+          () => mockService.getReceivedRequests(any()),
+        ).thenAnswer((_) => completer.future);
+        stubParticipants([]);
+
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pump();
+
+        expect(find.byType(CircularProgressIndicator), findsWidgets);
+
+        completer.complete([]);
+        await tester.pumpAndSettle();
+      },
+    );
+
+    testWidgets(
+      'TC-PS-NEW-1: username displayed uses solicitante_username key',
+      (tester) async {
+        stubRequests([
+          {
+            'id': 1,
+            'solicitante_id': 10,
+            'solicitante_username': 'alice',
+            'username': 'WRONG',
+            'estado': 'pendiente',
+            'created_at': '2026-05-01',
+          },
+        ]);
+        stubParticipants([]);
+
+        await tester.pumpWidget(_buildScreen(mockService));
+        await tester.pumpAndSettle();
+
+        expect(find.text('alice'), findsOneWidget);
+        expect(find.text('WRONG'), findsNothing);
+      },
+    );
   });
 }

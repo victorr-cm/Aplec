@@ -1276,3 +1276,209 @@ class SolicitudAccesoUpdateFCMTest(APITestCase):
         self.assertIn(response.status_code, [status.HTTP_200_OK, status.HTTP_204_NO_CONTENT])
         self.sol.refresh_from_db()
         self.assertEqual(self.sol.estado, "aceptada")
+
+
+# ───────────────────── ValidarQrPrivadoView — Asistencia update (T01) ─────────────────────
+
+
+class ValidarQrPrivadoAsistenciaUpdateTest(APITestCase):
+    """
+    Tests for Asistencia update after QR validation (REQ-A1-1, REQ-A1-2, REQ-A1-3).
+    T01: RED tests written before the fix in ValidarQrPrivadoView (T02).
+    """
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner_qrasist@example.com", password="pass1234"
+        )
+        self.participant = User.objects.create_user(
+            email="part_qrasist@example.com", password="pass1234"
+        )
+        self.evento = Evento.objects.create(titulo="Evento QR Asist")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.owner,
+            visibilidad="privado",
+        )
+        self.token = uuid.uuid4()
+        self.sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.participant,
+            estado="aceptada",
+            token_qr=self.token,
+            token_qr_usado=False,
+        )
+        self.asistencia = Asistencia.objects.create(
+            user=self.participant,
+            evento=self.evento,
+            status="registrada",
+        )
+        self.url = f"/api/eventos-privados/{self.ev_usuario.pk}/validar-qr/"
+
+    def test_valid_qr_scan_sets_asistencia_completada(self):
+        """REQ-A1-1: After valid QR scan, Asistencia.status must be 'completada'."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.asistencia.refresh_from_db()
+        self.assertEqual(self.asistencia.status, "completada")
+
+    def test_valid_qr_scan_sets_validated_at(self):
+        """REQ-A1-1: After valid QR scan, Asistencia.validated_at must not be null."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.asistencia.refresh_from_db()
+        self.assertIsNotNone(self.asistencia.validated_at)
+
+    def test_valid_qr_scan_sets_validation_method_qr(self):
+        """REQ-A1-1: After valid QR scan, Asistencia.validation_method must be 'qr'."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.asistencia.refresh_from_db()
+        self.assertEqual(self.asistencia.validation_method, "qr")
+
+    def test_missing_asistencia_does_not_crash(self):
+        """REQ-A1-3: If no Asistencia exists, view must NOT raise — still return 200 valid:true."""
+        self.asistencia.delete()
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["valid"])
+
+    def test_already_used_qr_returns_already_used_and_does_not_update_asistencia(self):
+        """REQ-A1-2 / Scenario A1-S2: Already-used token returns already_used; no second write."""
+        self.sol.token_qr_usado = True
+        self.sol.save(update_fields=["token_qr_usado"])
+        # Pre-set asistencia to a non-completada state to detect spurious writes
+        self.asistencia.status = "registrada"
+        self.asistencia.validated_at = None
+        self.asistencia.save(update_fields=["status", "validated_at"])
+
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.post(self.url, {"token": str(self.token)}, format="json")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["valid"])
+        self.assertEqual(response.data["reason"], "already_used")
+
+        self.asistencia.refresh_from_db()
+        # Status must NOT have been changed to 'completada'
+        self.assertNotEqual(self.asistencia.status, "completada")
+        self.assertIsNone(self.asistencia.validated_at)
+
+
+# ───────────────────── CancelParticipanteView (T05) ─────────────────────
+
+
+class CancelParticipanteViewTest(APITestCase):
+    """
+    Tests for DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/.
+    T05: RED tests written before the view is created (T06).
+    Covers REQ-A4-1 through REQ-A4-7.
+    """
+
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user(
+            email="owner_cancel@example.com", password="pass1234"
+        )
+        self.participant = User.objects.create_user(
+            email="participant_cancel@example.com", password="pass1234"
+        )
+        self.other = User.objects.create_user(
+            email="other_cancel@example.com", password="pass1234"
+        )
+        self.evento = Evento.objects.create(titulo="Evento Cancel Test")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.owner,
+            visibilidad="privado",
+        )
+        self.sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.participant,
+            estado="aceptada",
+        )
+        self.asistencia = Asistencia.objects.create(
+            user=self.participant,
+            evento=self.evento,
+            status="registrada",
+        )
+        self.url = (
+            f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{self.sol.pk}/"
+        )
+
+    @patch("events.views.send_push_notification")
+    def test_organizer_cancel_accepted_participant_returns_204(self, mock_push):
+        """REQ-A4-1, A4-5: Organizer can delete accepted participant — returns 204."""
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+
+    @patch("events.views.send_push_notification")
+    def test_organizer_cancel_deletes_asistencia(self, mock_push):
+        """REQ-A4-5: Asistencia must be deleted after cancel."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.delete(self.url)
+        self.assertFalse(
+            Asistencia.objects.filter(user=self.participant, evento=self.evento).exists()
+        )
+
+    @patch("events.views.send_push_notification")
+    def test_organizer_cancel_deletes_solicitud(self, mock_push):
+        """REQ-A4-5: SolicitudAcceso must be deleted after cancel."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.delete(self.url)
+        self.assertFalse(SolicitudAcceso.objects.filter(pk=self.sol.pk).exists())
+
+    @patch("events.views.send_push_notification")
+    def test_organizer_cancel_sends_push_notification(self, mock_push):
+        """REQ-A4-5: A push notification must be sent to the participant."""
+        self.client.force_authenticate(user=self.owner)
+        self.client.delete(self.url)
+        mock_push.assert_called_once()
+
+    def test_non_owner_gets_403(self):
+        """REQ-A4-2 / Scenario A4-S2: Non-owner gets 403."""
+        self.client.force_authenticate(user=self.other)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    @patch("events.views.send_push_notification")
+    def test_wrong_solicitud_id_gets_404(self, mock_push):
+        """REQ-A4-3 / Scenario A4-S3: solicitud_id not found for this EventoUsuario — 404."""
+        # Create another EU with its own solicitud
+        other_evento = Evento.objects.create(titulo="Otro Evento")
+        other_eu = EventoUsuario.objects.create(
+            evento=other_evento, creador=self.owner, visibilidad="privado"
+        )
+        other_sol = SolicitudAcceso.objects.create(
+            evento_usuario=other_eu,
+            solicitante=self.participant,
+            estado="aceptada",
+        )
+        url_wrong = (
+            f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{other_sol.pk}/"
+        )
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.delete(url_wrong)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    @patch("events.views.send_push_notification")
+    def test_pending_solicitud_gets_400(self, mock_push):
+        """REQ-A4-4 / Scenario A4-S4: Solicitud with estado 'pendiente' — 400."""
+        self.sol.estado = "pendiente"
+        self.sol.save(update_fields=["estado"])
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @patch("events.views.send_push_notification", side_effect=Exception("FCM down"))
+    def test_push_failure_does_not_block_deletion(self, mock_push):
+        """REQ-A4-6: Push notification failure must NOT prevent deletion — 204 still returned."""
+        self.client.force_authenticate(user=self.owner)
+        response = self.client.delete(self.url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(SolicitudAcceso.objects.filter(pk=self.sol.pk).exists())
+        self.assertFalse(
+            Asistencia.objects.filter(user=self.participant, evento=self.evento).exists()
+        )

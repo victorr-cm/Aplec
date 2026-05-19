@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
@@ -167,7 +168,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => QrScannerScreen(
-          eventoId: event.eventoId,
+          eventoId: event.eventoUsuarioId,
           eventTitle: event.title,
           service: widget.service,
         ),
@@ -316,6 +317,14 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                         onPressed: () => _openScanner(event),
                         icon: const Icon(Icons.qr_code_scanner),
                         label: Text(l10n.escanejar),
+                      ),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        icon: const Icon(Icons.share),
+                        onPressed: () => Share.share(
+                          '${l10n.codiEsdeveniment}: ${event.eventoId}',
+                          subject: event.title,
+                        ),
                       ),
                     ],
                   ],

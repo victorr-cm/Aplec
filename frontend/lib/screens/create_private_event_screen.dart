@@ -211,11 +211,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
 
       if (result['success'] == true) {
         _showMessage(l10n.esdevenimentPrivatCreat);
-        _titleController.clear();
-        _descriptionController.clear();
-        setState(() {
-          _fechaFin = null;
-        });
+        if (mounted) Navigator.pop(context);
       } else {
         _showMessage(
           result['message']?.toString() ?? l10n.errorCrearEsdeveniment,
@@ -386,9 +382,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Ubicación del evento',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              Text(
+                l10n.ubicacioEsdeveniment,
+                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
               ),
               const SizedBox(height: 12),
               ClipRRect(
@@ -431,9 +427,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Puedes tocar el mapa para ajustar la ubicación exacta.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                l10n.tocaElMapa,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),

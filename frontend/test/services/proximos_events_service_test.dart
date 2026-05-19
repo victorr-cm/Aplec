@@ -200,4 +200,66 @@ void main() {
       },
     );
   });
+
+  // T16 — RED tests for tokenQrUsat field
+  group('ProximoEventoModel.fromJson — tokenQrUsat', () {
+    test('TC-PES-XX-1: token_qr_usado: true → tokenQrUsat == true', () {
+      final json = {
+        'id': 20,
+        'evento_id': 60,
+        'titulo': 'Event QR usat',
+        'descripcion': '',
+        'fecha_inicio': null,
+        'fecha_fin': null,
+        'imagen_url': null,
+        'ubicacion': null,
+        'categorias': [],
+        'token_qr_usado': true,
+      };
+
+      final model = ProximoEventoModel.fromJson(json);
+
+      expect(model.tokenQrUsat, true);
+    });
+
+    test('TC-PES-XX-2: token_qr_usado: false → tokenQrUsat == false', () {
+      final json = {
+        'id': 21,
+        'evento_id': 61,
+        'titulo': 'Event QR no usat',
+        'descripcion': '',
+        'fecha_inicio': null,
+        'fecha_fin': null,
+        'imagen_url': null,
+        'ubicacion': null,
+        'categorias': [],
+        'token_qr_usado': false,
+      };
+
+      final model = ProximoEventoModel.fromJson(json);
+
+      expect(model.tokenQrUsat, false);
+    });
+
+    test(
+      'TC-PES-XX-3: no token_qr_usado key → tokenQrUsat defaults to false',
+      () {
+        final json = {
+          'id': 22,
+          'evento_id': 62,
+          'titulo': 'Event sense camp qr',
+          'descripcion': '',
+          'fecha_inicio': null,
+          'fecha_fin': null,
+          'imagen_url': null,
+          'ubicacion': null,
+          'categorias': [],
+        };
+
+        final model = ProximoEventoModel.fromJson(json);
+
+        expect(model.tokenQrUsat, false);
+      },
+    );
+  });
 }

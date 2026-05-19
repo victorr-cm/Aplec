@@ -280,5 +280,14 @@
     "placeholders": { "eventTitle": { "type": "String" } }
   },
   "noHiHaNotificacions": "No tienes notificaciones",
-  "marcadaComLlegida": "Marcada como leída"
+  "marcadaComLlegida": "Marcada como leída",
+
+  "ubicacioEsdeveniment": "Ubicación del evento",
+  "tocaElMapa": "Puedes tocar el mapa para ajustar la ubicación exacta.",
+  "entradaValidada": "Entrada validada ✓",
+  "apuntaAlCodiQR": "Apunta al código QR",
+  "codiEsdeveniment": "Código del evento",
+  "unirsPerCodi": "Unirse por código",
+  "cercaEsdevenimentPrivat": "Buscar evento privado",
+  "buscar": "Buscar"
 }

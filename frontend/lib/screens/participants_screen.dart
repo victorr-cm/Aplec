@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 
-import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 
-class ParticipantsScreen extends StatefulWidget {
+class ParticipantsScreen extends StatelessWidget {
   final int eventoUsuarioId;
   final String eventTitle;
   final PrivateEventService service;
@@ -17,130 +16,114 @@ class ParticipantsScreen extends StatefulWidget {
   }) : service = service ?? PrivateEventService();
 
   @override
-  State<ParticipantsScreen> createState() => _ParticipantsScreenState();
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        appBar: AppBar(
+          title: Text(eventTitle),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'Solicituds'),
+              Tab(text: 'Participants'),
+            ],
+          ),
+        ),
+        body: TabBarView(
+          children: [
+            _SolicitudsTab(
+              eventoUsuarioId: eventoUsuarioId,
+              service: service,
+            ),
+            _ParticipantsTab(
+              eventoUsuarioId: eventoUsuarioId,
+              service: service,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _ParticipantsScreenState extends State<ParticipantsScreen> {
+// ─── Solicituds Tab ────────────────────────────────────────────────────────────
+
+class _SolicitudsTab extends StatefulWidget {
+  final int eventoUsuarioId;
+  final PrivateEventService service;
+
+  const _SolicitudsTab({
+    required this.eventoUsuarioId,
+    required this.service,
+  });
+
+  @override
+  State<_SolicitudsTab> createState() => _SolicitudsTabState();
+}
+
+class _SolicitudsTabState extends State<_SolicitudsTab> {
   bool _isLoading = true;
   String? _error;
-  List<Map<String, dynamic>> _participants = const [];
-  String _selectedFilter = 'tots';
+  List<Map<String, dynamic>> _items = const [];
 
   @override
   void initState() {
     super.initState();
-    _loadParticipants();
+    _load();
   }
 
-  Future<void> _loadParticipants() async {
+  Future<void> _load() async {
     setState(() {
       _isLoading = true;
       _error = null;
     });
-
     try {
-      final participants =
-          await widget.service.getParticipants(widget.eventoUsuarioId);
+      final data = await widget.service.getReceivedRequests(
+        widget.eventoUsuarioId,
+      );
       if (!mounted) return;
-      setState(() {
-        _participants = participants;
-      });
+      // Only show pendiente
+      final pending = data.where((r) => r['estado'] == 'pendiente').toList();
+      setState(() => _items = pending);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _error = e.toString().replaceFirst('Exception: ', '');
-      });
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
     } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  List<Map<String, dynamic>> get _filteredParticipants {
-    if (_selectedFilter == 'tots') return _participants;
-    final stateMap = {
-      'acceptats': 'aceptado',
-      'pendents': 'pendiente',
-      'rebutjats': 'rechazado',
-    };
-    final targetState = stateMap[_selectedFilter];
-    return _participants
-        .where((p) => p['estado'] == targetState)
-        .toList();
-  }
-
-  Color _statusColor(String estado) {
-    switch (estado) {
-      case 'aceptado':
-        return Colors.green;
-      case 'pendiente':
-        return Colors.orange;
-      case 'rechazado':
-        return Colors.red;
-      default:
-        return Colors.grey;
+  Future<void> _respond(
+    Map<String, dynamic> item,
+    String estado,
+    String successMsg,
+  ) async {
+    final solicitudId = item['id'] as int;
+    final result = await widget.service.respondToRequest(
+      eventoUsuarioId: widget.eventoUsuarioId,
+      solicitudId: solicitudId,
+      estado: estado,
+    );
+    if (!mounted) return;
+    if (result['success'] == true) {
+      setState(() => _items = _items.where((r) => r['id'] != solicitudId).toList());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(successMsg)),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message']?.toString() ?? 'Error'),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(widget.eventTitle),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildFilterRow(l10n),
-          Expanded(child: _buildBody(l10n)),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildFilterRow(AppLocalizations l10n) {
-    final filters = [
-      ('tots', l10n.tots),
-      ('acceptats', l10n.acceptats),
-      ('pendents', l10n.pendents),
-      ('rebutjats', l10n.rebutjats),
-    ];
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Row(
-        children: filters.map((filter) {
-          final (key, label) = filter;
-          final isSelected = _selectedFilter == key;
-          return Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: FilterChip(
-              label: Text(label),
-              selected: isSelected,
-              onSelected: (_) {
-                setState(() {
-                  _selectedFilter = key;
-                });
-              },
-              selectedColor: AppColors.primary.withValues(alpha: 0.2),
-              checkmarkColor: AppColors.primary,
-            ),
-          );
-        }).toList(),
-      ),
-    );
-  }
-
-  Widget _buildBody(AppLocalizations l10n) {
     if (_isLoading) {
       return const Center(child: CircularProgressIndicator());
     }
@@ -157,12 +140,12 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
               Text(_error!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: _loadParticipants,
+                onPressed: _load,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
                   foregroundColor: Colors.white,
                 ),
-                child: Text(l10n.reintenta),
+                child: const Text('Reintenta'),
               ),
             ],
           ),
@@ -170,92 +153,277 @@ class _ParticipantsScreenState extends State<ParticipantsScreen> {
       );
     }
 
-    final filtered = _filteredParticipants;
+    if (_items.isEmpty) {
+      return const Center(
+        child: Text(
+          'No hi ha sol·licituds pendents',
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
 
     return RefreshIndicator(
-      onRefresh: _loadParticipants,
-      child: filtered.isEmpty
-          ? ListView(
-              children: [
-                const SizedBox(height: 80),
-                Center(
-                  child: Text(
-                    l10n.noHiHaParticipants,
-                    style: const TextStyle(color: Colors.grey),
-                  ),
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: _items.length,
+        separatorBuilder: (context, idx) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          final username =
+              item['solicitante_username'] as String? ??
+              'Usuario #${item['id']}';
+
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
                 ),
               ],
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              itemCount: filtered.length,
-              separatorBuilder: (context, index) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final participant = filtered[index];
-                final username =
-                    participant['username'] as String? ??
-                    'Usuario #${participant['id']}';
-                final estado = (participant['estado'] as String?) ?? '';
-                final statusColor = _statusColor(estado);
-
-                return Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.04),
-                        blurRadius: 6,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: AppColors.primary.withValues(alpha: 0.1),
-                      child: Text(
-                        username.isNotEmpty
-                            ? username[0].toUpperCase()
-                            : '?',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                    child: Text(
+                      username.isNotEmpty ? username[0].toUpperCase() : '?',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
-                    title: Text(
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
                       username,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontFamily: 'Outfit',
                       ),
                     ),
-                    trailing: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: statusColor.withValues(alpha: 0.15),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(
-                          color: statusColor.withValues(alpha: 0.4),
-                        ),
-                      ),
-                      child: Text(
-                        estado,
-                        style: TextStyle(
-                          color: statusColor,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 12,
-                          fontFamily: 'Outfit',
-                        ),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        _respond(item, 'aceptada', 'Sol·licitud acceptada.'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.green,
+                    ),
+                    child: const Text('Acceptar'),
+                  ),
+                  TextButton(
+                    onPressed: () =>
+                        _respond(item, 'rechazada', 'Sol·licitud rebutjada.'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.red,
+                    ),
+                    child: const Text('Rebutjar'),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// ─── Participants Tab ──────────────────────────────────────────────────────────
+
+class _ParticipantsTab extends StatefulWidget {
+  final int eventoUsuarioId;
+  final PrivateEventService service;
+
+  const _ParticipantsTab({
+    required this.eventoUsuarioId,
+    required this.service,
+  });
+
+  @override
+  State<_ParticipantsTab> createState() => _ParticipantsTabState();
+}
+
+class _ParticipantsTabState extends State<_ParticipantsTab> {
+  bool _isLoading = true;
+  String? _error;
+  List<Map<String, dynamic>> _items = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+    try {
+      final data = await widget.service.getParticipants(widget.eventoUsuarioId);
+      if (!mounted) return;
+      // Filter: only aceptada records
+      final accepted = data.where((r) => r['estado'] == 'aceptada').toList();
+      setState(() => _items = accepted);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  Future<void> _cancel(Map<String, dynamic> item) async {
+    final solicitudId = item['id'] as int;
+    final result = await widget.service.cancelParticipant(
+      eventoUsuarioId: widget.eventoUsuarioId,
+      solicitudId: solicitudId,
+    );
+    if (!mounted) return;
+    if (result['success'] == true) {
+      setState(
+        () => _items = _items.where((r) => r['id'] != solicitudId).toList(),
+      );
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Participant cancel·lat.')),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result['message']?.toString() ?? 'Error'),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_error != null) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.error_outline, size: 48, color: Colors.red),
+              const SizedBox(height: 12),
+              Text(_error!, textAlign: TextAlign.center),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _load,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                ),
+                child: const Text('Reintenta'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    if (_items.isEmpty) {
+      return const Center(
+        child: Text(
+          'No hi ha participants',
+          style: TextStyle(color: Colors.grey),
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView.separated(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        itemCount: _items.length,
+        separatorBuilder: (context, idx) => const SizedBox(height: 8),
+        itemBuilder: (context, index) {
+          final item = _items[index];
+          final username =
+              item['solicitante_username'] as String? ??
+              'Usuario #${item['id']}';
+
+          return Container(
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.04),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    backgroundColor: AppColors.primary.withValues(alpha: 0.1),
+                    child: Text(
+                      username.isNotEmpty ? username[0].toUpperCase() : '?',
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
                   ),
-                );
-              },
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      username,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontFamily: 'Outfit',
+                      ),
+                    ),
+                  ),
+                  // Acceptat badge
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.green.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Text(
+                      'Acceptat',
+                      style: TextStyle(
+                        color: Colors.green,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                        fontFamily: 'Outfit',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  TextButton(
+                    onPressed: () => _cancel(item),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
+                    child: const Text('Cancel·lar'),
+                  ),
+                ],
+              ),
             ),
+          );
+        },
+      ),
     );
   }
 }

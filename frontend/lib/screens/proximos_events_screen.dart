@@ -8,14 +8,17 @@ import '../services/proximos_events_service.dart';
 import '../utils/constants.dart';
 
 class ProximosEventsScreen extends StatefulWidget {
-  const ProximosEventsScreen({super.key});
+  final ProximosEventsService? service;
+
+  const ProximosEventsScreen({super.key, this.service});
 
   @override
   State<ProximosEventsScreen> createState() => _ProximosEventsScreenState();
 }
 
 class _ProximosEventsScreenState extends State<ProximosEventsScreen> {
-  final ProximosEventsService _service = ProximosEventsService();
+  late final ProximosEventsService _service =
+      widget.service ?? ProximosEventsService();
 
   bool _isLoading = true;
   String? _error;
@@ -519,45 +522,78 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                           ),
                           if (widget.event.esPrivado &&
                               widget.event.tokenQr != null)
-                            GestureDetector(
-                              onTap: () => _showQrDialog(
-                                context,
-                                widget.event.tokenQr!,
-                                widget.event.titulo,
-                              ),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 3,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.secondary.withValues(
-                                    alpha: 0.08,
-                                  ),
-                                  borderRadius: BorderRadius.circular(6),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.qr_code_2_rounded,
-                                      size: 13,
-                                      color: AppColors.secondary,
+                            widget.event.tokenQrUsat
+                                ? Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 7,
+                                      vertical: 3,
                                     ),
-                                    const SizedBox(width: 4),
-                                    Text(
-                                      l10n.mostrarEntrada,
-                                      style: TextStyle(
-                                        fontFamily: 'Outfit',
-                                        fontSize: 11,
-                                        color: AppColors.secondary,
-                                        fontWeight: FontWeight.w600,
+                                    decoration: BoxDecoration(
+                                      color: Colors.green.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: BorderRadius.circular(6),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Icon(
+                                          Icons.check_circle_rounded,
+                                          size: 13,
+                                          color: Colors.green,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          l10n.entradaValidada,
+                                          style: const TextStyle(
+                                            fontFamily: 'Outfit',
+                                            fontSize: 11,
+                                            color: Colors.green,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  )
+                                : GestureDetector(
+                                    onTap: () => _showQrDialog(
+                                      context,
+                                      widget.event.tokenQr!,
+                                      widget.event.titulo,
+                                    ),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 7,
+                                        vertical: 3,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.secondary.withValues(
+                                          alpha: 0.08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.qr_code_2_rounded,
+                                            size: 13,
+                                            color: AppColors.secondary,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            l10n.mostrarEntrada,
+                                            style: TextStyle(
+                                              fontFamily: 'Outfit',
+                                              fontSize: 11,
+                                              color: AppColors.secondary,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
-                                  ],
-                                ),
-                              ),
-                            ),
+                                  ),
                         ],
                       ),
                     ],
