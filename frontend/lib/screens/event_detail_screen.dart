@@ -278,8 +278,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         ),
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          disabledBackgroundColor:
-                              _isAttending ? Colors.green[600] : null,
+                          disabledBackgroundColor: _isAttending
+                              ? Colors.green[600]
+                              : null,
                           disabledForegroundColor: Colors.white,
                           padding: const EdgeInsets.symmetric(vertical: 15),
                           shape: RoundedRectangleBorder(
