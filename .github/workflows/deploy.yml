@@ -112,7 +112,7 @@ jobs:
             docker compose -f docker-compose.prod.yml exec -T web \
               python manage.py collectstatic --noinput
 
-            # Start full stack — nginx waits for healthcheck which now passes immediately
+            # Start full stack (web, redis, celery-worker, celery-beat, nginx)
             ECR_REGISTRY="$ECR_REGISTRY" ECR_REPOSITORY="$ECR_REPOSITORY" \
               docker compose -f docker-compose.prod.yml up -d
 
