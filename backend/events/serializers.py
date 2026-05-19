@@ -1,4 +1,7 @@
+import json
 import re
+import urllib.parse
+import urllib.request
 
 from django.utils import timezone
 
@@ -292,10 +295,6 @@ class ResponderSolicitudPrivadaSerializer(serializers.ModelSerializer):
         return value
 
 
-import urllib.request
-import urllib.parse
-import json
-
 def geocode_address_backend(direccion, municipio, codigo_postal, provincia):
     try:
         parts = [direccion, municipio, codigo_postal, provincia]
@@ -441,11 +440,16 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
             if "provincia" in validated_data:
                 ubi.region = validated_data["provincia"]
 
-            # Si viene ubicacion_lat/lon, usarlas. Si no vienen pero ha cambiado la dirección, geocodificar por detrás.
+            # Si vienen ubicacion_lat/lon, usarlas.
+            # Si no vienen pero ha cambiado la dirección, geocodificar por detrás.
             ubicacion_lat = validated_data.get("ubicacion_lat", None)
             ubicacion_lon = validated_data.get("ubicacion_lon", None)
 
-            if "direccion" in validated_data or "municipio" in validated_data or "codigo_postal" in validated_data or "provincia" in validated_data:
+            has_address_changed = any(
+                f in validated_data
+                for f in ["direccion", "municipio", "codigo_postal", "provincia"]
+            )
+            if has_address_changed:
                 if ubicacion_lat is None or ubicacion_lon is None:
                     lat, lon = geocode_address_backend(
                         ubi.direccion, ubi.municipio, ubi.codigo_postal, ubi.region
