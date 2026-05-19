@@ -110,7 +110,7 @@ class Command(BaseCommand):
             )
         )
 
-        self.stdout.write("\nImportando eventos de AirTrack...")
+        self.stdout.write(self.style.SUCCESS("\nImportando eventos de AirTrack..."))
         air_track = importar_eventos_air_track(stdout=self.stdout)
         self.stdout.write(
             self.style.SUCCESS(

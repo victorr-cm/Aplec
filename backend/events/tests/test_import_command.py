@@ -21,7 +21,7 @@ class ImportCommandTest(TestCase):
             "events.management.commands.importar_dades_obertes.importar_eventos_air_track",
             return_value={"creados": 0, "actualizados": 0, "errores": 0},
         )
-        self._air_track_patcher.start()
+        self._mock_air_track = self._air_track_patcher.start()
 
         self.mock_data = [
             {
@@ -117,6 +117,14 @@ class ImportCommandTest(TestCase):
 
         call_command("importar_dades_obertes", limit=1)
         self.assertEqual(Evento.objects.count(), 1)
+
+    def test_limit_flag_still_calls_air_track(self):
+        with patch("requests.get") as mock_get:
+            mock_response = MagicMock()
+            mock_response.json.return_value = self.mock_data
+            mock_get.return_value = mock_response
+            call_command("importar_dades_obertes", limit=1, stdout=StringIO())
+        self._mock_air_track.assert_called_once()
 
     @patch("requests.get")
     def test_desde_flag_params(self, mock_get):
