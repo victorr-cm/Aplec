@@ -487,25 +487,36 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     if (!mounted || confirmed != true) return;
 
     setState(() => _isAttendLoading = true);
-
-    final result = await _eventService.unregisterAttendance(
-      int.parse(widget.event.id),
-    );
-
-    if (!mounted) return;
-
-    if (result['success'] == true) {
-      Navigator.of(context).pop(true);
-    } else {
-      setState(() => _isAttendLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            result['message']?.toString() ?? l10n.errorCancellarInscripcio,
-            style: const TextStyle(fontFamily: 'Outfit'),
-          ),
-        ),
+    try {
+      final result = await _eventService.unregisterAttendance(
+        int.parse(widget.event.id),
       );
+      if (!mounted) return;
+      if (result['success'] == true) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ?? l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
+      }
     }
   }
 

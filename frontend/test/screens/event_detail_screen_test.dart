@@ -79,6 +79,7 @@ void main() {
     testWidgets('TC-EDS-03: tapping cancel button shows confirmation dialog', (
       tester,
     ) async {
+      // The button sits below the 300px SliverAppBar — enlarge viewport to make it tappable.
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
