@@ -31,6 +31,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   bool _isLoading = false;
 
   bool _isAttendLoading = false;
+  bool _isAttending = false;
   EventModel? _detailedEvent;
 
   bool _isVirtual(String? modalidad) {
@@ -65,6 +66,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   Future<void> _fetchDetails() async {
     final provider = Provider.of<EventProvider>(context, listen: false);
+    final eventId = int.tryParse(widget.event.id);
+    if (eventId != null) {
+      final attending = await _eventService.isAttending(eventId);
+      if (mounted) {
+        setState(() {
+          _isAttending = attending;
+        });
+      }
+    }
     final evt = await provider.getEventById(widget.event.id);
     if (mounted && evt != null) {
       setState(() {
@@ -279,7 +289,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                             )
                           : ElevatedButton.icon(
-                              onPressed: _isAttendLoading
+                              onPressed: (_isAttendLoading || _isAttending)
                                   ? null
                                   : () => _handleAttendance(l10n),
                               icon: _isAttendLoading
@@ -294,12 +304,16 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                             ),
                                       ),
                                     )
-                                  : const Icon(
-                                      Icons.check_circle_outline_rounded,
+                                  : Icon(
+                                      _isAttending
+                                          ? Icons.check_circle
+                                          : Icons.check_circle_outline_rounded,
                                       color: Colors.white,
                                     ),
                               label: Text(
-                                l10n.assistire,
+                                _isAttending
+                                    ? l10n.yaAsistiras
+                                    : l10n.assistire,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.bold,
@@ -308,6 +322,10 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
+                                disabledBackgroundColor: _isAttending
+                                    ? Colors.green[600]
+                                    : null,
+                                disabledForegroundColor: Colors.white,
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 15,
                                 ),
@@ -415,6 +433,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
+        setState(() {
+          _isAttending = true;
+        });
         final alreadyRegistered = result['already_registered'] == true;
         if (!alreadyRegistered) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -426,6 +447,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         }
         await _showCalendarDialog(l10n);
       } else {
+        if (result['already_registered'] == true) {
+          setState(() {
+            _isAttending = true;
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message']?.toString() ?? ''),

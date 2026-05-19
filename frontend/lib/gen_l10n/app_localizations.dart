@@ -730,6 +730,12 @@ abstract class AppLocalizations {
   /// **'Assistiré'**
   String get assistire;
 
+  /// No description provided for @yaAsistiras.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ja assistiràs a aquest esdeveniment'**
+  String get yaAsistiras;
+
   /// No description provided for @chatDelEsdeveniment.
   ///
   /// In ca, this message translates to:
@@ -1407,6 +1413,78 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'No s\'ha pogut cancel·lar la inscripció.'**
   String get errorCancellarInscripcio;
+
+  /// No description provided for @configuracioNotificacions.
+  ///
+  /// In ca, this message translates to:
+  /// **'Configuració de notificacions'**
+  String get configuracioNotificacions;
+
+  /// No description provided for @solicitudsAcceso.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sol·licituds d\'accés'**
+  String get solicitudsAcceso;
+
+  /// No description provided for @recordatoris.
+  ///
+  /// In ca, this message translates to:
+  /// **'Recordatoris'**
+  String get recordatoris;
+
+  /// No description provided for @decisions.
+  ///
+  /// In ca, this message translates to:
+  /// **'Decisions'**
+  String get decisions;
+
+  /// No description provided for @missatgesChat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Missatges de xat'**
+  String get missatgesChat;
+
+  /// No description provided for @alertesInactivitat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Alertes d\'inactivitat'**
+  String get alertesInactivitat;
+
+  /// No description provided for @sinNotificaciones.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sense notificacions'**
+  String get sinNotificaciones;
+
+  /// No description provided for @aquiApareixeranNotificacions.
+  ///
+  /// In ca, this message translates to:
+  /// **'Aquí apareixeran les teves notificacions.'**
+  String get aquiApareixeranNotificacions;
+
+  /// No description provided for @araMateix.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ara mateix'**
+  String get araMateix;
+
+  /// No description provided for @faMinuts.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {min} min'**
+  String faMinuts(int min);
+
+  /// No description provided for @faHores.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {h} h'**
+  String faHores(int h);
+
+  /// No description provided for @faDies.
+  ///
+  /// In ca, this message translates to:
+  /// **'Fa {d} dies'**
+  String faDies(int d);
 }
 
 class _AppLocalizationsDelegate

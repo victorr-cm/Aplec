@@ -334,6 +334,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get assistire => 'Asistiré';
 
   @override
+  String get yaAsistiras => 'Ya asistirás a este evento';
+
+  @override
   String get chatDelEsdeveniment => 'Chat del evento';
 
   @override
@@ -690,4 +693,47 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get errorCancellarInscripcio => 'No se pudo cancelar la inscripción.';
+
+  @override
+  String get configuracioNotificacions => 'Configuración de notificaciones';
+
+  @override
+  String get solicitudsAcceso => 'Solicitudes de acceso';
+
+  @override
+  String get recordatoris => 'Recordatorios';
+
+  @override
+  String get decisions => 'Decisiones';
+
+  @override
+  String get missatgesChat => 'Mensajes de chat';
+
+  @override
+  String get alertesInactivitat => 'Alertas de inactividad';
+
+  @override
+  String get sinNotificaciones => 'Sin notificaciones';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí aparecerán tus notificaciones.';
+
+  @override
+  String get araMateix => 'Ahora mismo';
+
+  @override
+  String faMinuts(int min) {
+    return 'Hace $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Hace $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Hace $d días';
+  }
 }

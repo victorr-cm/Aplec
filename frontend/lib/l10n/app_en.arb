@@ -116,6 +116,7 @@
   "solicitarUnirse": "Request to join",
   "reservarEntrades": "Book / Tickets",
   "assistire": "I'll attend",
+  "yaAsistiras": "You are already attending this event",
   "chatDelEsdeveniment": "Event chat",
   "solicitudEnviadaCorrectament": "Request sent successfully",
   "guardarAGoogleCalendar": "Save to Google Calendar?",
@@ -252,5 +253,22 @@
   "cancelarInscripcio": "Cancel registration",
   "cancelarInscripcioMissatge": "Are you sure you want to cancel your registration for this event?",
   "confirmar": "Confirm",
-  "errorCancellarInscripcio": "Could not cancel registration."
+  "errorCancellarInscripcio": "Could not cancel the registration.",
+
+  "configuracioNotificacions": "Notification settings",
+  "solicitudsAcceso": "Access requests",
+  "recordatoris": "Reminders",
+  "decisions": "Decisions",
+  "missatgesChat": "Chat messages",
+  "alertesInactivitat": "Inactivity alerts",
+
+  "sinNotificaciones": "No notifications",
+  "aquiApareixeranNotificacions": "Your notifications will appear here.",
+  "araMateix": "Just now",
+  "faMinuts": "{min} min ago",
+  "@faMinuts": { "placeholders": { "min": { "type": "int" } } },
+  "faHores": "{h} h ago",
+  "@faHores": { "placeholders": { "h": { "type": "int" } } },
+  "faDies": "{d} days ago",
+  "@faDies": { "placeholders": { "d": { "type": "int" } } }
 }

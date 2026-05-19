@@ -1,4 +1,7 @@
+import json
 import re
+import urllib.parse
+import urllib.request
 
 from django.utils import timezone
 
@@ -292,6 +295,28 @@ class ResponderSolicitudPrivadaSerializer(serializers.ModelSerializer):
         return value
 
 
+def geocode_address_backend(direccion, municipio, codigo_postal, provincia):
+    try:
+        parts = [direccion, municipio, codigo_postal, provincia]
+        query = ", ".join([p for p in parts if p])
+        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({
+            "q": query,
+            "format": "json",
+            "limit": 1
+        })
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": "AplecApp/1.0 (contact@aplec.com)"}
+        )
+        with urllib.request.urlopen(req, timeout=3) as response:
+            data = json.loads(response.read().decode())
+            if data:
+                return float(data[0]["lat"]), float(data[0]["lon"])
+    except Exception:
+        pass
+    return None, None
+
+
 class EventoPrivadoCreateSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     titulo = serializers.CharField(max_length=500, required=True, allow_blank=False)
@@ -302,6 +327,12 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
     municipio = serializers.CharField(max_length=100, required=False, allow_blank=True)
     codigo_postal = serializers.CharField(max_length=20, required=False, allow_blank=True)
     provincia = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    ubicacion_lat = serializers.DecimalField(
+        max_digits=9, decimal_places=6, required=False, allow_null=True
+    )
+    ubicacion_lon = serializers.DecimalField(
+        max_digits=9, decimal_places=6, required=False, allow_null=True
+    )
     max_participantes = serializers.IntegerField(required=False, default=1)
     categorias = serializers.PrimaryKeyRelatedField(
         many=True, required=False, queryset=Categoria.objects.all()
@@ -347,9 +378,17 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
         municipio = validated_data.pop("municipio")
         codigo_postal = validated_data.pop("codigo_postal")
         provincia = validated_data.pop("provincia")
+        ubicacion_lat = validated_data.pop("ubicacion_lat", None)
+        ubicacion_lon = validated_data.pop("ubicacion_lon", None)
         max_participantes = validated_data.pop("max_participantes", 1)
         categorias = validated_data.pop("categorias", [])
         imagen = validated_data.pop("imagen", None)
+
+        if ubicacion_lat is None or ubicacion_lon is None:
+            lat, lon = geocode_address_backend(direccion, municipio, codigo_postal, provincia)
+            if lat is not None and lon is not None:
+                ubicacion_lat = lat
+                ubicacion_lon = lon
 
         ubicacion = Ubicacion.objects.create(
             direccion=direccion,
@@ -357,6 +396,8 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
             codigo_postal=codigo_postal,
             region=provincia,
             ciudad=municipio,
+            latitud=ubicacion_lat,
+            longitud=ubicacion_lon,
         )
 
         if imagen is not None:
@@ -398,6 +439,30 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
                 ubi.codigo_postal = validated_data["codigo_postal"]
             if "provincia" in validated_data:
                 ubi.region = validated_data["provincia"]
+
+            # Si vienen ubicacion_lat/lon, usarlas.
+            # Si no vienen pero ha cambiado la dirección, geocodificar por detrás.
+            ubicacion_lat = validated_data.get("ubicacion_lat", None)
+            ubicacion_lon = validated_data.get("ubicacion_lon", None)
+
+            has_address_changed = any(
+                f in validated_data
+                for f in ["direccion", "municipio", "codigo_postal", "provincia"]
+            )
+            if has_address_changed:
+                if ubicacion_lat is None or ubicacion_lon is None:
+                    lat, lon = geocode_address_backend(
+                        ubi.direccion, ubi.municipio, ubi.codigo_postal, ubi.region
+                    )
+                    if lat is not None and lon is not None:
+                        ubicacion_lat = lat
+                        ubicacion_lon = lon
+
+            if ubicacion_lat is not None:
+                ubi.latitud = ubicacion_lat
+            if ubicacion_lon is not None:
+                ubi.longitud = ubicacion_lon
+
             ubi.save()
 
         if "max_participantes" in validated_data:
