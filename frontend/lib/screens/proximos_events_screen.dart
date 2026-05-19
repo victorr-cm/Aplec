@@ -217,7 +217,7 @@ class _ProximoEventoCard extends StatefulWidget {
 class _ProximoEventoCardState extends State<_ProximoEventoCard> {
   bool _isNavigating = false;
 
-  Future<void> _navigateToDetail(BuildContext context) async {
+  Future<void> _navigateToDetail() async {
     setState(() => _isNavigating = true);
 
     final provider = context.read<EventProvider>();
@@ -306,7 +306,7 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
     return Stack(
       children: [
         InkWell(
-          onTap: _isNavigating ? null : () => _navigateToDetail(context),
+          onTap: _isNavigating ? null : _navigateToDetail,
           borderRadius: BorderRadius.circular(16),
           child: Container(
             decoration: BoxDecoration(

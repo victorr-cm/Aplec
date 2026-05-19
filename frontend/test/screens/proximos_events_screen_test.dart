@@ -106,7 +106,11 @@ void main() {
       await tester.pumpWidget(_buildScreen(proximosService, eventProvider));
       await tester.pumpAndSettle();
 
-      expect(find.byType(InkWell), findsWidgets);
+      final cardInkWell = find.ancestor(
+        of: find.text('Festival Futur'),
+        matching: find.byType(InkWell),
+      );
+      expect(cardInkWell, findsOneWidget);
     });
 
     testWidgets('TC-PES-CARD-03: tapping card navigates to EventDetailScreen', (
