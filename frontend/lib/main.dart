@@ -37,15 +37,19 @@ Future<void> main() async {
   if (kDebugMode) HttpOverrides.global = _DevHttpOverrides();
   WidgetsFlutterBinding.ensureInitialized();
   await dotenv.load(fileName: ".env");
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  final messaging = FirebaseMessaging.instance;
-  await messaging.requestPermission();
-  try {
-    final token = await messaging.getToken();
-    debugPrint('FCM Token: $token');
-  } catch (e) {
-    // El simulador de iOS no soporta APNS; ignoramos el error en desarrollo
-    debugPrint('FCM Token no disponible: $e');
+  if (!kIsWeb) {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+    final messaging = FirebaseMessaging.instance;
+    await messaging.requestPermission();
+    try {
+      final token = await messaging.getToken();
+      debugPrint('FCM Token: $token');
+    } catch (e) {
+      // El simulador de iOS no soporta APNS; ignoramos el error en desarrollo
+      debugPrint('FCM Token no disponible: $e');
+    }
   }
 
   final localeProvider = LocaleProvider();

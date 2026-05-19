@@ -31,6 +31,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   bool _isAttendLoading = false;
   EventModel? _detailedEvent;
 
+  bool _isVirtual(String? modalidad) {
+    final normalized = (modalidad ?? '').toLowerCase();
+    return normalized.contains('virtual') ||
+        normalized.contains('no presencial') ||
+        normalized.contains('en linea') ||
+        normalized.contains('en línia') ||
+        normalized.contains('online') ||
+        normalized.contains('digital');
+  }
+
+  bool _hasWildcardDate(EventModel event) {
+    final start = DateTime.tryParse(event.date);
+    final end = DateTime.tryParse(event.endDate ?? '');
+    return (start?.year == 9999) || (end?.year == 9999);
+  }
+
+  String _eventDateLabel(EventModel event) {
+    final hideDates =
+        event.hideDates || event.isPermanent || _hasWildcardDate(event);
+    if (!hideDates) return event.date;
+    return _isVirtual(event.modality) ? 'Actividad Virtual' : 'Permanent';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -124,7 +147,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     _buildInfoRow(
                       Icons.calendar_today,
                       l10n.dataInici,
-                      eventToShow.date,
+                      _eventDateLabel(eventToShow),
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(

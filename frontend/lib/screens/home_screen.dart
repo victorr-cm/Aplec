@@ -24,6 +24,29 @@ class _HomeScreenState extends State<HomeScreen> {
   List<EventModel> _searchResults = [];
   bool _isSearching = false;
 
+  bool _isVirtual(String? modalidad) {
+    final normalized = (modalidad ?? '').toLowerCase();
+    return normalized.contains('virtual') ||
+        normalized.contains('no presencial') ||
+        normalized.contains('en linea') ||
+        normalized.contains('en línia') ||
+        normalized.contains('online') ||
+        normalized.contains('digital');
+  }
+
+  bool _hasWildcardDate(EventModel event) {
+    final start = DateTime.tryParse(event.date);
+    final end = DateTime.tryParse(event.endDate ?? '');
+    return (start?.year == 9999) || (end?.year == 9999);
+  }
+
+  String _eventDateLabel(EventModel event) {
+    final hideDates =
+        event.hideDates || event.isPermanent || _hasWildcardDate(event);
+    if (!hideDates) return event.date;
+    return _isVirtual(event.modality) ? 'Actividad Virtual' : 'Permanent';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -483,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 overflow: TextOverflow.ellipsis,
               ),
               subtitle: Text(
-                '${event.location} • ${event.date}',
+                '${event.location} • ${_eventDateLabel(event)}',
                 style: TextStyle(color: Colors.grey[600], fontSize: 12),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -550,7 +573,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          event.date,
+                          _eventDateLabel(event),
                           style: TextStyle(
                             color: Colors.white.withValues(alpha: 0.8),
                             fontSize: 12,
