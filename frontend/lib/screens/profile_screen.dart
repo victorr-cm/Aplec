@@ -14,7 +14,6 @@ import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
 import '../utils/constants.dart';
-import '../widgets/notification_bell.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -45,13 +44,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  void _showNotificationsPanel(BuildContext context) {
-    context.read<NotificationProvider>().markAllSeen();
+  void _showNotificationSettingsSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => const NotificationPanel(),
+      builder: (_) => const _NotificationSettingsSheet(),
     );
   }
 
@@ -453,7 +451,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.notifications_outlined,
                 l10n.notificacions,
-                () => _showNotificationsPanel(context),
+                () => _showNotificationSettingsSheet(context),
               ),
               _buildDivider(),
               _buildTile(
@@ -1030,6 +1028,166 @@ class _LanguageOption extends StatelessWidget {
               if (isSelected)
                 Icon(Icons.check_circle, color: AppColors.primary, size: 22),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationSettingsSheet extends StatelessWidget {
+  const _NotificationSettingsSheet();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
+    return DraggableScrollableSheet(
+      initialChildSize: 0.85,
+      minChildSize: 0.5,
+      maxChildSize: 0.95,
+      expand: false,
+      builder: (context, scrollController) {
+        return Container(
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          ),
+          child: Consumer<NotificationProvider>(
+            builder: (context, provider, child) {
+              return Column(
+                children: [
+                  const SizedBox(height: 12),
+                  Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 12),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.notifications_active,
+                          color: AppColors.primary,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.configuracioNotificacions,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                              fontFamily: 'Outfit',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: provider.isLoadingSettings
+                        ? const Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.primary,
+                            ),
+                          )
+                        : ListView(
+                            controller: scrollController,
+                            padding: const EdgeInsets.all(16),
+                            children: [
+                              _buildSwitchTile(
+                                context: context,
+                                provider: provider,
+                                keyName: 'solicitud',
+                                title: l10n.solicitudsAcceso,
+                                icon: Icons.person_add_alt_1,
+                              ),
+                              _buildSwitchTile(
+                                context: context,
+                                provider: provider,
+                                keyName: 'recordatorio',
+                                title: l10n.recordatoris,
+                                icon: Icons.event_available,
+                              ),
+                              _buildSwitchTile(
+                                context: context,
+                                provider: provider,
+                                keyName: 'decision',
+                                title: l10n.decisions,
+                                icon: Icons.gavel,
+                              ),
+                              _buildSwitchTile(
+                                context: context,
+                                provider: provider,
+                                keyName: 'chat',
+                                title: l10n.missatgesChat,
+                                icon: Icons.chat_bubble_outline,
+                              ),
+                              _buildSwitchTile(
+                                context: context,
+                                provider: provider,
+                                keyName: 'inactividad',
+                                title: l10n.alertesInactivitat,
+                                icon: Icons.warning_amber_rounded,
+                              ),
+                            ],
+                          ),
+                  ),
+                ],
+              );
+            },
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildSwitchTile({
+    required BuildContext context,
+    required NotificationProvider provider,
+    required String keyName,
+    required String title,
+    required IconData icon,
+  }) {
+    final value = provider.settings[keyName] ?? true;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: SwitchListTile(
+          value: value,
+          onChanged: (newValue) async {
+            final success = await provider.updateSetting(keyName, newValue);
+            if (!success && context.mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Error al actualizar preferencia'),
+                  backgroundColor: Colors.red,
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
+          },
+          activeThumbColor: AppColors.primary,
+          secondary: Icon(icon, color: AppColors.primary),
+          title: Text(
+            title,
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.w500,
+              fontSize: 15,
+            ),
           ),
         ),
       ),

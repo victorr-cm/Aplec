@@ -333,6 +333,9 @@ class AppLocalizationsCa extends AppLocalizations {
   String get assistire => 'Assistiré';
 
   @override
+  String get yaAsistiras => 'Ja assistiràs a aquest esdeveniment';
+
+  @override
   String get chatDelEsdeveniment => 'Xat de l\'esdeveniment';
 
   @override
@@ -780,4 +783,53 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get buscar => 'Buscar';
+
+  @override
+  String get configuracioNotificacions => 'Configuració de notificacions';
+
+  @override
+  String get solicitudsAcceso => 'Sol·licituds d\'accés';
+
+  @override
+  String get recordatoris => 'Recordatoris';
+
+  @override
+  String get decisions => 'Decisions';
+
+  @override
+  String get missatgesChat => 'Missatges de xat';
+
+  @override
+  String get alertesInactivitat => 'Alertes d\'inactivitat';
+
+  @override
+  String get sinNotificaciones => 'Sense notificacions';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí apareixeran les teves notificacions.';
+
+  @override
+  String get araMateix => 'Ara mateix';
+
+  @override
+  String faMinuts(int min) {
+    return 'Fa $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Fa $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Fa $d dies';
+  }
+
+  @override
+  String get buscarDireccio => 'Cerca adreça...';
+
+  @override
+  String get seleccionaUnaDireccio => 'Selecciona una adreça de la llista.';
 }

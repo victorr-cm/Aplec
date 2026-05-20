@@ -2,14 +2,10 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 
-import 'package:aplec/models/notification_model.dart';
 import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/services/notification_service.dart';
-import 'package:aplec/services/private_event_service.dart';
 
 class MockNotificationService extends Mock implements NotificationService {}
-
-class MockPrivateEventService extends Mock implements PrivateEventService {}
 
 void main() {
   setUpAll(() {
@@ -17,16 +13,11 @@ void main() {
   });
 
   late MockNotificationService mockNotifService;
-  late MockPrivateEventService mockPrivateService;
   late NotificationProvider provider;
 
   setUp(() {
     mockNotifService = MockNotificationService();
-    mockPrivateService = MockPrivateEventService();
-    provider = NotificationProvider(
-      service: mockPrivateService,
-      notificationService: mockNotifService,
-    );
+    provider = NotificationProvider(service: mockNotifService);
   });
 
   tearDown(() {
@@ -37,26 +28,26 @@ void main() {
     test(
       'TC-NP-01: fetchNotifications popula la lista y llama notifyListeners',
       () async {
-        final notifications = [
-          NotificationModel(
-            id: 1,
-            tipo: 'solicitud_aceptada',
-            mensaje: 'Aceptado.',
-            leida: false,
-            createdAt: DateTime(2026, 5, 18),
-          ),
-          NotificationModel(
-            id: 2,
-            tipo: 'solicitud_rechazada',
-            mensaje: 'Rechazado.',
-            leida: true,
-            createdAt: DateTime(2026, 5, 17),
-          ),
+        final rawNotifications = [
+          {
+            'id': 1,
+            'type': 'solicitud_aceptada',
+            'message': 'Aceptado.',
+            'is_read': false,
+            'created_at': '2026-05-18T00:00:00Z',
+          },
+          {
+            'id': 2,
+            'type': 'solicitud_rechazada',
+            'message': 'Rechazado.',
+            'is_read': true,
+            'created_at': '2026-05-17T00:00:00Z',
+          },
         ];
 
         when(
           () => mockNotifService.getNotifications(),
-        ).thenAnswer((_) async => notifications);
+        ).thenAnswer((_) async => rawNotifications);
 
         int notifyCount = 0;
         provider.addListener(() => notifyCount++);
@@ -72,49 +63,56 @@ void main() {
 
   group('NotificationProvider.markAsRead', () {
     test(
-      'TC-NP-02: markAsRead actualiza leida=true localmente para el item correcto',
+      'TC-NP-02: markAsRead actualiza isRead=true localmente para el item correcto',
       () async {
-        // Seed the list
-        when(
-          () => mockNotifService.getNotifications(),
-        ).thenAnswer(
+        when(() => mockNotifService.getNotifications()).thenAnswer(
           (_) async => [
-            NotificationModel(
-              id: 5,
-              tipo: 'solicitud_aceptada',
-              mensaje: 'Msg',
-              leida: false,
-              createdAt: DateTime(2026, 5, 18),
-            ),
+            {
+              'id': 5,
+              'type': 'solicitud_aceptada',
+              'message': 'Msg',
+              'is_read': false,
+              'created_at': '2026-05-18T00:00:00Z',
+            },
           ],
         );
         await provider.fetchNotifications();
 
-        when(
-          () => mockNotifService.markAsRead(5),
-        ).thenAnswer((_) async {});
+        when(() => mockNotifService.markAsRead(5)).thenAnswer((_) async {});
 
         await provider.markAsRead(5);
 
         final item = provider.notifications.firstWhere((n) => n.id == 5);
-        expect(item.leida, true);
+        expect(item.isRead, true);
       },
     );
   });
 
-  group('NotificationProvider — pendingRequests polling no roto', () {
-    test(
-      'TC-NP-03: fetchNotifications no afecta pendingRequests',
-      () async {
-        when(
-          () => mockNotifService.getNotifications(),
-        ).thenAnswer((_) async => []);
+  group('NotificationProvider — unreadCount', () {
+    test('TC-NP-03: unreadCount refleja correctamente los no leídos', () async {
+      when(() => mockNotifService.getNotifications()).thenAnswer(
+        (_) async => [
+          {
+            'id': 1,
+            'type': 'solicitud_aceptada',
+            'message': 'A',
+            'is_read': false,
+            'created_at': null,
+          },
+          {
+            'id': 2,
+            'type': 'solicitud_rechazada',
+            'message': 'B',
+            'is_read': true,
+            'created_at': null,
+          },
+        ],
+      );
 
-        await provider.fetchNotifications();
+      await provider.fetchNotifications();
 
-        // pendingRequests should still be accessible and start empty
-        expect(provider.pendingRequests, isEmpty);
-      },
-    );
+      expect(provider.unreadCount, 1);
+      expect(provider.hasNew, true);
+    });
   });
 }

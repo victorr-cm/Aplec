@@ -3,58 +3,65 @@ import 'package:aplec/models/notification_model.dart';
 
 void main() {
   group('NotificationModel.fromJson', () {
-    test(
-      'TC-NM-01: mapea todos los campos correctamente',
-      () {
-        final json = {
-          'id': 42,
-          'tipo': 'solicitud_aceptada',
-          'mensaje': 'Has sido aceptado en Festa Major.',
-          'leida': true,
-          'created_at': '2026-05-18T10:30:00Z',
-        };
+    test('TC-NM-01: mapea todos los campos correctamente', () {
+      final json = {
+        'id': 42,
+        'type': 'solicitud_aceptada',
+        'message': 'Has sido aceptado en Festa Major.',
+        'is_read': true,
+        'created_at': '2026-05-18T10:30:00Z',
+      };
 
-        final model = NotificationModel.fromJson(json);
+      final model = NotificationModel.fromJson(json);
 
-        expect(model.id, 42);
-        expect(model.tipo, 'solicitud_aceptada');
-        expect(model.mensaje, 'Has sido aceptado en Festa Major.');
-        expect(model.leida, true);
-        expect(model.createdAt, DateTime.parse('2026-05-18T10:30:00Z'));
-      },
-    );
+      expect(model.id, 42);
+      expect(model.type, 'solicitud_aceptada');
+      expect(model.message, 'Has sido aceptado en Festa Major.');
+      expect(model.isRead, true);
+      expect(model.createdAt, DateTime.parse('2026-05-18T10:30:00Z'));
+    });
 
     test(
-      'TC-NM-02: leida defaults to false cuando el campo no está presente',
+      'TC-NM-02: isRead defaults to false cuando el campo no está presente',
       () {
         final json = {
           'id': 7,
-          'tipo': 'solicitud_rechazada',
-          'mensaje': 'Tu solicitud no fue aceptada.',
+          'type': 'solicitud_rechazada',
+          'message': 'Tu solicitud no fue aceptada.',
           'created_at': '2026-05-01T08:00:00Z',
         };
 
         final model = NotificationModel.fromJson(json);
 
-        expect(model.leida, false);
+        expect(model.isRead, false);
       },
     );
 
-    test(
-      'TC-NM-03: leida es false cuando el valor es false en el JSON',
-      () {
-        final json = {
-          'id': 3,
-          'tipo': 'solicitud_aceptada',
-          'mensaje': 'Hola',
-          'leida': false,
-          'created_at': '2026-05-01T00:00:00Z',
-        };
+    test('TC-NM-03: isRead es false cuando el valor es false en el JSON', () {
+      final json = {
+        'id': 3,
+        'type': 'solicitud_aceptada',
+        'message': 'Hola',
+        'is_read': false,
+        'created_at': '2026-05-01T00:00:00Z',
+      };
 
-        final model = NotificationModel.fromJson(json);
+      final model = NotificationModel.fromJson(json);
 
-        expect(model.leida, false);
-      },
-    );
+      expect(model.isRead, false);
+    });
+
+    test('TC-NM-04: createdAt es null cuando el campo no está presente', () {
+      final json = {
+        'id': 10,
+        'type': 'unknown',
+        'message': 'Test',
+        'is_read': false,
+      };
+
+      final model = NotificationModel.fromJson(json);
+
+      expect(model.createdAt, isNull);
+    });
   });
 }

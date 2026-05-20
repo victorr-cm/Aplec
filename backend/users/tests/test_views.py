@@ -30,8 +30,17 @@ def _make_image(fmt="JPEG", name="avatar.jpg"):
 class _AuthMixin:
     """Helpers compartidos para tests que requieren autenticación JWT."""
 
-    def _create_user(self, email="user@example.com", password="testpass1234"):
-        return User.objects.create_user(email=email, password=password)
+    def _create_user(
+        self,
+        email="user@example.com",
+        password="testpass1234",
+        username=None,
+    ):
+        return User.objects.create_user(
+            email=email,
+            password=password,
+            username=username,
+        )
 
     def _auth(self, user):
         token = RefreshToken.for_user(user)
@@ -126,7 +135,11 @@ class LoginViewTest(_AuthMixin, APITestCase):
     URL = "/api/auth/login/"
 
     def setUp(self):
-        self.user = self._create_user()
+        self.user = self._create_user(
+            email="user@example.com",
+            password="testpass1234",
+            username="testuser",
+        )
 
     def test_login_success(self):
         resp = self.client.post(
@@ -137,6 +150,28 @@ class LoginViewTest(_AuthMixin, APITestCase):
         self.assertIn("access", resp.data)
         self.assertIn("refresh", resp.data)
         self.assertEqual(resp.data["user"]["email"], "user@example.com")
+
+    def test_login_with_username_success(self):
+        resp = self.client.post(
+            self.URL,
+            {"email": "testuser", "password": "testpass1234"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(resp.data["user"]["username"], "testuser")
+
+    def test_login_with_username_wrong_password(self):
+        resp = self.client.post(
+            self.URL,
+            {"email": "testuser", "password": "wrongpass"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_login_nonexistent_username(self):
+        resp = self.client.post(
+            self.URL,
+            {"email": "ghostuser", "password": "testpass1234"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_login_wrong_password(self):
         resp = self.client.post(

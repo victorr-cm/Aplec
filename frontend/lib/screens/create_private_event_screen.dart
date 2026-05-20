@@ -27,16 +27,17 @@ class CreatePrivateEventScreen extends StatefulWidget {
 class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _direccionController = TextEditingController();
-  final _municipioController = TextEditingController();
-  final _codigoPostalController = TextEditingController();
-  final _provinciaController = TextEditingController();
   final _maxParticipantsController = TextEditingController(text: '10');
-  final _addressController = TextEditingController();
+  final _searchController = TextEditingController();
 
   final _geocodingService = GeocodingService();
   final _mapController = MapController();
   LatLng _currentLocation = const LatLng(41.3851, 2.1734);
+
+  List<GeocodingResult> _suggestions = [];
+  bool _showSuggestions = false;
+  bool _isSearching = false;
+  GeocodingResult? _selectedLocation;
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
@@ -60,56 +61,63 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   bool _containsEmoji(String text) => _emojiRe.hasMatch(text);
 
   @override
-  void initState() {
-    super.initState();
-    _direccionController.addListener(_onAddressFieldsChanged);
-    _municipioController.addListener(_onAddressFieldsChanged);
-    _codigoPostalController.addListener(_onAddressFieldsChanged);
-  }
-
-  @override
   void dispose() {
-    _direccionController.removeListener(_onAddressFieldsChanged);
-    _municipioController.removeListener(_onAddressFieldsChanged);
-    _codigoPostalController.removeListener(_onAddressFieldsChanged);
     _debounceTimer?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
-    _direccionController.dispose();
-    _municipioController.dispose();
-    _codigoPostalController.dispose();
-    _provinciaController.dispose();
     _maxParticipantsController.dispose();
-    _addressController.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 
-  void _onAddressFieldsChanged() {
+  void _onSearchChanged(String value) {
+    if (_selectedLocation != null) {
+      setState(() => _selectedLocation = null);
+    }
     if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 800), () {
-      _geocodeCurrentAddress();
+    _debounceTimer = Timer(const Duration(milliseconds: 600), () {
+      _fetchSuggestions(value.trim());
     });
   }
 
-  Future<void> _geocodeCurrentAddress() async {
-    final address = _direccionController.text.trim();
-    final city = _municipioController.text.trim();
-    final zip = _codigoPostalController.text.trim();
-
-    final parts = <String>[];
-    if (address.isNotEmpty) parts.add(address);
-    if (city.isNotEmpty) parts.add(city);
-    if (zip.isNotEmpty) parts.add(zip);
-
-    if (parts.isEmpty) return;
-    final query = parts.join(', ');
-
-    final results = await _geocodingService.searchAddress(query);
-    if (results.isNotEmpty && mounted) {
+  Future<void> _fetchSuggestions(String query) async {
+    if (query.length < 3) {
       setState(() {
-        _currentLocation = results.first.location;
+        _suggestions = [];
+        _showSuggestions = false;
       });
-      _mapController.move(results.first.location, 15.0);
+      return;
+    }
+    setState(() => _isSearching = true);
+    final results = await _geocodingService.searchAddress(query);
+    if (mounted) {
+      setState(() {
+        _suggestions = results;
+        _showSuggestions = results.isNotEmpty;
+        _isSearching = false;
+      });
+    }
+  }
+
+  void _selectSuggestion(GeocodingResult result) {
+    setState(() {
+      _selectedLocation = result;
+      _currentLocation = result.location;
+      _suggestions = [];
+      _showSuggestions = false;
+      _searchController.text = result.address;
+    });
+    _mapController.move(result.location, 15.0);
+  }
+
+  Future<void> _onMapTap(LatLng point) async {
+    setState(() => _currentLocation = point);
+    final result = await _geocodingService.reverseGeocode(point);
+    if (result != null && mounted) {
+      setState(() {
+        _selectedLocation = result;
+        _searchController.text = result.address;
+      });
     }
   }
 
@@ -155,10 +163,6 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final direccion = _direccionController.text.trim();
-    final municipio = _municipioController.text.trim();
-    final codigoPostal = _codigoPostalController.text.trim();
-    final provincia = _provinciaController.text.trim();
     final maxParticipantes =
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
@@ -174,20 +178,8 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
       _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
       return;
     }
-    if (direccion.isEmpty) {
-      _showMessage(l10n.direccioObligatoria, isError: true);
-      return;
-    }
-    if (municipio.isEmpty) {
-      _showMessage(l10n.municipiObligatori, isError: true);
-      return;
-    }
-    if (codigoPostal.isEmpty) {
-      _showMessage(l10n.codiPostalObligatori, isError: true);
-      return;
-    }
-    if (provincia.isEmpty) {
-      _showMessage(l10n.provinciaObligatoria, isError: true);
+    if (_selectedLocation == null) {
+      _showMessage(l10n.seleccionaUnaDireccio, isError: true);
       return;
     }
 
@@ -199,10 +191,10 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         descripcion: descripcion,
         fechaInicio: _fechaInicio,
         fechaFin: _fechaFin,
-        direccion: direccion,
-        municipio: municipio,
-        codigoPostal: codigoPostal,
-        provincia: provincia,
+        direccion: _selectedLocation!.streetAddress,
+        municipio: _selectedLocation!.city ?? '',
+        codigoPostal: _selectedLocation!.postcode ?? '',
+        provincia: _selectedLocation!.provinceFromPostcode,
         lat: _currentLocation.latitude,
         lon: _currentLocation.longitude,
         maxParticipantes: maxParticipantes,
@@ -344,49 +336,72 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
               ),
               const SizedBox(height: 12),
               TextField(
-                controller: _direccionController,
+                controller: _searchController,
+                onChanged: _onSearchChanged,
                 decoration: InputDecoration(
-                  labelText: l10n.direccioLabel,
+                  labelText: l10n.buscarDireccio,
                   border: const OutlineInputBorder(),
+                  prefixIcon: _isSearching
+                      ? const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        )
+                      : const Icon(Icons.search),
+                  suffixIcon: _selectedLocation != null
+                      ? const Icon(Icons.check_circle, color: Colors.green)
+                      : null,
                 ),
               ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _municipioController,
-                      decoration: InputDecoration(
-                        labelText: l10n.municipiLabel,
-                        border: const OutlineInputBorder(),
+              if (_showSuggestions && _suggestions.isNotEmpty)
+                Container(
+                  margin: const EdgeInsets.only(top: 2),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(4),
+                    boxShadow: const [
+                      BoxShadow(color: Colors.black12, blurRadius: 4),
+                    ],
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: _suggestions.length,
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, thickness: 1),
+                    itemBuilder: (_, i) => ListTile(
+                      leading: const Icon(
+                        Icons.location_on_outlined,
+                        color: Colors.grey,
                       ),
+                      title: Text(
+                        _suggestions[i].name,
+                        style: const TextStyle(fontSize: 14),
+                      ),
+                      subtitle: Text(
+                        _suggestions[i].address,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.grey,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      onTap: () => _selectSuggestion(_suggestions[i]),
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _codigoPostalController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: l10n.codiPostalLabel,
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _provinciaController,
-                decoration: InputDecoration(
-                  labelText: l10n.provinciaLabel,
-                  border: const OutlineInputBorder(),
                 ),
-              ),
               const SizedBox(height: 12),
               Text(
                 l10n.ubicacioEsdeveniment,
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 12),
               ClipRRect(
@@ -398,11 +413,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                     options: MapOptions(
                       initialCenter: _currentLocation,
                       initialZoom: 13.0,
-                      onTap: (tapPosition, point) {
-                        setState(() {
-                          _currentLocation = point;
-                        });
-                      },
+                      onTap: (tapPosition, point) => _onMapTap(point),
                     ),
                     children: [
                       TileLayer(

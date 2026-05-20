@@ -8,7 +8,6 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.conf import settings
-from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
 
 from rest_framework import generics, status
@@ -31,6 +30,14 @@ from .serializers import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _get_user_by_login_identifier(identifier: str) -> User | None:
+    """Busca usuario por email o nombre de usuario."""
+    identifier = identifier.strip()
+    if "@" in identifier:
+        return User.objects.filter(email__iexact=identifier).first()
+    return User.objects.filter(username__iexact=identifier).first()
 
 
 class RegisterView(APIView):
@@ -57,13 +64,11 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = authenticate(
-            request,
-            email=serializer.validated_data["email"],
-            password=serializer.validated_data["password"],
-        )
+        identifier = serializer.validated_data["email"]
+        password = serializer.validated_data["password"]
+        user = _get_user_by_login_identifier(identifier)
 
-        if user is None:
+        if user is None or not user.check_password(password) or not user.is_active:
             return Response(
                 {"detail": "Credenciales incorrectas."},
                 status=status.HTTP_401_UNAUTHORIZED,

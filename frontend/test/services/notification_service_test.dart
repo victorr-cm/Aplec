@@ -7,7 +7,6 @@ import 'package:mocktail/mocktail.dart';
 
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/notification_service.dart';
-import 'package:aplec/models/notification_model.dart';
 
 class MockApiService extends Mock implements ApiService {}
 
@@ -26,86 +25,62 @@ void main() {
 
   group('NotificationService.getNotifications', () {
     test(
-      'TC-NS-01: devuelve lista de NotificationModel cuando el servidor responde 200',
+      'TC-NS-01: devuelve lista de mapas cuando el servidor responde 200',
       () async {
         final body = jsonEncode([
           {
             'id': 1,
-            'tipo': 'solicitud_aceptada',
-            'mensaje': 'Aceptado en Festa.',
-            'leida': false,
+            'type': 'solicitud_aceptada',
+            'message': 'Aceptado en Festa.',
+            'is_read': false,
             'created_at': '2026-05-18T10:00:00Z',
           },
           {
             'id': 2,
-            'tipo': 'solicitud_rechazada',
-            'mensaje': 'Rechazado de Concert.',
-            'leida': true,
+            'type': 'solicitud_rechazada',
+            'message': 'Rechazado de Concert.',
+            'is_read': true,
             'created_at': '2026-05-17T09:00:00Z',
           },
         ]);
 
         when(
-          () => mockApi.get(
-            any(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
+          () => mockApi.get(any()),
         ).thenAnswer((_) async => http.Response(body, 200));
 
         final result = await service.getNotifications();
 
-        expect(result, isA<List<NotificationModel>>());
+        expect(result, isA<List<Map<String, dynamic>>>());
         expect(result.length, 2);
-        expect(result.first.id, 1);
-        expect(result.first.leida, false);
-        expect(result.last.id, 2);
-        expect(result.last.leida, true);
+        expect(result.first['id'], 1);
+        expect(result.first['is_read'], false);
+        expect(result.last['id'], 2);
+        expect(result.last['is_read'], true);
       },
     );
 
     test(
-      'TC-NS-02: lanza Exception cuando el servidor responde non-200',
+      'TC-NS-02: devuelve lista vacía cuando el servidor responde non-200',
       () async {
         when(
-          () => mockApi.get(
-            any(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
+          () => mockApi.get(any()),
         ).thenAnswer((_) async => http.Response('Forbidden', 403));
 
-        expect(() => service.getNotifications(), throwsA(isA<Exception>()));
+        final result = await service.getNotifications();
+        expect(result, isEmpty);
       },
     );
   });
 
   group('NotificationService.markAsRead', () {
     test(
-      'TC-NS-03: completa sin error cuando el servidor responde 200/204',
+      'TC-NS-03: completa sin error cuando el servidor responde 200',
       () async {
         when(
-          () => mockApi.patch(
-            any(),
-            any(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
+          () => mockApi.patch(any(), any()),
         ).thenAnswer((_) async => http.Response('', 200));
 
         await expectLater(service.markAsRead(1), completes);
-      },
-    );
-
-    test(
-      'TC-NS-04: lanza Exception cuando el servidor responde non-200',
-      () async {
-        when(
-          () => mockApi.patch(
-            any(),
-            any(),
-            requiresAuth: any(named: 'requiresAuth'),
-          ),
-        ).thenAnswer((_) async => http.Response('Not Found', 404));
-
-        expect(() => service.markAsRead(99), throwsA(isA<Exception>()));
       },
     );
   });

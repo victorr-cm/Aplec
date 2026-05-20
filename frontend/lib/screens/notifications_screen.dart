@@ -27,7 +27,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     return context.read<NotificationProvider>().fetchNotifications();
   }
 
-  String _formatDate(DateTime dt) {
+  String _formatDate(DateTime? dt) {
+    if (dt == null) return '';
+
     final now = DateTime.now();
     final diff = now.difference(dt);
     if (diff.inMinutes < 1) return 'Ara mateix';
@@ -105,7 +107,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   notification: notif,
                   formatDate: _formatDate,
                   onTap: () {
-                    if (!notif.leida) {
+                    if (!notif.isRead) {
                       context.read<NotificationProvider>().markAsRead(notif.id);
                     }
                   },
@@ -121,7 +123,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
 class _NotificationCard extends StatelessWidget {
   final NotificationModel notification;
-  final String Function(DateTime) formatDate;
+  final String Function(DateTime?) formatDate;
   final VoidCallback onTap;
 
   const _NotificationCard({
@@ -132,7 +134,7 @@ class _NotificationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isUnread = !notification.leida;
+    final isUnread = !notification.isRead;
 
     return GestureDetector(
       onTap: onTap,
@@ -180,12 +182,13 @@ class _NotificationCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      notification.mensaje,
+                      notification.message,
                       style: TextStyle(
                         fontFamily: 'Outfit',
                         fontSize: 14,
-                        fontWeight:
-                            isUnread ? FontWeight.w700 : FontWeight.w400,
+                        fontWeight: isUnread
+                            ? FontWeight.w700
+                            : FontWeight.w400,
                         color: Colors.black87,
                         height: 1.4,
                       ),
