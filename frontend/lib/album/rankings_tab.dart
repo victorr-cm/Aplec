@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
+import 'package:aplec/utils/category_utils.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/ranking_provider.dart';
 import 'ranking_model.dart';
@@ -134,7 +135,13 @@ class _CategoriaSubTab extends StatelessWidget {
                   ),
                   children: options.categories.map((cat) {
                     final id = cat['id'] as int;
-                    final name = cat['nombre'] as String? ?? 'Categoria';
+                    final rawName = (cat['nombre'] as String?) ?? '';
+                    final name = rawName.isNotEmpty
+                        ? translateCategoryName(
+                            rawName,
+                            Localizations.localeOf(context).languageCode,
+                          )
+                        : AppLocalizations.of(context)!.rankingCategoria;
                     final isSelected = id == selected;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),

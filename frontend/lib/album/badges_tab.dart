@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:aplec/utils/category_utils.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
@@ -181,7 +182,10 @@ class _BadgesTabState extends State<BadgesTab>
 
                   if (i < categories.length) {
                     final cat = categories[i];
-                    name = cat.displayName;
+                    name = translateCategoryName(
+                      cat.category,
+                      Localizations.localeOf(context).languageCode,
+                    );
                     color = _categoryColor(cat.category);
                     icon = _categoryIcon(cat.category);
                   } else {
@@ -308,7 +312,12 @@ class _BadgesTabState extends State<BadgesTab>
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        cat.displayName,
+                                        translateCategoryName(
+                                          cat.category,
+                                          Localizations.localeOf(
+                                            context,
+                                          ).languageCode,
+                                        ),
                                         style: GoogleFonts.outfit(
                                           color: Colors.black87,
                                           fontSize: 22,
