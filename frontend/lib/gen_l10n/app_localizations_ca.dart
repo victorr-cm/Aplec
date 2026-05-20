@@ -832,4 +832,16 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get seleccionaUnaDireccio => 'Selecciona una adreça de la llista.';
+
+  @override
+  String get esdevenimentsPrivats => 'Esdeveniments privats';
+
+  @override
+  String get lesMevesEntrades => 'Les meves entrades';
+
+  @override
+  String get veureLaEntrada => 'Veure entrada';
+
+  @override
+  String get noTensEntrades => 'No tens cap entrada privada pendent.';
 }

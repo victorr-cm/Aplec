@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../providers/event_provider.dart';
@@ -246,8 +245,13 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
     final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (context) =>
-            EventDetailScreen(event: fullEvent, isAttending: true),
+        builder: (context) => EventDetailScreen(
+          event: fullEvent,
+          isAttending: true,
+          isPrivate: widget.event.esPrivado,
+          tokenQr: widget.event.tokenQr,
+          tokenQrUsat: widget.event.tokenQrUsat,
+        ),
       ),
     );
 
@@ -257,49 +261,6 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
     if (result == true) {
       widget.onUnregistered();
     }
-  }
-
-  void _showQrDialog(BuildContext context, String tokenQr, String titulo) {
-    final l10n = AppLocalizations.of(context)!;
-    showDialog<void>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: Text(
-          titulo,
-          style: const TextStyle(
-            fontFamily: 'Outfit',
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              l10n.mostrarEntrada,
-              style: TextStyle(
-                fontFamily: 'Outfit',
-                color: Colors.grey.shade600,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 16),
-            Center(
-              child: QrImageView(
-                data: tokenQr,
-                version: QrVersions.auto,
-                size: 250,
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: Text(l10n.cancelar),
-          ),
-        ],
-      ),
-    );
   }
 
   String _formatDate(DateTime? date, String locale) {
@@ -510,82 +471,6 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                                 ],
                               ),
                             ),
-                            if (widget.event.esPrivado &&
-                                widget.event.tokenQr != null)
-                              widget.event.tokenQrUsat
-                                  ? Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 7,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.green.withValues(
-                                          alpha: 0.12,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: Row(
-                                        mainAxisSize: MainAxisSize.min,
-                                        children: [
-                                          const Icon(
-                                            Icons.check_circle_rounded,
-                                            size: 13,
-                                            color: Colors.green,
-                                          ),
-                                          const SizedBox(width: 4),
-                                          Text(
-                                            l10n.entradaValidada,
-                                            style: const TextStyle(
-                                              fontFamily: 'Outfit',
-                                              fontSize: 11,
-                                              color: Colors.green,
-                                              fontWeight: FontWeight.w600,
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    )
-                                  : GestureDetector(
-                                      onTap: () => _showQrDialog(
-                                        context,
-                                        widget.event.tokenQr!,
-                                        widget.event.titulo,
-                                      ),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 7,
-                                          vertical: 3,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.secondary.withValues(
-                                            alpha: 0.08,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            6,
-                                          ),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.qr_code_2_rounded,
-                                              size: 13,
-                                              color: AppColors.secondary,
-                                            ),
-                                            const SizedBox(width: 4),
-                                            Text(
-                                              l10n.mostrarEntrada,
-                                              style: TextStyle(
-                                                fontFamily: 'Outfit',
-                                                fontSize: 11,
-                                                color: AppColors.secondary,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
                           ],
                         ),
                       ],

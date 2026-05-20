@@ -310,5 +310,10 @@
   "@faDies": { "placeholders": { "d": { "type": "int" } } },
 
   "buscarDireccio": "Cerca adreça...",
-  "seleccionaUnaDireccio": "Selecciona una adreça de la llista."
+  "seleccionaUnaDireccio": "Selecciona una adreça de la llista.",
+
+  "esdevenimentsPrivats": "Esdeveniments privats",
+  "lesMevesEntrades": "Les meves entrades",
+  "veureLaEntrada": "Veure entrada",
+  "noTensEntrades": "No tens cap entrada privada pendent."
 }

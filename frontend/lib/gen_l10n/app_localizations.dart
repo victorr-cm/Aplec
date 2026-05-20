@@ -1659,6 +1659,30 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Selecciona una adreça de la llista.'**
   String get seleccionaUnaDireccio;
+
+  /// No description provided for @esdevenimentsPrivats.
+  ///
+  /// In ca, this message translates to:
+  /// **'Esdeveniments privats'**
+  String get esdevenimentsPrivats;
+
+  /// No description provided for @lesMevesEntrades.
+  ///
+  /// In ca, this message translates to:
+  /// **'Les meves entrades'**
+  String get lesMevesEntrades;
+
+  /// No description provided for @veureLaEntrada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Veure entrada'**
+  String get veureLaEntrada;
+
+  /// No description provided for @noTensEntrades.
+  ///
+  /// In ca, this message translates to:
+  /// **'No tens cap entrada privada pendent.'**
+  String get noTensEntrades;
 }
 
 class _AppLocalizationsDelegate

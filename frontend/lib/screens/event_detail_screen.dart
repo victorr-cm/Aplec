@@ -8,18 +8,23 @@ import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
 
 import 'chat_screen.dart';
+import 'my_entrades_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
   final bool isPrivate;
   final bool isAttending;
+  final String? tokenQr;
+  final bool tokenQrUsat;
 
   const EventDetailScreen({
     super.key,
     required this.event,
     this.isPrivate = false,
     this.isAttending = false,
+    this.tokenQr,
+    this.tokenQrUsat = false,
   });
 
   @override
@@ -210,42 +215,71 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: 30),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _handleButtonPress(l10n),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                    if (widget.isPrivate && widget.tokenQr != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => showEntradaBottomSheet(
+                            context,
+                            tokenQr: widget.tokenQr!,
+                            titulo: eventToShow.title,
+                            tokenQrUsat: widget.tokenQrUsat,
+                          ),
+                          icon: const Icon(
+                            Icons.qr_code_2_rounded,
+                            color: Colors.white,
+                          ),
+                          label: Text(
+                            l10n.veureLaEntrada,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                         ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () => _handleButtonPress(l10n),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
                                   ),
+                                )
+                              : Text(
+                                  widget.isPrivate
+                                      ? l10n.solicitarUnirse
+                                      : (eventToShow.ticketButtonLabel !=
+                                                    null &&
+                                                eventToShow
+                                                    .ticketButtonLabel!
+                                                    .isNotEmpty
+                                            ? eventToShow.ticketButtonLabel!
+                                            : l10n.reservarEntrades),
+                                  style: const TextStyle(color: Colors.white),
                                 ),
-                              )
-                            : Text(
-                                widget.isPrivate
-                                    ? l10n.solicitarUnirse
-                                    : (eventToShow.ticketButtonLabel != null &&
-                                              eventToShow
-                                                  .ticketButtonLabel!
-                                                  .isNotEmpty
-                                          ? eventToShow.ticketButtonLabel!
-                                          : l10n.reservarEntrades),
-                                style: const TextStyle(color: Colors.white),
-                              ),
+                        ),
                       ),
-                    ),
                     if (!widget.isPrivate) ...[
                       const SizedBox(height: 15),
                       SizedBox(

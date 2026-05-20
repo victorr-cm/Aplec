@@ -9,6 +9,8 @@ import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
 import '../services/auth_service.dart';
 import '../services/proximos_events_service.dart';
+import 'join_by_code_dialog.dart';
+import 'my_entrades_screen.dart';
 import 'my_events_screen.dart';
 import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
@@ -431,13 +433,30 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ]),
             const SizedBox(height: 20),
-            _buildSection(l10n.creador, [
+            _buildSection(l10n.esdevenimentsPrivats, [
               _buildTile(
                 Icons.grid_view_rounded,
                 l10n.elsmeusEsdeveniments,
                 () => Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => MyEventsScreen())),
+              ),
+              _buildDivider(),
+              _buildTile(
+                Icons.confirmation_number_outlined,
+                l10n.lesMevesEntrades,
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MyEntradesScreen()),
+                ),
+              ),
+              _buildDivider(),
+              _buildTile(
+                Icons.tag_rounded,
+                l10n.unirsPerCodi,
+                () => showDialog<void>(
+                  context: context,
+                  builder: (_) => JoinByCodeDialog(),
+                ),
               ),
             ]),
             const SizedBox(height: 20),

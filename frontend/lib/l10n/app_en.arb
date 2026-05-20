@@ -301,5 +301,10 @@
   "@faDies": { "placeholders": { "d": { "type": "int" } } },
 
   "buscarDireccio": "Search address...",
-  "seleccionaUnaDireccio": "Select an address from the list."
+  "seleccionaUnaDireccio": "Select an address from the list.",
+
+  "esdevenimentsPrivats": "Private events",
+  "lesMevesEntrades": "My tickets",
+  "veureLaEntrada": "View ticket",
+  "noTensEntrades": "You have no pending private tickets."
 }
