@@ -388,9 +388,12 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Ubicación del evento',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              Text(
+                l10n.ubicacioEsdeveniment,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
               ),
               const SizedBox(height: 12),
               ClipRRect(
@@ -433,9 +436,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Puedes tocar el mapa para ajustar la ubicación exacta.',
-                style: TextStyle(fontSize: 12, color: Colors.grey),
+              Text(
+                l10n.toqueuMapaUbicacio,
+                style: const TextStyle(fontSize: 12, color: Colors.grey),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
