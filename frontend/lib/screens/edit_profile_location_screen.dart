@@ -12,7 +12,8 @@ class EditProfileLocationScreen extends StatefulWidget {
   const EditProfileLocationScreen({super.key});
 
   @override
-  State<EditProfileLocationScreen> createState() => _EditProfileLocationScreenState();
+  State<EditProfileLocationScreen> createState() =>
+      _EditProfileLocationScreenState();
 }
 
 class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
@@ -20,7 +21,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
   final _geocodingService = GeocodingService();
   final _mapController = MapController();
 
-  LatLng _currentLocation = const LatLng(41.3851, 2.1734); // Default to Barcelona
+  LatLng _currentLocation = const LatLng(
+    41.3851,
+    2.1734,
+  ); // Default to Barcelona
   bool _isSaving = false;
   bool _isSearching = false;
   bool _isReverseGeocoding = false;
@@ -56,7 +60,8 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
 
     final latLonChanged = (originalLat == null || originalLon == null)
         ? true
-        : (originalLat - currentLat).abs() > 0.0001 || (originalLon - currentLon).abs() > 0.0001;
+        : (originalLat - currentLat).abs() > 0.0001 ||
+              (originalLon - currentLon).abs() > 0.0001;
 
     final textChanged = currentText != originalText;
 
@@ -72,7 +77,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(
           l10n.descartarCanvisTitol,
-          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           l10n.descartarCanvisMissatge,
@@ -165,8 +173,12 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
 
     // Round to 6 decimal places — backend DecimalField(max_digits=9, decimal_places=6)
     // rejects values with more than 9 total digits.
-    final double lat = double.parse(_currentLocation.latitude.toStringAsFixed(6));
-    final double lon = double.parse(_currentLocation.longitude.toStringAsFixed(6));
+    final double lat = double.parse(
+      _currentLocation.latitude.toStringAsFixed(6),
+    );
+    final double lon = double.parse(
+      _currentLocation.longitude.toStringAsFixed(6),
+    );
     final String locationText = _addressController.text.trim();
 
     // Capture context-dependent objects before async gaps
@@ -180,10 +192,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
 
     try {
       final result = await authProvider.updateProfile(
-            locationText: locationText,
-            locationLat: lat,
-            locationLon: lon,
-          );
+        locationText: locationText,
+        locationLat: lat,
+        locationLon: lon,
+      );
 
       if (!mounted) return;
 
@@ -245,7 +257,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
         appBar: AppBar(
           title: Text(
             l10n.seccioUbicacio,
-            style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.bold,
+            ),
           ),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -283,7 +298,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
                         ),
                       ),
                       style: const TextStyle(fontFamily: 'Outfit'),
@@ -329,13 +347,18 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 10,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.9),
                                   borderRadius: BorderRadius.circular(20),
                                   boxShadow: [
                                     BoxShadow(
-                                      color: Colors.black.withValues(alpha: 0.1),
+                                      color: Colors.black.withValues(
+                                        alpha: 0.1,
+                                      ),
                                       blurRadius: 10,
                                       offset: const Offset(0, 4),
                                     ),
@@ -360,7 +383,9 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: AppColors.primary,
                                     foregroundColor: Colors.white,
-                                    padding: const EdgeInsets.symmetric(vertical: 16),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 16,
+                                    ),
                                     shape: RoundedRectangleBorder(
                                       borderRadius: BorderRadius.circular(12),
                                     ),
@@ -416,14 +441,21 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
                       child: ListView.separated(
                         shrinkWrap: true,
                         itemCount: _searchResults.length,
-                        separatorBuilder: (context, index) => const Divider(height: 1),
+                        separatorBuilder: (context, index) =>
+                            const Divider(height: 1),
                         itemBuilder: (context, index) {
                           final item = _searchResults[index];
                           return ListTile(
-                            leading: const Icon(Icons.location_on, color: AppColors.primary),
+                            leading: const Icon(
+                              Icons.location_on,
+                              color: AppColors.primary,
+                            ),
                             title: Text(
                               item.name,
-                              style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontFamily: 'Outfit',
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             subtitle: Text(
                               item.address,
@@ -448,7 +480,9 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: const Center(
-                      child: CircularProgressIndicator(color: AppColors.primary),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     ),
                   ),
                 ),

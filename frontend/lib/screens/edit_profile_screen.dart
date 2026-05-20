@@ -389,9 +389,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
               icon: Icons.lock_outline,
               label: l10n.seccioSeguretat,
               onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const ChangePasswordScreen(),
-                ),
+                MaterialPageRoute(builder: (_) => const ChangePasswordScreen()),
               ),
             ),
             _buildDivider(),
@@ -429,11 +427,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   color: AppColors.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(
-                  icon,
-                  color: AppColors.primary,
-                  size: 22,
-                ),
+                child: Icon(icon, color: AppColors.primary, size: 22),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -447,11 +441,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   ),
                 ),
               ),
-              Icon(
-                Icons.chevron_right,
-                color: Colors.grey.shade400,
-                size: 22,
-              ),
+              Icon(Icons.chevron_right, color: Colors.grey.shade400, size: 22),
             ],
           ),
         ),
@@ -462,10 +452,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Widget _buildDivider() {
     return Padding(
       padding: const EdgeInsets.only(left: 68),
-      child: Divider(
-        height: 1,
-        color: Colors.grey.shade100,
-      ),
+      child: Divider(height: 1, color: Colors.grey.shade100),
     );
   }
 }

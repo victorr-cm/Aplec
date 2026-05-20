@@ -331,15 +331,11 @@ class AuthService {
     String confirmPassword,
   ) async {
     try {
-      final response = await _apiService.post(
-        '/perfil/me/change-password/',
-        {
-          'old_password': oldPassword,
-          'new_password': newPassword,
-          'new_password_confirm': confirmPassword,
-        },
-        requiresAuth: true,
-      );
+      final response = await _apiService.post('/perfil/me/change-password/', {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+        'new_password_confirm': confirmPassword,
+      }, requiresAuth: true);
 
       if (response.statusCode == 200) {
         return {'success': true};

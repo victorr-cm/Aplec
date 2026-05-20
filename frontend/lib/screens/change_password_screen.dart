@@ -46,7 +46,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(
           l10n.descartarCanvisTitol,
-          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           l10n.descartarCanvisMissatge,
@@ -110,7 +113,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       } else {
         setState(() {
           _isSaving = false;
-          _errorMessage = result['message'] ?? 'Error al actualizar la contraseña.';
+          _errorMessage =
+              result['message'] ?? 'Error al actualizar la contraseña.';
         });
       }
     } catch (_) {
@@ -139,7 +143,10 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         appBar: AppBar(
           title: Text(
             l10n.seccioSeguretat,
-            style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.bold,
+            ),
           ),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -182,19 +189,26 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       labelStyle: const TextStyle(fontFamily: 'Outfit'),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureOld ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscureOld = !_obscureOld),
+                        icon: Icon(
+                          _obscureOld ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        onPressed: () =>
+                            setState(() => _obscureOld = !_obscureOld),
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                     validator: (val) {
-                      if (val == null || val.isEmpty) return 'Introduce tu contraseña actual.';
+                      if (val == null || val.isEmpty)
+                        return 'Introduce tu contraseña actual.';
                       return null;
                     },
                     style: const TextStyle(fontFamily: 'Outfit'),
@@ -208,20 +222,28 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       labelStyle: const TextStyle(fontFamily: 'Outfit'),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureNew ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                        icon: Icon(
+                          _obscureNew ? Icons.visibility_off : Icons.visibility,
+                        ),
+                        onPressed: () =>
+                            setState(() => _obscureNew = !_obscureNew),
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                     validator: (val) {
-                      if (val == null || val.isEmpty) return 'Introduce una nueva contraseña.';
-                      if (val.length < 8) return 'La nueva contraseña debe tener al menos 8 caracteres.';
+                      if (val == null || val.isEmpty)
+                        return 'Introduce una nueva contraseña.';
+                      if (val.length < 8)
+                        return 'La nueva contraseña debe tener al menos 8 caracteres.';
                       return null;
                     },
                     style: const TextStyle(fontFamily: 'Outfit'),
@@ -235,20 +257,30 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                       labelStyle: const TextStyle(fontFamily: 'Outfit'),
                       prefixIcon: const Icon(Icons.lock_outline),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscureConfirm ? Icons.visibility_off : Icons.visibility),
-                        onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                        icon: Icon(
+                          _obscureConfirm
+                              ? Icons.visibility_off
+                              : Icons.visibility,
+                        ),
+                        onPressed: () =>
+                            setState(() => _obscureConfirm = !_obscureConfirm),
                       ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                     validator: (val) {
-                      if (val == null || val.isEmpty) return 'Confirma tu nueva contraseña.';
-                      if (val != _newPasswordController.text) return 'Las contraseñas no coinciden.';
+                      if (val == null || val.isEmpty)
+                        return 'Confirma tu nueva contraseña.';
+                      if (val != _newPasswordController.text)
+                        return 'Las contraseñas no coinciden.';
                       return null;
                     },
                     style: const TextStyle(fontFamily: 'Outfit'),

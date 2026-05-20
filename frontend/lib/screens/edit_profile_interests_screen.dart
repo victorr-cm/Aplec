@@ -8,10 +8,12 @@ class EditProfileInterestsScreen extends StatefulWidget {
   const EditProfileInterestsScreen({super.key});
 
   @override
-  State<EditProfileInterestsScreen> createState() => _EditProfileInterestsScreenState();
+  State<EditProfileInterestsScreen> createState() =>
+      _EditProfileInterestsScreenState();
 }
 
-class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen> {
+class _EditProfileInterestsScreenState
+    extends State<EditProfileInterestsScreen> {
   final _authService = AuthService();
   final _filtrosService = ApiServiceFiltros();
 
@@ -37,7 +39,9 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
       final userGustos = await _authService.getUserGustos();
 
       setState(() {
-        _allCategories = categoriesList.map((c) => Map<String, dynamic>.from(c)).toList();
+        _allCategories = categoriesList
+            .map((c) => Map<String, dynamic>.from(c))
+            .toList();
         _selectedIds = Set<int>.from(userGustos);
         _initialIds = Set<int>.from(userGustos);
         _isLoading = false;
@@ -49,7 +53,9 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Error al cargar las categorías. Inténtalo de nuevo.'),
+            content: Text(
+              'Error al cargar las categorías. Inténtalo de nuevo.',
+            ),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),
@@ -72,7 +78,10 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
       builder: (dialogContext) => AlertDialog(
         title: Text(
           l10n.descartarCanvisTitol,
-          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           l10n.descartarCanvisMissatge,
@@ -166,7 +175,10 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
         appBar: AppBar(
           title: Text(
             l10n.seccioInteressos,
-            style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.bold,
+            ),
           ),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -199,7 +211,8 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
                             runSpacing: 10,
                             children: _allCategories.map((cat) {
                               final id = cat['id'] as int;
-                              final name = cat['nombre'] ?? cat['name'] ?? 'Categoría';
+                              final name =
+                                  cat['nombre'] ?? cat['name'] ?? 'Categoría';
                               final isSelected = _selectedIds.contains(id);
 
                               return FilterChip(
@@ -207,8 +220,12 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
                                   name,
                                   style: TextStyle(
                                     fontFamily: 'Outfit',
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                                    color: isSelected ? AppColors.primary : Colors.black87,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
+                                    color: isSelected
+                                        ? AppColors.primary
+                                        : Colors.black87,
                                   ),
                                 ),
                                 selected: isSelected,
@@ -222,10 +239,14 @@ class _EditProfileInterestsScreenState extends State<EditProfileInterestsScreen>
                                   });
                                 },
                                 backgroundColor: Colors.grey.shade100,
-                                selectedColor: AppColors.primary.withValues(alpha: 0.12),
+                                selectedColor: AppColors.primary.withValues(
+                                  alpha: 0.12,
+                                ),
                                 checkmarkColor: AppColors.primary,
                                 side: BorderSide(
-                                  color: isSelected ? AppColors.primary : Colors.grey.shade300,
+                                  color: isSelected
+                                      ? AppColors.primary
+                                      : Colors.grey.shade300,
                                   width: 1,
                                 ),
                                 shape: RoundedRectangleBorder(

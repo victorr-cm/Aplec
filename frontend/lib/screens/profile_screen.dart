@@ -148,7 +148,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -261,11 +260,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ? NetworkImage(user!.avatar!)
                 : null,
             child: user?.avatar == null
-                ? Icon(
-                    Icons.person,
-                    size: 44,
-                    color: Colors.grey.shade400,
-                  )
+                ? Icon(Icons.person, size: 44, color: Colors.grey.shade400)
                 : null,
           ),
         ),
@@ -502,10 +497,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   // ─── EDIT PROFILE SHEET ──────────────────────────────
-
-
-
-
 
   /* void _unused_showEditProfileSheet(BuildContext context) {
       context: context,

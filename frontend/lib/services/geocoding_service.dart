@@ -74,9 +74,7 @@ class GeocodingService {
         Uri.parse(
           'https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.latitude}&lon=${location.longitude}&addressdetails=1',
         ),
-        headers: {
-          'User-Agent': 'AplecApp/1.0',
-        },
+        headers: {'User-Agent': 'AplecApp/1.0'},
       );
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);

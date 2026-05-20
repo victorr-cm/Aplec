@@ -9,7 +9,8 @@ class EditProfileGeneralScreen extends StatefulWidget {
   const EditProfileGeneralScreen({super.key});
 
   @override
-  State<EditProfileGeneralScreen> createState() => _EditProfileGeneralScreenState();
+  State<EditProfileGeneralScreen> createState() =>
+      _EditProfileGeneralScreenState();
 }
 
 class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
@@ -75,7 +76,10 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
       builder: (dialogContext) => AlertDialog(
         title: Text(
           l10n.descartarCanvisTitol,
-          style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.bold,
+          ),
         ),
         content: Text(
           l10n.descartarCanvisMissatge,
@@ -191,10 +195,10 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
       }
 
       final result = await authProvider.updateProfile(
-            username: newUsername,
-            bio: newBio,
-            birthDate: newBirthDateStr,
-          );
+        username: newUsername,
+        bio: newBio,
+        birthDate: newBirthDateStr,
+      );
 
       if (!mounted) return;
 
@@ -244,7 +248,10 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
         appBar: AppBar(
           title: Text(
             l10n.seccioGeneral,
-            style: const TextStyle(fontFamily: 'Outfit', fontWeight: FontWeight.bold),
+            style: const TextStyle(
+              fontFamily: 'Outfit',
+              fontWeight: FontWeight.bold,
+            ),
           ),
           backgroundColor: Colors.white,
           elevation: 0,
@@ -270,7 +277,10 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                       errorText: _usernameError,
                     ),
@@ -293,13 +303,19 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
                       labelText: l10n.biografiaLabel,
                       hintText: l10n.biografiaHint,
                       labelStyle: const TextStyle(fontFamily: 'Outfit'),
-                      hintStyle: TextStyle(fontFamily: 'Outfit', color: Colors.grey.shade400),
+                      hintStyle: TextStyle(
+                        fontFamily: 'Outfit',
+                        color: Colors.grey.shade400,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                        borderSide: const BorderSide(
+                          color: AppColors.primary,
+                          width: 2,
+                        ),
                       ),
                     ),
                     style: const TextStyle(fontFamily: 'Outfit'),
@@ -309,14 +325,20 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
                     onTap: _pickBirthDate,
                     borderRadius: BorderRadius.circular(12),
                     child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
                       decoration: BoxDecoration(
                         border: Border.all(color: Colors.grey.shade400),
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.cake_outlined, color: Colors.grey.shade600),
+                          Icon(
+                            Icons.cake_outlined,
+                            color: Colors.grey.shade600,
+                          ),
                           const SizedBox(width: 14),
                           Expanded(
                             child: Column(
@@ -344,7 +366,11 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
                               ],
                             ),
                           ),
-                          Icon(Icons.calendar_today, color: Colors.grey.shade600, size: 20),
+                          Icon(
+                            Icons.calendar_today,
+                            color: Colors.grey.shade600,
+                            size: 20,
+                          ),
                         ],
                       ),
                     ),
