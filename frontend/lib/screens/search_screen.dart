@@ -12,10 +12,7 @@ class SearchScreen extends StatefulWidget {
 
 class _SearchScreenState extends State<SearchScreen> {
   void _showJoinByCodeDialog() {
-    showDialog<void>(
-      context: context,
-      builder: (_) => JoinByCodeDialog(),
-    );
+    showDialog<void>(context: context, builder: (_) => JoinByCodeDialog());
   }
 
   @override

@@ -424,9 +424,7 @@ void main() {
       () async {
         when(
           () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
-        ).thenAnswer(
-          (_) async => http.Response('{"detail":"Forbidden"}', 403),
-        );
+        ).thenAnswer((_) async => http.Response('{"detail":"Forbidden"}', 403));
 
         expect(service.getParticipants(42), throwsException);
       },
@@ -483,9 +481,7 @@ void main() {
       () async {
         when(
           () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
-        ).thenAnswer(
-          (_) async => http.Response('{"detail":"Forbidden"}', 403),
-        );
+        ).thenAnswer((_) async => http.Response('{"detail":"Forbidden"}', 403));
 
         final result = await service.cancelParticipant(
           eventoUsuarioId: 5,
@@ -505,10 +501,7 @@ void main() {
           () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
         ).thenAnswer((_) async => http.Response('', 204));
 
-        await service.cancelParticipant(
-          eventoUsuarioId: 5,
-          solicitudId: 3,
-        );
+        await service.cancelParticipant(eventoUsuarioId: 5, solicitudId: 3);
 
         verify(
           () => mockApi.delete(
@@ -541,7 +534,10 @@ void main() {
           ),
         ).thenAnswer((_) async => http.Response(body, 200));
 
-        final result = await service.validateQr(eventoId: 10, token: 'uuid-123');
+        final result = await service.validateQr(
+          eventoId: 10,
+          token: 'uuid-123',
+        );
 
         expect(result['success'], isTrue);
         expect(result['valid'], isTrue);
@@ -566,7 +562,10 @@ void main() {
           ),
         ).thenAnswer((_) async => http.Response(body, 200));
 
-        final result = await service.validateQr(eventoId: 10, token: 'uuid-used');
+        final result = await service.validateQr(
+          eventoId: 10,
+          token: 'uuid-used',
+        );
 
         expect(result['success'], isTrue);
         expect(result['valid'], isFalse);

@@ -426,9 +426,7 @@ class AsistenciaProximoSerializerTest(TestCase):
     """
 
     def setUp(self):
-        self.owner = User.objects.create_user(
-            email="owner_ser@example.com", password="pass1234"
-        )
+        self.owner = User.objects.create_user(email="owner_ser@example.com", password="pass1234")
         self.attendee = User.objects.create_user(
             email="attendee_ser@example.com", password="pass1234"
         )
@@ -452,7 +450,7 @@ class AsistenciaProximoSerializerTest(TestCase):
         self.request = factory.get("/api/eventos/proximos/")
 
     def _make_asistencia_with_solicitud(self, token_qr_usado=False):
-        """Create Asistencia + SolicitudAcceso with the Prefetch attr expected by the serializer."""
+        """Asistencia + SolicitudAcceso with Prefetch attr for serializer."""
         sol = SolicitudAcceso.objects.create(
             evento_usuario=self.ev_usuario_priv,
             solicitante=self.attendee,

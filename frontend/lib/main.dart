@@ -152,17 +152,15 @@ class _AplecAppState extends State<AplecApp> {
       }
       if (data['type'] == 'solicitud_aceptada') {
         // Navigate to ProximosEventsScreen — user should see their ticket.
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          '/home',
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/home', (route) => false);
       }
       if (data['type'] == 'solicitud_rechazada') {
         // Navigate to HomeScreen.
-        Navigator.of(context).pushNamedAndRemoveUntil(
-          '/home',
-          (route) => false,
-        );
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/home', (route) => false);
       }
     });
   }

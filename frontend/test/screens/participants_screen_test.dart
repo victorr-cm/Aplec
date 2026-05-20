@@ -49,19 +49,18 @@ void main() {
   }
 
   group('ParticipantsScreen — two-tab layout (T20)', () {
-    testWidgets(
-      'TC-C1-1: two tabs visible — "Solicituds" and "Participants"',
-      (tester) async {
-        stubRequests([]);
-        stubParticipants([]);
+    testWidgets('TC-C1-1: two tabs visible — "Solicituds" and "Participants"', (
+      tester,
+    ) async {
+      stubRequests([]);
+      stubParticipants([]);
 
-        await tester.pumpWidget(_buildScreen(mockService));
-        await tester.pumpAndSettle();
+      await tester.pumpWidget(_buildScreen(mockService));
+      await tester.pumpAndSettle();
 
-        expect(find.text('Solicituds'), findsOneWidget);
-        expect(find.text('Participants'), findsOneWidget);
-      },
-    );
+      expect(find.text('Solicituds'), findsOneWidget);
+      expect(find.text('Participants'), findsOneWidget);
+    });
 
     testWidgets(
       'TC-C1-2: Solicituds tab shows only pendiente items with Acceptar + Rebutjar buttons',
@@ -191,10 +190,8 @@ void main() {
         await tester.pumpAndSettle();
 
         verify(
-          () => mockService.cancelParticipant(
-            eventoUsuarioId: 1,
-            solicitudId: 3,
-          ),
+          () =>
+              mockService.cancelParticipant(eventoUsuarioId: 1, solicitudId: 3),
         ).called(1);
 
         expect(find.text('dave'), findsNothing);
@@ -234,24 +231,23 @@ void main() {
       },
     );
 
-    testWidgets(
-      'Solicituds tab shows loading indicator while loading',
-      (tester) async {
-        final completer = Completer<List<Map<String, dynamic>>>();
-        when(
-          () => mockService.getReceivedRequests(any()),
-        ).thenAnswer((_) => completer.future);
-        stubParticipants([]);
+    testWidgets('Solicituds tab shows loading indicator while loading', (
+      tester,
+    ) async {
+      final completer = Completer<List<Map<String, dynamic>>>();
+      when(
+        () => mockService.getReceivedRequests(any()),
+      ).thenAnswer((_) => completer.future);
+      stubParticipants([]);
 
-        await tester.pumpWidget(_buildScreen(mockService));
-        await tester.pump();
+      await tester.pumpWidget(_buildScreen(mockService));
+      await tester.pump();
 
-        expect(find.byType(CircularProgressIndicator), findsWidgets);
+      expect(find.byType(CircularProgressIndicator), findsWidgets);
 
-        completer.complete([]);
-        await tester.pumpAndSettle();
-      },
-    );
+      completer.complete([]);
+      await tester.pumpAndSettle();
+    });
 
     testWidgets(
       'TC-PS-NEW-1: username displayed uses solicitante_username key',

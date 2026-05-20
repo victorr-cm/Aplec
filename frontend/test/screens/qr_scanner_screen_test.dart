@@ -30,24 +30,23 @@ void main() {
   });
 
   group('QrScannerScreen', () {
-    testWidgets(
-      'TC-QSS-01: mostra el text "Esperant codi QR..." inicialment',
-      (tester) async {
-        await tester.pumpWidget(
-          _buildTestable(
-            QrScannerScreen(
-              eventoId: 1,
-              eventTitle: 'Festa',
-              service: mockService,
-              useMockScanner: true,
-            ),
+    testWidgets('TC-QSS-01: mostra el text "Esperant codi QR..." inicialment', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildTestable(
+          QrScannerScreen(
+            eventoId: 1,
+            eventTitle: 'Festa',
+            service: mockService,
+            useMockScanner: true,
           ),
-        );
-        await tester.pump();
+        ),
+      );
+      await tester.pump();
 
-        expect(find.text('Esperant codi QR...'), findsOneWidget);
-      },
-    );
+      expect(find.text('Esperant codi QR...'), findsOneWidget);
+    });
 
     testWidgets(
       'TC-QSS-02: after valid scan shows green overlay with "Entrada vàlida" and name',
