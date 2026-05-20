@@ -255,7 +255,7 @@ class SolicitudParticipanteSerializer(serializers.ModelSerializer):
     solicitante_username = serializers.SerializerMethodField()
 
     def get_solicitante_username(self, obj):
-        return obj.solicitante.username or obj.solicitante.email
+        return obj.solicitante.username or obj.solicitante.email or f"#{obj.solicitante.id}"
 
     class Meta:
         model = SolicitudAcceso

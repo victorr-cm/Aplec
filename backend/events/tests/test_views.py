@@ -425,6 +425,36 @@ class SolicitudesRecibidasListViewTest(_EventsSetupMixin, APITestCase):
         # La vista ahora tira PermissonDenied, si da error 403 está bien
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def test_response_shape_includes_solicitante_username(self):
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.other_user,
+            estado="pendiente",
+        )
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(
+            f"/api/eventos-privados/{self.ev_usuario.id}/solicitudes/recibidas/"
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        item = response.data["results"][0]
+        for field in ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]:
+            self.assertIn(field, item)
+        self.assertIsNotNone(item["solicitante_username"])
+
+    def test_solicitante_username_falls_back_to_email(self):
+        # other_user has username=None — should fall back to email
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.other_user,
+            estado="pendiente",
+        )
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(
+            f"/api/eventos-privados/{self.ev_usuario.id}/solicitudes/recibidas/"
+        )
+        item = response.data["results"][0]
+        self.assertEqual(item["solicitante_username"], self.other_user.email)
+
 
 class SolicitudAccesoUpdateViewTest(_EventsSetupMixin, APITestCase):
 
@@ -995,12 +1025,8 @@ class SolicitudParticipantesViewTest(APITestCase):
 
     def setUp(self):
         User = get_user_model()
-        self.owner = User.objects.create_user(
-            email="owner_part@example.com", password="pass1234"
-        )
-        self.other = User.objects.create_user(
-            email="other_part@example.com", password="pass1234"
-        )
+        self.owner = User.objects.create_user(email="owner_part@example.com", password="pass1234")
+        self.other = User.objects.create_user(email="other_part@example.com", password="pass1234")
         self.solicitante1 = User.objects.create_user(
             email="sol1_part@example.com", password="pass1234"
         )
@@ -1064,12 +1090,8 @@ class ValidarQrPrivadoViewTest(APITestCase):
 
     def setUp(self):
         User = get_user_model()
-        self.owner = User.objects.create_user(
-            email="owner_qrv@example.com", password="pass1234"
-        )
-        self.other = User.objects.create_user(
-            email="other_qrv@example.com", password="pass1234"
-        )
+        self.owner = User.objects.create_user(email="owner_qrv@example.com", password="pass1234")
+        self.other = User.objects.create_user(email="other_qrv@example.com", password="pass1234")
         self.solicitante = User.objects.create_user(
             email="sol_qrv@example.com", password="pass1234", username="solicitante_qr"
         )
@@ -1113,9 +1135,7 @@ class ValidarQrPrivadoViewTest(APITestCase):
 
     def test_unknown_token_returns_invalid(self):
         self.client.force_authenticate(user=self.owner)
-        response = self.client.post(
-            self.url, {"token": str(uuid.uuid4())}, format="json"
-        )
+        response = self.client.post(self.url, {"token": str(uuid.uuid4())}, format="json")
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertFalse(response.data["valid"])
         self.assertEqual(response.data["reason"], "invalid")
@@ -1154,12 +1174,8 @@ class AsistenciaProximoSerializerTest(APITestCase):
 
     def setUp(self):
         User = get_user_model()
-        self.user = User.objects.create_user(
-            email="prox_user@example.com", password="pass1234"
-        )
-        self.owner = User.objects.create_user(
-            email="prox_owner@example.com", password="pass1234"
-        )
+        self.user = User.objects.create_user(email="prox_user@example.com", password="pass1234")
+        self.owner = User.objects.create_user(email="prox_owner@example.com", password="pass1234")
         self.url = "/api/eventos/proximos/"
         future_date = date.today() + timedelta(days=10)
 
@@ -1177,17 +1193,13 @@ class AsistenciaProximoSerializerTest(APITestCase):
             estado="aceptada",
             token_qr=self.token_val,
         )
-        Asistencia.objects.create(
-            user=self.user, evento=self.evento_privado, status="registrada"
-        )
+        Asistencia.objects.create(user=self.user, evento=self.evento_privado, status="registrada")
 
         # Public event (no EventoUsuario)
         self.evento_publico = Evento.objects.create(
             titulo="Evento Publico Prox", fecha_inicio=future_date
         )
-        Asistencia.objects.create(
-            user=self.user, evento=self.evento_publico, status="registrada"
-        )
+        Asistencia.objects.create(user=self.user, evento=self.evento_publico, status="registrada")
 
     def _items(self, response):
         data = response.data
@@ -1199,7 +1211,9 @@ class AsistenciaProximoSerializerTest(APITestCase):
         self.client.force_authenticate(user=self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        privados = [item for item in self._items(response) if item["titulo"] == "Evento Privado Prox"]
+        privados = [
+            item for item in self._items(response) if item["titulo"] == "Evento Privado Prox"
+        ]
         self.assertEqual(len(privados), 1)
         item = privados[0]
         self.assertTrue(item["es_privado"])
@@ -1210,7 +1224,9 @@ class AsistenciaProximoSerializerTest(APITestCase):
         self.client.force_authenticate(user=self.user)
         response = self.client.get(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-        publicos = [item for item in self._items(response) if item["titulo"] == "Evento Publico Prox"]
+        publicos = [
+            item for item in self._items(response) if item["titulo"] == "Evento Publico Prox"
+        ]
         self.assertEqual(len(publicos), 1)
         item = publicos[0]
         self.assertFalse(item["es_privado"])
@@ -1225,9 +1241,7 @@ class SolicitudAccesoUpdateFCMTest(APITestCase):
 
     def setUp(self):
         User = get_user_model()
-        self.owner = User.objects.create_user(
-            email="owner_fcm@example.com", password="pass1234"
-        )
+        self.owner = User.objects.create_user(email="owner_fcm@example.com", password="pass1234")
         self.solicitante = User.objects.create_user(
             email="sol_fcm@example.com", password="pass1234"
         )
@@ -1241,8 +1255,7 @@ class SolicitudAccesoUpdateFCMTest(APITestCase):
             estado="pendiente",
         )
         self.url = (
-            f"/api/eventos-privados/{self.ev_usuario.id}"
-            f"/solicitudes/{self.sol.id}/responder/"
+            f"/api/eventos-privados/{self.ev_usuario.id}" f"/solicitudes/{self.sol.id}/responder/"
         )
 
     @patch("events.views.send_push_notification")
@@ -1403,9 +1416,7 @@ class CancelParticipanteViewTest(APITestCase):
             evento=self.evento,
             status="registrada",
         )
-        self.url = (
-            f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{self.sol.pk}/"
-        )
+        self.url = f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{self.sol.pk}/"
 
     @patch("events.views.send_push_notification")
     def test_organizer_cancel_accepted_participant_returns_204(self, mock_push):
@@ -1456,9 +1467,7 @@ class CancelParticipanteViewTest(APITestCase):
             solicitante=self.participant,
             estado="aceptada",
         )
-        url_wrong = (
-            f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{other_sol.pk}/"
-        )
+        url_wrong = f"/api/eventos-privados/{self.ev_usuario.pk}/participantes/{other_sol.pk}/"
         self.client.force_authenticate(user=self.owner)
         response = self.client.delete(url_wrong)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
