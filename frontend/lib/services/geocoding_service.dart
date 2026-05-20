@@ -67,4 +67,22 @@ class GeocodingService {
     }
     return [];
   }
+
+  Future<String?> reverseGeocode(LatLng location) async {
+    try {
+      final response = await http.get(
+        Uri.parse(
+          'https://nominatim.openstreetmap.org/reverse?format=json&lat=${location.latitude}&lon=${location.longitude}&addressdetails=1',
+        ),
+        headers: {'User-Agent': 'AplecApp/1.0'},
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data['display_name'] as String?;
+      }
+    } catch (e) {
+      print('Error en reverse geocoding: $e');
+    }
+    return null;
+  }
 }

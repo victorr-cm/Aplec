@@ -1485,6 +1485,114 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Fa {d} dies'**
   String faDies(int d);
+
+  /// No description provided for @seccioGeneral.
+  ///
+  /// In ca, this message translates to:
+  /// **'General'**
+  String get seccioGeneral;
+
+  /// No description provided for @seccioUbicacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació'**
+  String get seccioUbicacio;
+
+  /// No description provided for @seccioSeguretat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Seguretat'**
+  String get seccioSeguretat;
+
+  /// No description provided for @seccioInteressos.
+  ///
+  /// In ca, this message translates to:
+  /// **'Interessos'**
+  String get seccioInteressos;
+
+  /// No description provided for @biografiaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Biografia'**
+  String get biografiaLabel;
+
+  /// No description provided for @biografiaHint.
+  ///
+  /// In ca, this message translates to:
+  /// **'Escriu alguna cosa sobre tu...'**
+  String get biografiaHint;
+
+  /// No description provided for @dataNaixementLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Data de naixement'**
+  String get dataNaixementLabel;
+
+  /// No description provided for @ubicacioPerfilLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació'**
+  String get ubicacioPerfilLabel;
+
+  /// No description provided for @contrasenyaActualLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Contrasenya actual'**
+  String get contrasenyaActualLabel;
+
+  /// No description provided for @novaContrasenyaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Nova contrasenya'**
+  String get novaContrasenyaLabel;
+
+  /// No description provided for @confirmarNovaContrasenyaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Confirmar nova contrasenya'**
+  String get confirmarNovaContrasenyaLabel;
+
+  /// No description provided for @descartarCanvisTitol.
+  ///
+  /// In ca, this message translates to:
+  /// **'Descartar canvis?'**
+  String get descartarCanvisTitol;
+
+  /// No description provided for @descartarCanvisMissatge.
+  ///
+  /// In ca, this message translates to:
+  /// **'Tens canvis sense desar. Segur que vols sortir?'**
+  String get descartarCanvisMissatge;
+
+  /// No description provided for @surt.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sortir'**
+  String get surt;
+
+  /// No description provided for @continuaEditant.
+  ///
+  /// In ca, this message translates to:
+  /// **'Seguir editant'**
+  String get continuaEditant;
+
+  /// No description provided for @cercaAdrecaHint.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cerca una adreça...'**
+  String get cercaAdrecaHint;
+
+  /// No description provided for @toqueuMapaUbicacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Toca el mapa per ajustar la ubicació exacta.'**
+  String get toqueuMapaUbicacio;
+
+  /// No description provided for @senseBio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no té una bio.'**
+  String get senseBio;
 }
 
 class _AppLocalizationsDelegate
