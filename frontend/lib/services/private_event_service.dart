@@ -21,7 +21,7 @@ class PrivateEventService {
     DateTime? fechaFin,
     int maxParticipantes = 1,
     String? imagePath,
-    int? categoriaId,
+    List<int>? categoriaIds,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -43,14 +43,16 @@ class PrivateEventService {
     if (lon != null) {
       fields['ubicacion_lon'] = lon.toStringAsFixed(6);
     }
-    if (categoriaId != null) {
-      fields['categoria_id'] = categoriaId.toString();
-    }
+
+    final categoriaFields = (categoriaIds ?? [])
+        .map((id) => MapEntry('categorias', id.toString()))
+        .toList();
 
     final response = await _apiService.postMultipart(
       '/eventos-privados/',
       fields,
       filePath: imagePath,
+      extraFields: categoriaFields,
     );
 
     if (response.statusCode == 201) {
@@ -115,7 +117,7 @@ class PrivateEventService {
     DateTime? fechaFin,
     int? maxParticipantes,
     String? imagePath,
-    int? categoriaId,
+    List<int>? categoriaIds,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -139,14 +141,16 @@ class PrivateEventService {
     if (lon != null) {
       fields['ubicacion_lon'] = lon.toStringAsFixed(6);
     }
-    if (categoriaId != null) {
-      fields['categoria_id'] = categoriaId.toString();
-    }
+
+    final categoriaFields = (categoriaIds ?? [])
+        .map((id) => MapEntry('categorias', id.toString()))
+        .toList();
 
     final response = await _apiService.putMultipart(
       '/eventos-privados/$eventId/',
       fields,
       filePath: imagePath,
+      extraFields: categoriaFields,
     );
 
     if (response.statusCode == 200) {

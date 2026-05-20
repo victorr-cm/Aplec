@@ -32,7 +32,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   GeocodingResult? _selectedLocation;
 
   List<Map<String, dynamic>> _categories = [];
-  int? _selectedCategoryId;
+  List<int> _selectedCategoryIds = [];
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
@@ -147,7 +147,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         lon: _selectedLocation!.location.longitude,
         maxParticipantes: maxParticipantes,
         imagePath: _imagePath,
-        categoriaId: _selectedCategoryId,
+        categoriaIds: _selectedCategoryIds,
       );
 
       if (!mounted) return;
@@ -295,8 +295,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 const SizedBox(height: 8),
                 CategoryPickerWidget(
                   categories: _categories,
-                  selectedCategoryId: _selectedCategoryId,
-                  onChanged: (id) => setState(() => _selectedCategoryId = id),
+                  selectedCategoryIds: _selectedCategoryIds,
+                  onChanged: (ids) =>
+                      setState(() => _selectedCategoryIds = ids),
                 ),
                 const SizedBox(height: 12),
               ],

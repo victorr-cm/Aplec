@@ -46,7 +46,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   GeocodingResult? _selectedLocation;
 
   List<Map<String, dynamic>> _categories = [];
-  int? _selectedCategoryId;
+  List<int> _selectedCategoryIds = [];
 
   late DateTime _fechaInicio;
   DateTime? _fechaFin;
@@ -70,7 +70,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
         widget.event.fechaInicio ?? DateTime(now.year, now.month, now.day);
     _fechaFin = widget.event.fechaFin;
 
-    _selectedCategoryId = widget.event.categoriaId;
+    _selectedCategoryIds = List<int>.from(widget.event.categoriaIds);
 
     ApiServiceFiltros().getCategorias().then((cats) {
       if (mounted) setState(() => _categories = cats);
@@ -178,7 +178,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
       lon: lon,
       maxParticipantes: maxParticipantes,
       imagePath: _imagePath,
-      categoriaId: _selectedCategoryId,
+      categoriaIds: _selectedCategoryIds,
     );
 
     if (!mounted) return;
@@ -386,8 +386,8 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
               const SizedBox(height: 8),
               CategoryPickerWidget(
                 categories: _categories,
-                selectedCategoryId: _selectedCategoryId,
-                onChanged: (id) => setState(() => _selectedCategoryId = id),
+                selectedCategoryIds: _selectedCategoryIds,
+                onChanged: (ids) => setState(() => _selectedCategoryIds = ids),
               ),
               const SizedBox(height: 12),
             ],

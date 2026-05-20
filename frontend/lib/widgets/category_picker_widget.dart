@@ -5,13 +5,13 @@ import '../utils/constants.dart';
 
 class CategoryPickerWidget extends StatelessWidget {
   final List<Map<String, dynamic>> categories;
-  final int? selectedCategoryId;
-  final void Function(int? categoryId) onChanged;
+  final List<int> selectedCategoryIds;
+  final void Function(List<int> categoryIds) onChanged;
 
   const CategoryPickerWidget({
     super.key,
     required this.categories,
-    required this.selectedCategoryId,
+    required this.selectedCategoryIds,
     required this.onChanged,
   });
 
@@ -26,7 +26,7 @@ class CategoryPickerWidget extends StatelessWidget {
         final id = cat['id'] as int;
         final rawName = (cat['nombre'] ?? cat['name'] ?? '').toString();
         final displayName = translateCategoryName(rawName, locale);
-        final isSelected = selectedCategoryId == id;
+        final isSelected = selectedCategoryIds.contains(id);
 
         return FilterChip(
           label: Text(
@@ -38,7 +38,15 @@ class CategoryPickerWidget extends StatelessWidget {
             ),
           ),
           selected: isSelected,
-          onSelected: (selected) => onChanged(selected ? id : null),
+          onSelected: (selected) {
+            final updated = List<int>.from(selectedCategoryIds);
+            if (selected) {
+              updated.add(id);
+            } else {
+              updated.remove(id);
+            }
+            onChanged(updated);
+          },
           backgroundColor: Colors.grey.shade100,
           selectedColor: AppColors.primary.withValues(alpha: 0.12),
           checkmarkColor: AppColors.primary,

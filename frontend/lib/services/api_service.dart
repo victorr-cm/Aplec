@@ -178,12 +178,16 @@ class ApiService {
     Map<String, String> fields, {
     String? filePath,
     String fileFieldName = 'imagen',
+    List<MapEntry<String, String>> extraFields = const [],
   }) async {
     final url = Uri.parse('$baseUrl$endpoint');
     final token = await getToken();
     final request = http.MultipartRequest('POST', url)..fields.addAll(fields);
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
+    }
+    for (final entry in extraFields) {
+      request.files.add(http.MultipartFile.fromString(entry.key, entry.value));
     }
     if (filePath != null) {
       request.files.add(
@@ -209,12 +213,16 @@ class ApiService {
     Map<String, String> fields, {
     String? filePath,
     String fileFieldName = 'imagen',
+    List<MapEntry<String, String>> extraFields = const [],
   }) async {
     final url = Uri.parse('$baseUrl$endpoint');
     final token = await getToken();
     final request = http.MultipartRequest('PUT', url)..fields.addAll(fields);
     if (token != null) {
       request.headers['Authorization'] = 'Bearer $token';
+    }
+    for (final entry in extraFields) {
+      request.files.add(http.MultipartFile.fromString(entry.key, entry.value));
     }
     if (filePath != null) {
       request.files.add(

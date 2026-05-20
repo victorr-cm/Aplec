@@ -16,7 +16,7 @@ class OwnedEventModel {
   final bool esPermanente;
   final String? modalidad;
   final String? categoriaNombre;
-  final int? categoriaId;
+  final List<int> categoriaIds;
   final String? ciudad;
   final double? lat;
   final double? lon;
@@ -39,7 +39,7 @@ class OwnedEventModel {
     this.esPermanente = false,
     this.modalidad,
     this.categoriaNombre,
-    this.categoriaId,
+    this.categoriaIds = const [],
     this.ciudad,
     this.lat,
     this.lon,
@@ -69,20 +69,20 @@ class OwnedEventModel {
     final provincia = (ubicacion['region'] ?? '').toString();
     final ciudad = ubicacion['ciudad']?.toString();
 
-    final categorias = raw['categorias'] as List<dynamic>?;
-    final categoriaNombre = categorias != null && categorias.isNotEmpty
-        ? (categorias.first['nombre'] as String?)
-        : null;
-    final categoriaId = categorias != null && categorias.isNotEmpty
-        ? (categorias.first['id'] as int?)
-        : null;
-
     final lat = double.tryParse(
-      (ubicacion['lat'] ?? ubicacion['ubicacion_lat'] ?? '').toString(),
+      (ubicacion['latitud'] ?? ubicacion['lat'] ?? '').toString(),
     );
     final lon = double.tryParse(
-      (ubicacion['lon'] ?? ubicacion['ubicacion_lon'] ?? '').toString(),
+      (ubicacion['longitud'] ?? ubicacion['lon'] ?? '').toString(),
     );
+
+    final categoriasRaw = raw['categorias'] as List<dynamic>?;
+    final categoriaNombre = categoriasRaw != null && categoriasRaw.isNotEmpty
+        ? (categoriasRaw.first['nombre'] as String?)
+        : null;
+    final categoriaIds = categoriasRaw != null
+        ? categoriasRaw.map((c) => c['id']).whereType<int>().toList()
+        : <int>[];
 
     return OwnedEventModel(
       eventoUsuarioId: eventoUsuarioId,
@@ -102,7 +102,7 @@ class OwnedEventModel {
       esPermanente: esPermanente,
       modalidad: modalidad,
       categoriaNombre: categoriaNombre,
-      categoriaId: categoriaId,
+      categoriaIds: categoriaIds,
       ciudad: ciudad,
       lat: lat,
       lon: lon,
