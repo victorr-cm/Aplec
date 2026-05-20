@@ -5,8 +5,6 @@ import logging
 import uuid
 from datetime import date, datetime, timedelta
 
-logger = logging.getLogger(__name__)
-
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
@@ -17,13 +15,12 @@ from requests_oauthlib import OAuth2Session
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
-
-from django.db import transaction
-from django.db.models import Prefetch, Q
 
 from rest_framework import filters, generics, status
 from rest_framework.decorators import api_view, permission_classes
@@ -64,6 +61,8 @@ from .serializers import (
 )
 from .utils.comarcas import es_comarca_valida, resolve_comarca
 from .utils.geo import haversine_distance
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 EVENTO_NO_ENCONTRADO_ERROR = {"error": "Evento no encontrado"}
@@ -368,9 +367,22 @@ class SolicitudAccesoCreateView(generics.CreateAPIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     def perform_create(self, serializer, evento_usuario):
+        solicitante = self.request.user
+        serializer.save(solicitante=solicitante, evento_usuario=evento_usuario)
 
-        # Asignamos el evento y el solicitante a la hora de guardar
-        serializer.save(solicitante=self.request.user, evento_usuario=evento_usuario)
+        try:
+            evento = evento_usuario.evento
+            nombre = solicitante.username or solicitante.email
+            send_push_notification(
+                user=evento_usuario.creador,
+                title="L'Aplec",
+                body=f"{nombre} vol unir-se a '{evento.titulo}'.",
+                n_type="solicitud",
+                data={"type": "nova_solicitud", "evento_id": str(evento.id)},
+                event=evento,
+            )
+        except Exception as e:
+            print(f"Error enviando notificación al creador: {e}")
 
 
 class SolicitudesRecibidasListView(generics.ListAPIView):
@@ -379,7 +391,7 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
     solo si eres el dueño de ese evento.
     """
 
-    serializer_class = SolicitudAccesoSerializer
+    serializer_class = SolicitudParticipanteSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -389,7 +401,9 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
         if evento_usuario.creador != self.request.user:
             raise PermissionDenied("No tienes permiso para ver solicitudes de este evento.")
 
-        return SolicitudAcceso.objects.filter(evento_usuario=evento_usuario, estado="pendiente")
+        return SolicitudAcceso.objects.filter(
+            evento_usuario=evento_usuario, estado="pendiente"
+        ).select_related("solicitante")
 
 
 class SolicitudParticipantesView(generics.ListAPIView):
@@ -424,7 +438,9 @@ class ValidarQrPrivadoView(APIView):
     def post(self, request, pk):
         token = request.data.get("token")
         if not token:
-            return Response({"error": "Se requiere el campo token."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"error": "Se requiere el campo token."}, status=status.HTTP_400_BAD_REQUEST
+            )
 
         evento_usuario = get_object_or_404(EventoUsuario, pk=pk)
         if evento_usuario.creador != request.user:
@@ -504,7 +520,10 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
                 "solicitud_aceptada" if nuevo_estado == "aceptada" else "solicitud_rechazada"
             )
             if nuevo_estado == "aceptada":
-                body = f"Has sido aceptado/a en {evento.titulo}. Ya puedes ver tu entrada en Próximos."
+                body = (
+                    f"Has sido aceptado/a en {evento.titulo}. "
+                    "Ya puedes ver tu entrada en Próximos."
+                )
             else:
                 body = f"Tu solicitud para {evento.titulo} no fue aceptada."
             send_push_notification(
@@ -1304,7 +1323,8 @@ class AsistenciaDetailView(generics.RetrieveUpdateDestroyAPIView):
 class CancelParticipanteView(APIView):
     """
     DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/
-    Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push notification.
+    Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push
+    notification.
     Only the event organizer (creador) may call this endpoint.
     """
 
