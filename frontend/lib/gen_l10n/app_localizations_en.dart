@@ -780,4 +780,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get toqueuMapaUbicacio => 'Tap the map to set the exact location.';
+
+  @override
+  String get senseBio => 'No bio yet.';
 }

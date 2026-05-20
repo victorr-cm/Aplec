@@ -287,5 +287,6 @@
   "surt": "Leave",
   "continuaEditant": "Keep editing",
   "cercaAdrecaHint": "Search for an address...",
-  "toqueuMapaUbicacio": "Tap the map to set the exact location."
+  "toqueuMapaUbicacio": "Tap the map to set the exact location.",
+  "senseBio": "No bio yet."
 }

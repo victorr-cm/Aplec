@@ -162,22 +162,34 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
 
   Future<void> _save() async {
     final l10n = AppLocalizations.of(context)!;
+
+    // Round to 6 decimal places — backend DecimalField(max_digits=9, decimal_places=6)
+    // rejects values with more than 9 total digits.
+    final double lat = double.parse(_currentLocation.latitude.toStringAsFixed(6));
+    final double lon = double.parse(_currentLocation.longitude.toStringAsFixed(6));
+    final String locationText = _addressController.text.trim();
+
+    // Capture context-dependent objects before async gaps
+    final authProvider = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+
     setState(() {
       _isSaving = true;
     });
 
     try {
-      final result = await context.read<AuthProvider>().updateProfile(
-            locationText: _addressController.text.trim(),
-            locationLat: _currentLocation.latitude,
-            locationLon: _currentLocation.longitude,
+      final result = await authProvider.updateProfile(
+            locationText: locationText,
+            locationLat: lat,
+            locationLon: lon,
           );
 
       if (!mounted) return;
 
       if (result['success'] == true) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               l10n.perfilActualitzat,
@@ -187,12 +199,12 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        Navigator.of(context).pop();
+        navigator.pop();
       } else {
         setState(() {
           _isSaving = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           SnackBar(
             content: Text(result['message'] ?? l10n.errorDesarCanvis),
             backgroundColor: Colors.red,
@@ -204,7 +216,7 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
       setState(() {
         _isSaving = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Text(l10n.errorDesarCanvis),
           backgroundColor: Colors.red,
@@ -222,9 +234,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
       canPop: !_hasChanges(),
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+        final nav = Navigator.of(context);
         final shouldPop = await _onWillPop();
         if (shouldPop && mounted) {
-          Navigator.of(context).pop();
+          nav.pop();
         }
       },
       child: Scaffold(

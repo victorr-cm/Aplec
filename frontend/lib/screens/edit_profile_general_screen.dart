@@ -164,15 +164,24 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
     final user = context.read<AuthProvider>().currentUser;
     final newUsername = _usernameController.text.trim();
     final newBio = _bioController.text.trim();
-    final newBirthDateStr = _selectedBirthDate != null
+
+    // Only include birth_date if the user actually selected one.
+    // Never send an empty string — Django's DateField will reject it.
+    final String? newBirthDateStr = _selectedBirthDate != null
         ? '${_selectedBirthDate!.year}-${_selectedBirthDate!.month.toString().padLeft(2, '0')}-${_selectedBirthDate!.day.toString().padLeft(2, '0')}'
-        : '';
+        : null;
+
+    // Capture context-dependent objects before any async gaps
+    final authProvider = context.read<AuthProvider>();
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
 
     try {
       // Check username availability if changed
       if (newUsername != (user?.username ?? '')) {
         final available = await AuthService().checkUsername(newUsername);
         if (available == false) {
+          if (!mounted) return;
           setState(() {
             _isSaving = false;
             _usernameError = l10n.nomUsuariJaEnUsPerfil;
@@ -181,7 +190,7 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
         }
       }
 
-      final result = await context.read<AuthProvider>().updateProfile(
+      final result = await authProvider.updateProfile(
             username: newUsername,
             bio: newBio,
             birthDate: newBirthDateStr,
@@ -190,8 +199,8 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.clearSnackBars();
+        messenger.showSnackBar(
           SnackBar(
             content: Text(
               l10n.perfilActualitzat,
@@ -201,7 +210,7 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
             behavior: SnackBarBehavior.floating,
           ),
         );
-        Navigator.of(context).pop();
+        navigator.pop();
       } else {
         setState(() {
           _isSaving = false;
@@ -224,9 +233,10 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
       canPop: !_hasChanges(),
       onPopInvokedWithResult: (didPop, result) async {
         if (didPop) return;
+        final nav = Navigator.of(context);
         final shouldPop = await _onWillPop();
         if (shouldPop && mounted) {
-          Navigator.of(context).pop();
+          nav.pop();
         }
       },
       child: Scaffold(

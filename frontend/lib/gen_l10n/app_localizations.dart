@@ -1581,6 +1581,12 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Toca el mapa per ajustar la ubicació exacta.'**
   String get toqueuMapaUbicacio;
+
+  /// No description provided for @senseBio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no té una bio.'**
+  String get senseBio;
 }
 
 class _AppLocalizationsDelegate

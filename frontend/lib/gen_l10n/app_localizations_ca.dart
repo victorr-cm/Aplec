@@ -790,4 +790,7 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get toqueuMapaUbicacio =>
       'Toca el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get senseBio => 'Encara no té una bio.';
 }

@@ -286,5 +286,6 @@
   "surt": "Salir",
   "continuaEditant": "Seguir editando",
   "cercaAdrecaHint": "Busca una dirección...",
-  "toqueuMapaUbicacio": "Toca el mapa para ajustar la ubicación exacta."
+  "toqueuMapaUbicacio": "Toca el mapa para ajustar la ubicación exacta.",
+  "senseBio": "Aún no tiene una bio."
 }
