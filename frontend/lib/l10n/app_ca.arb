@@ -254,7 +254,7 @@
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
-  
+
   "configuracioNotificacions": "Configuració de notificacions",
   "solicitudsAcceso": "Sol·licituds d'accés",
   "recordatoris": "Recordatoris",
@@ -288,5 +288,30 @@
   "continuaEditant": "Seguir editant",
   "cercaAdrecaHint": "Cerca una adreça...",
   "toqueuMapaUbicacio": "Toca el mapa per ajustar la ubicació exacta.",
-  "senseBio": "Encara no té una bio."
+  "senseBio": "Encara no té una bio.",
+
+  "albumTabInsignies": "Insígnies",
+  "albumTabRankings": "Rankings",
+  "encaraNoInsignies": "Encara no hi ha insígnies disponibles.",
+  "insigniesEspecials": "Especials",
+  "insigniesEspecDesc": "Insígnies úniques d'esdeveniments especials",
+  "badgesProgress": "Has aconseguit {earned} de {total} insígnies",
+  "@badgesProgress": {
+    "placeholders": {
+      "earned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "rankingGlobal": "Global",
+  "rankingCategoria": "Categoria",
+  "rankingComarca": "Comarca",
+  "seleccionaCategoria": "Selecciona una categoria",
+  "seleccionaComarca": "Selecciona una comarca",
+  "carregaMes": "Carrega més",
+  "senseDadesRanquing": "Sense dades de rànquing",
+  "scoreEsdeveniments": "{score} esdeveniments",
+  "@scoreEsdeveniments": {
+    "placeholders": { "score": { "type": "int" } }
+  },
+  "ubicacioEsdeveniment": "Ubicació de l'esdeveniment"
 }
