@@ -1,13 +1,10 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:image_picker/image_picker.dart';
 import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
-import '../services/auth_service.dart';
 import '../services/proximos_events_service.dart';
 import 'join_by_code_dialog.dart';
 import 'my_entrades_screen.dart';
@@ -15,6 +12,7 @@ import 'my_events_screen.dart';
 import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
+import 'edit_profile_screen.dart';
 import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
@@ -152,242 +150,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Future<void> _selectAndUploadAvatar(BuildContext context) async {
-    final picker = ImagePicker();
-
-    // Mostrar un bottom sheet premium para elegir el origen de la foto
-    final ImageSource? source = await showModalBottomSheet<ImageSource>(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (BuildContext sheetContext) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                const Text(
-                  'Foto de perfil',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    fontFamily: 'Outfit',
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Selecciona una foto para tu perfil de Aplec.',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontFamily: 'Outfit',
-                    color: Colors.grey.shade600,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: InkWell(
-                        onTap: () =>
-                            Navigator.of(sheetContext).pop(ImageSource.camera),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade200),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.camera_alt_outlined,
-                                color: AppColors.primary,
-                                size: 28,
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Cámara',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Outfit',
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 16),
-                    Expanded(
-                      child: InkWell(
-                        onTap: () =>
-                            Navigator.of(sheetContext).pop(ImageSource.gallery),
-                        borderRadius: BorderRadius.circular(12),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade200),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: const Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.photo_library_outlined,
-                                color: AppColors.primary,
-                                size: 28,
-                              ),
-                              SizedBox(height: 8),
-                              Text(
-                                'Galería',
-                                style: TextStyle(
-                                  fontWeight: FontWeight.w600,
-                                  fontFamily: 'Outfit',
-                                  fontSize: 15,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-
-    if (source == null) return;
-
-    try {
-      final XFile? pickedFile = await picker.pickImage(
-        source: source,
-        maxWidth: 1020,
-        maxHeight: 1020,
-        imageQuality: 85,
-      );
-
-      if (pickedFile == null) return;
-
-      if (!context.mounted) return;
-
-      // Mostrar diálogo de carga
-      showDialog(
-        context: context,
-        barrierDismissible: false,
-        builder: (BuildContext loadingContext) {
-          return const Center(
-            child: Card(
-              color: Colors.white,
-              child: Padding(
-                padding: EdgeInsets.all(24.0),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    CircularProgressIndicator(color: AppColors.primary),
-                    SizedBox(height: 16),
-                    Text(
-                      'Subiendo foto de perfil...',
-                      style: TextStyle(
-                        fontFamily: 'Outfit',
-                        fontWeight: FontWeight.w600,
-                        fontSize: 15,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      );
-
-      final authProvider = context.read<AuthProvider>();
-      final result = await authProvider.changeAvatar(File(pickedFile.path));
-
-      if (!context.mounted) return;
-      Navigator.of(context).pop(); // Cerrar diálogo de carga
-
-      if (result['success'] == true) {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Foto de perfil actualizada correctamente.',
-              style: TextStyle(fontFamily: 'Outfit'),
-            ),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            backgroundColor: AppColors.success,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      } else {
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              result['message'] ?? 'Error al subir la foto de perfil.',
-              style: const TextStyle(fontFamily: 'Outfit'),
-            ),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 3),
-          ),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        // En caso de que el loading dialog siga abierto
-        if (Navigator.canPop(context)) {
-          Navigator.of(context).pop();
-        }
-        ScaffoldMessenger.of(context).clearSnackBars();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text(
-              'Ocurrió un error inesperado.',
-              style: TextStyle(fontFamily: 'Outfit'),
-            ),
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final authProvider = context.watch<AuthProvider>();
@@ -464,7 +226,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.edit_outlined,
                 l10n.editarPerfil,
-                () => _showEditProfileSheet(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                ),
               ),
               _buildDivider(),
               _buildTile(
@@ -499,51 +263,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget _buildHeader(dynamic user, AppLocalizations l10n) {
     return Column(
       children: [
-        Stack(
-          alignment: Alignment.bottomRight,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: const BoxDecoration(
-                gradient: AppColors.primaryGradient,
-                shape: BoxShape.circle,
-              ),
-              child: CircleAvatar(
-                radius: 48,
-                backgroundColor: Colors.white,
-                child: CircleAvatar(
-                  radius: 45,
-                  backgroundColor: Colors.grey.shade200,
-                  backgroundImage: user?.avatar != null
-                      ? NetworkImage(user!.avatar!)
-                      : null,
-                  child: user?.avatar == null
-                      ? Icon(
-                          Icons.person,
-                          size: 44,
-                          color: Colors.grey.shade400,
-                        )
-                      : null,
-                ),
-              ),
-            ),
-            GestureDetector(
-              onTap: () => _selectAndUploadAvatar(context),
-              child: Container(
-                padding: const EdgeInsets.all(6),
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade800,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: Colors.white, width: 2),
-                ),
-                child: const Icon(
-                  Icons.camera_alt,
-                  size: 16,
-                  color: Colors.white,
-                ),
-              ),
-            ),
-          ],
+        CircleAvatar(
+          radius: 51,
+          backgroundColor: Colors.grey.shade300,
+          child: CircleAvatar(
+            radius: 48,
+            backgroundColor: Colors.grey.shade200,
+            backgroundImage: user?.avatar != null
+                ? NetworkImage(user!.avatar!)
+                : null,
+            child: user?.avatar == null
+                ? Icon(Icons.person, size: 44, color: Colors.grey.shade400)
+                : null,
+          ),
         ),
         const SizedBox(height: 14),
         Text(
@@ -566,6 +298,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
         ],
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24),
+          child: Text(
+            (user?.bio != null && (user!.bio as String).isNotEmpty)
+                ? user.bio as String
+                : l10n.senseBio,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 13,
+              fontFamily: 'Outfit',
+              color: (user?.bio != null && (user!.bio as String).isNotEmpty)
+                  ? Colors.black54
+                  : Colors.grey.shade400,
+              fontStyle: (user?.bio != null && (user!.bio as String).isNotEmpty)
+                  ? FontStyle.normal
+                  : FontStyle.italic,
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -759,26 +511,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── EDIT PROFILE SHEET ──────────────────────────────
 
-  String? _validateUsername(String value, AppLocalizations l10n) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return l10n.nomUsuariNoPotEstarBuit;
-    if (trimmed.length < 3) return l10n.minim3CaractersPerfil;
-    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(trimmed)) {
-      return l10n.nomesLletresXifresGuioBaixPerfil;
-    }
-    return null;
-  }
-
-  void _showEditProfileSheet(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-    final user = authProvider.currentUser;
-    final l10n = AppLocalizations.of(context)!;
-    final usernameController = TextEditingController(
-      text: user?.username ?? '',
-    );
-    final authService = AuthService();
-
-    showModalBottomSheet(
+  /* void _unused_showEditProfileSheet(BuildContext context) {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -971,7 +704,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
-  }
+  } */
 }
 
 // ─── Language Option Widget ───────────────────────────

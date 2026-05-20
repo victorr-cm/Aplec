@@ -1725,6 +1725,198 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'{count, plural, =0{Cap participant} one{1 participant} other{{count} participants}}'**
   String participantsAcceptats(int count);
+
+  /// No description provided for @seccioGeneral.
+  ///
+  /// In ca, this message translates to:
+  /// **'General'**
+  String get seccioGeneral;
+
+  /// No description provided for @seccioUbicacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació'**
+  String get seccioUbicacio;
+
+  /// No description provided for @seccioSeguretat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Seguretat'**
+  String get seccioSeguretat;
+
+  /// No description provided for @seccioInteressos.
+  ///
+  /// In ca, this message translates to:
+  /// **'Interessos'**
+  String get seccioInteressos;
+
+  /// No description provided for @biografiaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Biografia'**
+  String get biografiaLabel;
+
+  /// No description provided for @biografiaHint.
+  ///
+  /// In ca, this message translates to:
+  /// **'Escriu alguna cosa sobre tu...'**
+  String get biografiaHint;
+
+  /// No description provided for @dataNaixementLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Data de naixement'**
+  String get dataNaixementLabel;
+
+  /// No description provided for @ubicacioPerfilLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació'**
+  String get ubicacioPerfilLabel;
+
+  /// No description provided for @contrasenyaActualLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Contrasenya actual'**
+  String get contrasenyaActualLabel;
+
+  /// No description provided for @novaContrasenyaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Nova contrasenya'**
+  String get novaContrasenyaLabel;
+
+  /// No description provided for @confirmarNovaContrasenyaLabel.
+  ///
+  /// In ca, this message translates to:
+  /// **'Confirmar nova contrasenya'**
+  String get confirmarNovaContrasenyaLabel;
+
+  /// No description provided for @descartarCanvisTitol.
+  ///
+  /// In ca, this message translates to:
+  /// **'Descartar canvis?'**
+  String get descartarCanvisTitol;
+
+  /// No description provided for @descartarCanvisMissatge.
+  ///
+  /// In ca, this message translates to:
+  /// **'Tens canvis sense desar. Segur que vols sortir?'**
+  String get descartarCanvisMissatge;
+
+  /// No description provided for @surt.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sortir'**
+  String get surt;
+
+  /// No description provided for @continuaEditant.
+  ///
+  /// In ca, this message translates to:
+  /// **'Seguir editant'**
+  String get continuaEditant;
+
+  /// No description provided for @cercaAdrecaHint.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cerca una adreça...'**
+  String get cercaAdrecaHint;
+
+  /// No description provided for @toqueuMapaUbicacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Toca el mapa per ajustar la ubicació exacta.'**
+  String get toqueuMapaUbicacio;
+
+  /// No description provided for @senseBio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no té una bio.'**
+  String get senseBio;
+
+  /// No description provided for @albumTabInsignies.
+  ///
+  /// In ca, this message translates to:
+  /// **'Insígnies'**
+  String get albumTabInsignies;
+
+  /// No description provided for @albumTabRankings.
+  ///
+  /// In ca, this message translates to:
+  /// **'Rankings'**
+  String get albumTabRankings;
+
+  /// No description provided for @encaraNoInsignies.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no hi ha insígnies disponibles.'**
+  String get encaraNoInsignies;
+
+  /// No description provided for @insigniesEspecials.
+  ///
+  /// In ca, this message translates to:
+  /// **'Especials'**
+  String get insigniesEspecials;
+
+  /// No description provided for @insigniesEspecDesc.
+  ///
+  /// In ca, this message translates to:
+  /// **'Insígnies úniques d\'esdeveniments especials'**
+  String get insigniesEspecDesc;
+
+  /// No description provided for @badgesProgress.
+  ///
+  /// In ca, this message translates to:
+  /// **'Has aconseguit {earned} de {total} insígnies'**
+  String badgesProgress(int earned, int total);
+
+  /// No description provided for @rankingGlobal.
+  ///
+  /// In ca, this message translates to:
+  /// **'Global'**
+  String get rankingGlobal;
+
+  /// No description provided for @rankingCategoria.
+  ///
+  /// In ca, this message translates to:
+  /// **'Categoria'**
+  String get rankingCategoria;
+
+  /// No description provided for @rankingComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Comarca'**
+  String get rankingComarca;
+
+  /// No description provided for @seleccionaCategoria.
+  ///
+  /// In ca, this message translates to:
+  /// **'Selecciona una categoria'**
+  String get seleccionaCategoria;
+
+  /// No description provided for @seleccionaComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Selecciona una comarca'**
+  String get seleccionaComarca;
+
+  /// No description provided for @carregaMes.
+  ///
+  /// In ca, this message translates to:
+  /// **'Carrega més'**
+  String get carregaMes;
+
+  /// No description provided for @senseDadesRanquing.
+  ///
+  /// In ca, this message translates to:
+  /// **'Sense dades de rànquing'**
+  String get senseDadesRanquing;
+
+  /// No description provided for @scoreEsdeveniments.
+  ///
+  /// In ca, this message translates to:
+  /// **'{score} esdeveniments'**
+  String scoreEsdeveniments(int score);
 }
 
 class _AppLocalizationsDelegate

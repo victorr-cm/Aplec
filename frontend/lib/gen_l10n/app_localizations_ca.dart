@@ -884,4 +884,107 @@ class AppLocalizationsCa extends AppLocalizations {
     );
     return '$_temp0';
   }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Ubicació';
+
+  @override
+  String get seccioSeguretat => 'Seguretat';
+
+  @override
+  String get seccioInteressos => 'Interessos';
+
+  @override
+  String get biografiaLabel => 'Biografia';
+
+  @override
+  String get biografiaHint => 'Escriu alguna cosa sobre tu...';
+
+  @override
+  String get dataNaixementLabel => 'Data de naixement';
+
+  @override
+  String get ubicacioPerfilLabel => 'Ubicació';
+
+  @override
+  String get contrasenyaActualLabel => 'Contrasenya actual';
+
+  @override
+  String get novaContrasenyaLabel => 'Nova contrasenya';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirmar nova contrasenya';
+
+  @override
+  String get descartarCanvisTitol => 'Descartar canvis?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'Tens canvis sense desar. Segur que vols sortir?';
+
+  @override
+  String get surt => 'Sortir';
+
+  @override
+  String get continuaEditant => 'Seguir editant';
+
+  @override
+  String get cercaAdrecaHint => 'Cerca una adreça...';
+
+  @override
+  String get toqueuMapaUbicacio =>
+      'Toca el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get senseBio => 'Encara no té una bio.';
+
+  @override
+  String get albumTabInsignies => 'Insígnies';
+
+  @override
+  String get albumTabRankings => 'Rankings';
+
+  @override
+  String get encaraNoInsignies => 'Encara no hi ha insígnies disponibles.';
+
+  @override
+  String get insigniesEspecials => 'Especials';
+
+  @override
+  String get insigniesEspecDesc =>
+      'Insígnies úniques d\'esdeveniments especials';
+
+  @override
+  String badgesProgress(int earned, int total) {
+    return 'Has aconseguit $earned de $total insígnies';
+  }
+
+  @override
+  String get rankingGlobal => 'Global';
+
+  @override
+  String get rankingCategoria => 'Categoria';
+
+  @override
+  String get rankingComarca => 'Comarca';
+
+  @override
+  String get seleccionaCategoria => 'Selecciona una categoria';
+
+  @override
+  String get seleccionaComarca => 'Selecciona una comarca';
+
+  @override
+  String get carregaMes => 'Carrega més';
+
+  @override
+  String get senseDadesRanquing => 'Sense dades de rànquing';
+
+  @override
+  String scoreEsdeveniments(int score) {
+    return '$score esdeveniments';
+  }
 }

@@ -291,7 +291,6 @@
   "unirsPerCodi": "Unirse por código",
   "cercaEsdevenimentPrivat": "Buscar evento privado",
   "buscar": "Buscar",
-
   "configuracioNotificacions": "Configuración de notificaciones",
   "solicitudsAcceso": "Solicitudes de acceso",
   "recordatoris": "Recordatorios",
@@ -333,5 +332,47 @@
     "placeholders": {
       "count": { "type": "int" }
     }
+  },
+  "seccioGeneral": "General",
+  "seccioUbicacio": "Ubicación",
+  "seccioSeguretat": "Seguridad",
+  "seccioInteressos": "Intereses",
+  "biografiaLabel": "Biografía",
+  "biografiaHint": "Escribe algo sobre ti...",
+  "dataNaixementLabel": "Fecha de nacimiento",
+  "ubicacioPerfilLabel": "Ubicación",
+  "contrasenyaActualLabel": "Contraseña actual",
+  "novaContrasenyaLabel": "Nueva contraseña",
+  "confirmarNovaContrasenyaLabel": "Confirmar nueva contraseña",
+  "descartarCanvisTitol": "¿Descartar cambios?",
+  "descartarCanvisMissatge": "Tienes cambios sin guardar. ¿Seguro que quieres salir?",
+  "surt": "Salir",
+  "continuaEditant": "Seguir editando",
+  "cercaAdrecaHint": "Busca una dirección...",
+  "toqueuMapaUbicacio": "Toca el mapa para ajustar la ubicación exacta.",
+  "senseBio": "Aún no tiene una bio.",
+
+  "albumTabInsignies": "Insignias",
+  "albumTabRankings": "Rankings",
+  "encaraNoInsignies": "Todavía no hay insignias disponibles.",
+  "insigniesEspecials": "Especiales",
+  "insigniesEspecDesc": "Insignias únicas de eventos especiales",
+  "badgesProgress": "Has conseguido {earned} de {total} insignias",
+  "@badgesProgress": {
+    "placeholders": {
+      "earned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "rankingGlobal": "Global",
+  "rankingCategoria": "Categoría",
+  "rankingComarca": "Comarca",
+  "seleccionaCategoria": "Selecciona una categoría",
+  "seleccionaComarca": "Selecciona una comarca",
+  "carregaMes": "Cargar más",
+  "senseDadesRanquing": "Sin datos de ranking",
+  "scoreEsdeveniments": "{score} eventos",
+  "@scoreEsdeveniments": {
+    "placeholders": { "score": { "type": "int" } }
   }
 }

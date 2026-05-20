@@ -752,7 +752,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get marcadaComLlegida => 'Marked as read';
 
   @override
-  String get ubicacioEsdeveniment => 'Ubicació de l\'esdeveniment';
+  String get ubicacioEsdeveniment => 'Event location';
 
   @override
   String get tocaElMapa => 'Pots tocar el mapa per ajustar la ubicació exacta.';
@@ -874,5 +874,106 @@ class AppLocalizationsEn extends AppLocalizations {
       zero: 'No participants',
     );
     return '$_temp0';
+  }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Location';
+
+  @override
+  String get seccioSeguretat => 'Security';
+
+  @override
+  String get seccioInteressos => 'Interests';
+
+  @override
+  String get biografiaLabel => 'Biography';
+
+  @override
+  String get biografiaHint => 'Write something about yourself...';
+
+  @override
+  String get dataNaixementLabel => 'Date of birth';
+
+  @override
+  String get ubicacioPerfilLabel => 'Location';
+
+  @override
+  String get contrasenyaActualLabel => 'Current password';
+
+  @override
+  String get novaContrasenyaLabel => 'New password';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirm new password';
+
+  @override
+  String get descartarCanvisTitol => 'Discard changes?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'You have unsaved changes. Are you sure you want to leave?';
+
+  @override
+  String get surt => 'Leave';
+
+  @override
+  String get continuaEditant => 'Keep editing';
+
+  @override
+  String get cercaAdrecaHint => 'Search for an address...';
+
+  @override
+  String get toqueuMapaUbicacio => 'Tap the map to set the exact location.';
+
+  @override
+  String get senseBio => 'No bio yet.';
+
+  @override
+  String get albumTabInsignies => 'Badges';
+
+  @override
+  String get albumTabRankings => 'Rankings';
+
+  @override
+  String get encaraNoInsignies => 'No badges available yet.';
+
+  @override
+  String get insigniesEspecials => 'Specials';
+
+  @override
+  String get insigniesEspecDesc => 'Unique badges from special events';
+
+  @override
+  String badgesProgress(int earned, int total) {
+    return 'You have earned $earned of $total badges';
+  }
+
+  @override
+  String get rankingGlobal => 'Global';
+
+  @override
+  String get rankingCategoria => 'Category';
+
+  @override
+  String get rankingComarca => 'County';
+
+  @override
+  String get seleccionaCategoria => 'Select a category';
+
+  @override
+  String get seleccionaComarca => 'Select a county';
+
+  @override
+  String get carregaMes => 'Load more';
+
+  @override
+  String get senseDadesRanquing => 'No ranking data';
+
+  @override
+  String scoreEsdeveniments(int score) {
+    return '$score events';
   }
 }
