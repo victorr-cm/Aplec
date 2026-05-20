@@ -16,7 +16,10 @@ class OwnedEventModel {
   final bool esPermanente;
   final String? modalidad;
   final String? categoriaNombre;
+  final int? categoriaId;
   final String? ciudad;
+  final double? lat;
+  final double? lon;
 
   const OwnedEventModel({
     required this.eventoUsuarioId,
@@ -36,7 +39,10 @@ class OwnedEventModel {
     this.esPermanente = false,
     this.modalidad,
     this.categoriaNombre,
+    this.categoriaId,
     this.ciudad,
+    this.lat,
+    this.lon,
   });
 
   bool get isPrivate => visibilidad == 'privado';
@@ -67,6 +73,16 @@ class OwnedEventModel {
     final categoriaNombre = categorias != null && categorias.isNotEmpty
         ? (categorias.first['nombre'] as String?)
         : null;
+    final categoriaId = categorias != null && categorias.isNotEmpty
+        ? (categorias.first['id'] as int?)
+        : null;
+
+    final lat = double.tryParse(
+      (ubicacion['lat'] ?? ubicacion['ubicacion_lat'] ?? '').toString(),
+    );
+    final lon = double.tryParse(
+      (ubicacion['lon'] ?? ubicacion['ubicacion_lon'] ?? '').toString(),
+    );
 
     return OwnedEventModel(
       eventoUsuarioId: eventoUsuarioId,
@@ -86,7 +102,10 @@ class OwnedEventModel {
       esPermanente: esPermanente,
       modalidad: modalidad,
       categoriaNombre: categoriaNombre,
+      categoriaId: categoriaId,
       ciudad: ciudad,
+      lat: lat,
+      lon: lon,
     );
   }
 

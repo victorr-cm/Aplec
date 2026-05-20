@@ -2,11 +2,16 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:latlong2/latlong.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
+import '../services/api_service_filtros.dart';
+import '../services/geocoding_service.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
+import '../widgets/address_picker_widget.dart';
+import '../widgets/category_picker_widget.dart';
 
 class EditPrivateEventScreen extends StatefulWidget {
   final OwnedEventModel event;
@@ -34,12 +39,14 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _descriptionController;
   late final TextEditingController _maxParticipantsController;
-  late final TextEditingController _direccionController;
-  late final TextEditingController _municipioController;
-  late final TextEditingController _codigoPostalController;
-  late final TextEditingController _provinciaController;
 
   final PrivateEventService _service = PrivateEventService();
+
+  // Null until the user picks a new location; submit falls back to event data.
+  GeocodingResult? _selectedLocation;
+
+  List<Map<String, dynamic>> _categories = [];
+  int? _selectedCategoryId;
 
   late DateTime _fechaInicio;
   DateTime? _fechaFin;
@@ -58,16 +65,16 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     _maxParticipantsController = TextEditingController(
       text: widget.event.maxParticipantes.toString(),
     );
-    _direccionController = TextEditingController(text: widget.event.direccion);
-    _municipioController = TextEditingController(text: widget.event.municipio);
-    _codigoPostalController = TextEditingController(
-      text: widget.event.codigoPostal,
-    );
-    _provinciaController = TextEditingController(text: widget.event.provincia);
 
     _fechaInicio =
         widget.event.fechaInicio ?? DateTime(now.year, now.month, now.day);
     _fechaFin = widget.event.fechaFin;
+
+    _selectedCategoryId = widget.event.categoriaId;
+
+    ApiServiceFiltros().getCategorias().then((cats) {
+      if (mounted) setState(() => _categories = cats);
+    });
   }
 
   @override
@@ -75,10 +82,6 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     _titleController.dispose();
     _descriptionController.dispose();
     _maxParticipantsController.dispose();
-    _direccionController.dispose();
-    _municipioController.dispose();
-    _codigoPostalController.dispose();
-    _provinciaController.dispose();
     super.dispose();
   }
 
@@ -129,10 +132,6 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final direccion = _direccionController.text.trim();
-    final municipio = _municipioController.text.trim();
-    final codigoPostal = _codigoPostalController.text.trim();
-    final provincia = _provinciaController.text.trim();
     final maxParticipantes = int.tryParse(
       _maxParticipantsController.text.trim(),
     );
@@ -152,6 +151,17 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
       return;
     }
 
+    // If the user didn't pick a new location, fall back to the event's stored data.
+    final direccion =
+        _selectedLocation?.streetAddress ?? widget.event.direccion;
+    final municipio = _selectedLocation?.city ?? widget.event.municipio;
+    final codigoPostal =
+        _selectedLocation?.postcode ?? widget.event.codigoPostal;
+    final provincia =
+        _selectedLocation?.provinceFromPostcode ?? widget.event.provincia;
+    final lat = _selectedLocation?.location.latitude ?? widget.event.lat;
+    final lon = _selectedLocation?.location.longitude ?? widget.event.lon;
+
     setState(() => _isSubmitting = true);
 
     final result = await _service.updatePrivateEvent(
@@ -164,8 +174,11 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
       municipio: municipio,
       codigoPostal: codigoPostal,
       provincia: provincia,
+      lat: lat,
+      lon: lon,
       maxParticipantes: maxParticipantes,
       imagePath: _imagePath,
+      categoriaId: _selectedCategoryId,
     );
 
     if (!mounted) return;
@@ -232,6 +245,13 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
         behavior: SnackBarBehavior.floating,
       ),
     );
+  }
+
+  LatLng? get _initialMapCenter {
+    if (widget.event.lat != null && widget.event.lon != null) {
+      return LatLng(widget.event.lat!, widget.event.lon!);
+    }
+    return null;
   }
 
   @override
@@ -355,45 +375,30 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            TextField(
-              controller: _direccionController,
-              decoration: InputDecoration(
-                labelText: l10n.direccioLabel,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _municipioController,
-                    decoration: InputDecoration(
-                      labelText: l10n.municipiLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
+            if (_categories.isNotEmpty) ...[
+              Text(
+                l10n.categoriaLabel,
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: TextField(
-                    controller: _codigoPostalController,
-                    keyboardType: TextInputType.number,
-                    decoration: InputDecoration(
-                      labelText: l10n.codiPostalLabel,
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _provinciaController,
-              decoration: InputDecoration(
-                labelText: l10n.provinciaLabel,
-                border: const OutlineInputBorder(),
               ),
+              const SizedBox(height: 8),
+              CategoryPickerWidget(
+                categories: _categories,
+                selectedCategoryId: _selectedCategoryId,
+                onChanged: (id) => setState(() => _selectedCategoryId = id),
+              ),
+              const SizedBox(height: 12),
+            ],
+            AddressPickerWidget(
+              initialCenter: _initialMapCenter,
+              initialAddressText: widget.event.direccion.isNotEmpty
+                  ? widget.event.direccion
+                  : null,
+              onLocationSelected: (result) {
+                setState(() => _selectedLocation = result);
+              },
             ),
             const SizedBox(height: 12),
             TextField(

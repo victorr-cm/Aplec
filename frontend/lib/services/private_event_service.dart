@@ -21,6 +21,7 @@ class PrivateEventService {
     DateTime? fechaFin,
     int maxParticipantes = 1,
     String? imagePath,
+    int? categoriaId,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -41,6 +42,9 @@ class PrivateEventService {
     }
     if (lon != null) {
       fields['ubicacion_lon'] = lon.toStringAsFixed(6);
+    }
+    if (categoriaId != null) {
+      fields['categoria_id'] = categoriaId.toString();
     }
 
     final response = await _apiService.postMultipart(
@@ -111,6 +115,7 @@ class PrivateEventService {
     DateTime? fechaFin,
     int? maxParticipantes,
     String? imagePath,
+    int? categoriaId,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -133,6 +138,9 @@ class PrivateEventService {
     }
     if (lon != null) {
       fields['ubicacion_lon'] = lon.toStringAsFixed(6);
+    }
+    if (categoriaId != null) {
+      fields['categoria_id'] = categoriaId.toString();
     }
 
     final response = await _apiService.putMultipart(
