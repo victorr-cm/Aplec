@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/utils/constants.dart';
 import 'map_tab.dart';
 import 'badges_tab.dart';
@@ -17,6 +18,7 @@ class AlbumScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return DefaultTabController(
       length: 3,
       child: Scaffold(
@@ -28,15 +30,15 @@ class AlbumScreen extends StatelessWidget {
                 labelColor: AppColors.primary,
                 unselectedLabelColor: Colors.grey[400],
                 indicatorColor: AppColors.primary,
-                tabs: const [
-                  Tab(icon: Icon(Icons.map_outlined), text: 'Mapa'),
+                tabs: [
+                  Tab(icon: const Icon(Icons.map_outlined), text: l10n.tabMapa),
                   Tab(
-                    icon: Icon(Icons.auto_awesome_outlined),
-                    text: 'Insígnies',
+                    icon: const Icon(Icons.auto_awesome_outlined),
+                    text: l10n.albumTabInsignies,
                   ),
                   Tab(
-                    icon: Icon(Icons.emoji_events_outlined),
-                    text: 'Rankings',
+                    icon: const Icon(Icons.emoji_events_outlined),
+                    text: l10n.albumTabRankings,
                   ),
                 ],
               ),
