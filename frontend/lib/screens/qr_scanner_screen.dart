@@ -40,16 +40,8 @@ class QrScannerScreen extends StatefulWidget {
 
 /// State is public so tests can call [onQrDetected] directly.
 class QrScannerScreenState extends State<QrScannerScreen> {
-  final MobileScannerController _controller = MobileScannerController();
-
   _ScanResult? _result;
   bool _processing = false;
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
 
   /// Called when a QR barcode is detected.
   /// This method is public to allow widget tests to call it directly without
@@ -57,11 +49,6 @@ class QrScannerScreenState extends State<QrScannerScreen> {
   Future<void> onQrDetected(String token) async {
     if (_processing) return;
     _processing = true;
-
-    // Stop the scanner while we process.
-    if (!widget.useMockScanner) {
-      await _controller.stop();
-    }
 
     try {
       final response = await widget.service.validateQr(
@@ -92,11 +79,11 @@ class QrScannerScreenState extends State<QrScannerScreen> {
     }
   }
 
-  void _continuar() async {
-    setState(() => _result = null);
-    if (!widget.useMockScanner) {
-      await _controller.start();
-    }
+  void _continuar() {
+    setState(() {
+      _result = null;
+      _processing = false;
+    });
   }
 
   @override
@@ -120,19 +107,28 @@ class QrScannerScreenState extends State<QrScannerScreen> {
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // Camera / placeholder
-          if (!widget.useMockScanner)
+          // Camera: only in tree when waiting for a scan. Removing it from
+          // the tree stops the camera cleanly without needing stop()/start().
+          if (!widget.useMockScanner && _result == null)
             MobileScanner(
-              controller: _controller,
               onDetect: (capture) {
-                final barcode = capture.barcodes.firstOrNull;
-                final raw = barcode?.rawValue;
-                if (raw != null) {
-                  onQrDetected(raw);
-                }
+                final raw = capture.barcodes.firstOrNull?.rawValue;
+                if (raw != null) onQrDetected(raw);
+              },
+              errorBuilder: (context, error) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Text(
+                      'Error escáner: ${error.errorCode.name}',
+                      style: const TextStyle(color: Colors.red, fontSize: 16),
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                );
               },
             )
-          else
+          else if (widget.useMockScanner)
             // In test mode, show the waiting text as the "camera" area.
             Center(
               child: Text(

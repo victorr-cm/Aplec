@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../utils/media_url.dart';
 
 class EventModel extends Equatable {
   final String id;
@@ -59,7 +60,9 @@ class EventModel extends Equatable {
       date: (json['date'] ?? json['fecha_inicio'] ?? '').toString(),
       endDate: json['fecha_fin']?.toString(),
       schedule: json['horario'] as String?,
-      imageUrl: json['imageUrl'] ?? json['imagen_url'] ?? '',
+      imageUrl: resolveMediaUrl(
+        json['imageUrl'] as String? ?? json['imagen_url'] as String?,
+      ),
       location:
           json['location'] ??
           (ubicacion != null ? ubicacion['ciudad'] ?? '' : ''),
