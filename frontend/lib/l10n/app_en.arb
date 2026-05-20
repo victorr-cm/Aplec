@@ -306,5 +306,23 @@
   "esdevenimentsPrivats": "Private events",
   "lesMevesEntrades": "My tickets",
   "veureLaEntrada": "View ticket",
-  "noTensEntrades": "You have no pending private tickets."
+  "noTensEntrades": "You have no pending private tickets.",
+
+  "gestionarElMeuEvent": "Manage my event",
+  "compartirCodiAcces": "Share access code",
+  "compartirCodiDescripcio": "Share this code so other users can request to join the event.",
+  "codiCopiat": "Code copied to clipboard",
+  "copiarCodi": "Copy code",
+  "solicitudsPendents": "{count, plural, =0{No pending requests} one{1 pending request} other{{count} pending requests}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{No participants} one{1 participant} other{{count} participants}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
 }

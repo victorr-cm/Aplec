@@ -835,4 +835,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get noTensEntrades => 'You have no pending private tickets.';
+
+  @override
+  String get gestionarElMeuEvent => 'Manage my event';
+
+  @override
+  String get compartirCodiAcces => 'Share access code';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Share this code so other users can request to join the event.';
+
+  @override
+  String get codiCopiat => 'Code copied to clipboard';
+
+  @override
+  String get copiarCodi => 'Copy code';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pending requests',
+      one: '1 pending request',
+      zero: 'No pending requests',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+      zero: 'No participants',
+    );
+    return '$_temp0';
+  }
 }

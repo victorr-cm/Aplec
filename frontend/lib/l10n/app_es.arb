@@ -315,5 +315,23 @@
   "esdevenimentsPrivats": "Eventos privados",
   "lesMevesEntrades": "Mis entradas",
   "veureLaEntrada": "Ver entrada",
-  "noTensEntrades": "No tienes ninguna entrada privada pendiente."
+  "noTensEntrades": "No tienes ninguna entrada privada pendiente.",
+
+  "gestionarElMeuEvent": "Gestionar mi evento",
+  "compartirCodiAcces": "Compartir código de acceso",
+  "compartirCodiDescripcio": "Comparte este código para que otros usuarios puedan solicitar unirse al evento.",
+  "codiCopiat": "Código copiado al portapapeles",
+  "copiarCodi": "Copiar código",
+  "solicitudsPendents": "{count, plural, =0{Ninguna solicitud pendiente} one{1 solicitud pendiente} other{{count} solicitudes pendientes}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{Ningún participante} one{1 participante} other{{count} participantes}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
 }

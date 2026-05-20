@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../gen_l10n/app_localizations.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 
@@ -7,37 +8,40 @@ class ParticipantsScreen extends StatelessWidget {
   final int eventoUsuarioId;
   final String eventTitle;
   final PrivateEventService service;
+  final int initialTabIndex;
 
   ParticipantsScreen({
     super.key,
     required this.eventoUsuarioId,
     required this.eventTitle,
     PrivateEventService? service,
+    this.initialTabIndex = 0,
   }) : service = service ?? PrivateEventService();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final tabIndex = initialTabIndex.clamp(0, 1);
+
     return DefaultTabController(
       length: 2,
+      initialIndex: tabIndex,
       child: Scaffold(
         backgroundColor: AppColors.background,
         appBar: AppBar(
           title: Text(eventTitle),
           backgroundColor: Colors.transparent,
           elevation: 0,
-          bottom: const TabBar(
+          bottom: TabBar(
             tabs: [
-              Tab(text: 'Solicituds'),
-              Tab(text: 'Participants'),
+              Tab(text: l10n.solicituds),
+              Tab(text: l10n.participants),
             ],
           ),
         ),
         body: TabBarView(
           children: [
-            _SolicitudsTab(
-              eventoUsuarioId: eventoUsuarioId,
-              service: service,
-            ),
+            _SolicitudsTab(eventoUsuarioId: eventoUsuarioId, service: service),
             _ParticipantsTab(
               eventoUsuarioId: eventoUsuarioId,
               service: service,
@@ -55,10 +59,7 @@ class _SolicitudsTab extends StatefulWidget {
   final int eventoUsuarioId;
   final PrivateEventService service;
 
-  const _SolicitudsTab({
-    required this.eventoUsuarioId,
-    required this.service,
-  });
+  const _SolicitudsTab({required this.eventoUsuarioId, required this.service});
 
   @override
   State<_SolicitudsTab> createState() => _SolicitudsTabState();
@@ -109,15 +110,15 @@ class _SolicitudsTabState extends State<_SolicitudsTab> {
     );
     if (!mounted) return;
     if (result['success'] == true) {
-      setState(() => _items = _items.where((r) => r['id'] != solicitudId).toList());
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(successMsg)),
+      setState(
+        () => _items = _items.where((r) => r['id'] != solicitudId).toList(),
       );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(successMsg)));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['message']?.toString() ?? 'Error'),
-        ),
+        SnackBar(content: Text(result['message']?.toString() ?? 'Error')),
       );
     }
   }
@@ -213,17 +214,13 @@ class _SolicitudsTabState extends State<_SolicitudsTab> {
                   TextButton(
                     onPressed: () =>
                         _respond(item, 'aceptada', 'Sol·licitud acceptada.'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.green,
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: Colors.green),
                     child: const Text('Acceptar'),
                   ),
                   TextButton(
                     onPressed: () =>
                         _respond(item, 'rechazada', 'Sol·licitud rebutjada.'),
-                    style: TextButton.styleFrom(
-                      foregroundColor: Colors.red,
-                    ),
+                    style: TextButton.styleFrom(foregroundColor: Colors.red),
                     child: const Text('Rebutjar'),
                   ),
                 ],
@@ -292,14 +289,12 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
       setState(
         () => _items = _items.where((r) => r['id'] != solicitudId).toList(),
       );
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Participant cancel·lat.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Participant cancel·lat.')));
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(result['message']?.toString() ?? 'Error'),
-        ),
+        SnackBar(content: Text(result['message']?.toString() ?? 'Error')),
       );
     }
   }
@@ -386,59 +381,81 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
                   Expanded(
                     child: Text(
                       username,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w600,
                         fontFamily: 'Outfit',
                       ),
                     ),
                   ),
-                  // Status badge: QR validat vs. pendent d'entrada
-                  Builder(builder: (context) {
-                    final qrUsat =
-                        (item['token_qr_usado'] as bool?) ?? false;
-                    return Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: qrUsat
-                            ? Colors.green.withValues(alpha: 0.12)
-                            : Colors.orange.withValues(alpha: 0.12),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            qrUsat
-                                ? Icons.check_circle_rounded
-                                : Icons.qr_code_2_rounded,
-                            size: 12,
-                            color: qrUsat ? Colors.green : Colors.orange,
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            qrUsat
-                                ? 'Entrada validada ✓'
-                                : 'Pendent d\'entrada',
-                            style: TextStyle(
-                              color:
-                                  qrUsat ? Colors.green : Colors.orange,
-                              fontWeight: FontWeight.w600,
-                              fontSize: 12,
-                              fontFamily: 'Outfit',
-                            ),
-                          ),
-                        ],
-                      ),
-                    );
-                  }),
                   const SizedBox(width: 8),
-                  TextButton(
-                    onPressed: () => _cancel(item),
-                    style: TextButton.styleFrom(foregroundColor: Colors.red),
-                    child: const Text('Cancel·lar'),
+                  // Status badge: QR validat vs. pendent d'entrada
+                  Builder(
+                    builder: (context) {
+                      final qrUsat = (item['token_qr_usado'] as bool?) ?? false;
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: qrUsat
+                              ? Colors.green.withValues(alpha: 0.12)
+                              : Colors.orange.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              qrUsat
+                                  ? Icons.check_circle_rounded
+                                  : Icons.qr_code_2_rounded,
+                              size: 12,
+                              color: qrUsat ? Colors.green : Colors.orange,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              qrUsat
+                                  ? 'Entrada validada ✓'
+                                  : 'Pendent d\'entrada',
+                              style: TextStyle(
+                                color: qrUsat ? Colors.green : Colors.orange,
+                                fontWeight: FontWeight.w600,
+                                fontSize: 12,
+                                fontFamily: 'Outfit',
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  PopupMenuButton<String>(
+                    icon: const Icon(Icons.more_vert, size: 20),
+                    onSelected: (value) {
+                      if (value == 'cancel') _cancel(item);
+                    },
+                    itemBuilder: (_) => [
+                      const PopupMenuItem(
+                        value: 'cancel',
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.person_remove_outlined,
+                              color: Colors.red,
+                              size: 18,
+                            ),
+                            SizedBox(width: 8),
+                            Text(
+                              'Cancel·lar participant',
+                              style: TextStyle(color: Colors.red),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),

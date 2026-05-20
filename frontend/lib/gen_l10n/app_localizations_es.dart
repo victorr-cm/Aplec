@@ -841,4 +841,44 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get noTensEntrades => 'No tienes ninguna entrada privada pendiente.';
+
+  @override
+  String get gestionarElMeuEvent => 'Gestionar mi evento';
+
+  @override
+  String get compartirCodiAcces => 'Compartir código de acceso';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Comparte este código para que otros usuarios puedan solicitar unirse al evento.';
+
+  @override
+  String get codiCopiat => 'Código copiado al portapapeles';
+
+  @override
+  String get copiarCodi => 'Copiar código';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count solicitudes pendientes',
+      one: '1 solicitud pendiente',
+      zero: 'Ninguna solicitud pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participantes',
+      one: '1 participante',
+      zero: 'Ningún participante',
+    );
+    return '$_temp0';
+  }
 }

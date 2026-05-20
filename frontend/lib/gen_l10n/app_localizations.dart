@@ -1683,6 +1683,48 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'No tens cap entrada privada pendent.'**
   String get noTensEntrades;
+
+  /// No description provided for @gestionarElMeuEvent.
+  ///
+  /// In ca, this message translates to:
+  /// **'Gestionar el meu esdeveniment'**
+  String get gestionarElMeuEvent;
+
+  /// No description provided for @compartirCodiAcces.
+  ///
+  /// In ca, this message translates to:
+  /// **'Compartir codi d\'accés'**
+  String get compartirCodiAcces;
+
+  /// No description provided for @compartirCodiDescripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l\'esdeveniment.'**
+  String get compartirCodiDescripcio;
+
+  /// No description provided for @codiCopiat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi copiat al porta-retalls'**
+  String get codiCopiat;
+
+  /// No description provided for @copiarCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Copiar codi'**
+  String get copiarCodi;
+
+  /// No description provided for @solicitudsPendents.
+  ///
+  /// In ca, this message translates to:
+  /// **'{count, plural, =0{Cap sol·licitud pendent} one{1 sol·licitud pendent} other{{count} sol·licituds pendents}}'**
+  String solicitudsPendents(int count);
+
+  /// No description provided for @participantsAcceptats.
+  ///
+  /// In ca, this message translates to:
+  /// **'{count, plural, =0{Cap participant} one{1 participant} other{{count} participants}}'**
+  String participantsAcceptats(int count);
 }
 
 class _AppLocalizationsDelegate

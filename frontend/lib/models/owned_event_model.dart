@@ -15,6 +15,8 @@ class OwnedEventModel {
   final bool ocultarFechas;
   final bool esPermanente;
   final String? modalidad;
+  final String? categoriaNombre;
+  final String? ciudad;
 
   const OwnedEventModel({
     required this.eventoUsuarioId,
@@ -33,5 +35,68 @@ class OwnedEventModel {
     this.ocultarFechas = false,
     this.esPermanente = false,
     this.modalidad,
+    this.categoriaNombre,
+    this.ciudad,
   });
+
+  bool get isPrivate => visibilidad == 'privado';
+
+  factory OwnedEventModel.fromMisEventosJson(Map<String, dynamic> raw) {
+    final eventoUsuarioId = _toInt(raw['id']);
+    final eventoId = _toInt(raw['evento_id']);
+    final maxParticipantes = _toInt(raw['max_participantes']);
+    final visibilidad = (raw['visibilidad'] ?? '').toString();
+    final title = (raw['titulo'] ?? 'Evento #$eventoId').toString();
+    final description = (raw['descripcion'] ?? '').toString();
+    final fechaInicio = _parseDate(raw['fecha_inicio']);
+    final fechaFin = _parseDate(raw['fecha_fin']);
+    final imagenUrl = raw['imagen_url']?.toString();
+    final ocultarFechas = raw['ocultar_fechas'] == true;
+    final esPermanente = raw['es_permanente'] == true;
+    final modalidad = raw['modalidad']?.toString();
+
+    final ubicacion = raw['ubicacion'] as Map<String, dynamic>? ?? {};
+    final direccion = (ubicacion['direccion'] ?? '').toString();
+    final municipio = (ubicacion['ciudad'] ?? ubicacion['municipio'] ?? '')
+        .toString();
+    final codigoPostal = (ubicacion['codigo_postal'] ?? '').toString();
+    final provincia = (ubicacion['region'] ?? '').toString();
+    final ciudad = ubicacion['ciudad']?.toString();
+
+    final categorias = raw['categorias'] as List<dynamic>?;
+    final categoriaNombre = categorias != null && categorias.isNotEmpty
+        ? (categorias.first['nombre'] as String?)
+        : null;
+
+    return OwnedEventModel(
+      eventoUsuarioId: eventoUsuarioId,
+      eventoId: eventoId,
+      title: title,
+      description: description,
+      fechaInicio: fechaInicio,
+      fechaFin: fechaFin,
+      maxParticipantes: maxParticipantes,
+      visibilidad: visibilidad,
+      direccion: direccion,
+      municipio: municipio,
+      codigoPostal: codigoPostal,
+      provincia: provincia,
+      imagenUrl: imagenUrl,
+      ocultarFechas: ocultarFechas,
+      esPermanente: esPermanente,
+      modalidad: modalidad,
+      categoriaNombre: categoriaNombre,
+      ciudad: ciudad,
+    );
+  }
+
+  static DateTime? _parseDate(dynamic value) {
+    if (value == null) return null;
+    return DateTime.tryParse(value.toString());
+  }
+
+  static int _toInt(dynamic value) {
+    if (value is int) return value;
+    return int.tryParse(value?.toString() ?? '') ?? 0;
+  }
 }

@@ -332,6 +332,10 @@ void stubMyEvents(
       'fecha_fin': null,
     },
   );
+  when(
+    () => mockService.getReceivedRequests(any()),
+  ).thenAnswer((_) async => []);
+  when(() => mockService.getParticipants(any())).thenAnswer((_) async => []);
 }
 
 /// Configura [MockPrivateEventService] para que [getReceivedRequests] devuelva
@@ -387,7 +391,16 @@ final OwnedEventModel testOwnedEvent = OwnedEventModel(
 /// Raw map equivalente a [testOwnedEvent] para stubearlo en [getMyEvents].
 final Map<String, dynamic> testOwnedEventRaw = {
   'id': 1,
-  'evento': 10,
+  'evento_id': 10,
+  'titulo': 'Cercavila de Primavera',
+  'descripcion': 'Descripción del evento',
+  'fecha_inicio': '2026-06-01',
+  'fecha_fin': '2026-06-02',
   'max_participantes': 20,
   'visibilidad': 'privado',
+  'imagen_url': null,
+  'categorias': [
+    {'nombre': 'Música'},
+  ],
+  'ubicacion': {'ciudad': 'Barcelona', 'direccion': 'Plaça Major'},
 };

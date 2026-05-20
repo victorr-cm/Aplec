@@ -315,5 +315,23 @@
   "esdevenimentsPrivats": "Esdeveniments privats",
   "lesMevesEntrades": "Les meves entrades",
   "veureLaEntrada": "Veure entrada",
-  "noTensEntrades": "No tens cap entrada privada pendent."
+  "noTensEntrades": "No tens cap entrada privada pendent.",
+
+  "gestionarElMeuEvent": "Gestionar el meu esdeveniment",
+  "compartirCodiAcces": "Compartir codi d'accés",
+  "compartirCodiDescripcio": "Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l'esdeveniment.",
+  "codiCopiat": "Codi copiat al porta-retalls",
+  "copiarCodi": "Copiar codi",
+  "solicitudsPendents": "{count, plural, =0{Cap sol·licitud pendent} one{1 sol·licitud pendent} other{{count} sol·licituds pendents}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{Cap participant} one{1 participant} other{{count} participants}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  }
 }

@@ -5,12 +5,12 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/screens/my_events_screen.dart';
+import 'package:aplec/screens/private_event_hub_screen.dart';
 import 'package:aplec/screens/qr_scanner_screen.dart';
 import 'package:aplec/services/private_event_service.dart';
 
 class MockPrivateEventService extends Mock implements PrivateEventService {}
 
-/// Captures the routes pushed to Navigator for inspection.
 class _TestNavigatorObserver extends NavigatorObserver {
   final List<Route<dynamic>> pushedRoutes = [];
 
@@ -20,10 +20,7 @@ class _TestNavigatorObserver extends NavigatorObserver {
   }
 }
 
-Widget _buildTestable(
-  Widget child, {
-  _TestNavigatorObserver? observer,
-}) {
+Widget _buildTestable(Widget child, {_TestNavigatorObserver? observer}) {
   return MaterialApp(
     localizationsDelegates: AppLocalizations.localizationsDelegates,
     supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
@@ -31,6 +28,11 @@ Widget _buildTestable(
     navigatorObservers: observer != null ? [observer] : [],
     home: child,
   );
+}
+
+Future<void> _openHubFromList(WidgetTester tester) async {
+  await tester.tap(find.text('Festa Privada'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -42,15 +44,17 @@ void main() {
 
   setUp(() {
     mockService = MockPrivateEventService();
+    when(
+      () => mockService.getReceivedRequests(any()),
+    ).thenAnswer((_) async => []);
+    when(() => mockService.getParticipants(any())).thenAnswer((_) async => []);
   });
 
-  group('MyEventsScreen — share button (T25)', () {
+  group('MyEventsScreen — hub navigation', () {
     testWidgets(
-      'TC-D1-1: share button (Icons.share) present for private event card',
+      'TC-MES-HUB-01: tapping event card opens PrivateEventHubScreen',
       (tester) async {
-        when(
-          () => mockService.getMyEvents(),
-        ).thenAnswer(
+        when(() => mockService.getMyEvents()).thenAnswer(
           (_) async => [
             {
               'id': 5,
@@ -67,9 +71,8 @@ void main() {
               'modalidad': null,
               'ubicacion': {
                 'direccion': 'C/ Major 1',
-                'municipio': 'BCN',
+                'ciudad': 'BCN',
                 'codigo_postal': '08001',
-                'region': 'Barcelona',
               },
             },
           ],
@@ -80,62 +83,96 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.byIcon(Icons.share), findsOneWidget);
-      },
-    );
+        await _openHubFromList(tester);
 
-    testWidgets(
-      'TC-D1-2: share button absent for public event card',
-      (tester) async {
-        when(
-          () => mockService.getMyEvents(),
-        ).thenAnswer(
-          (_) async => [
-            {
-              'id': 6,
-              'evento_id': 60,
-              'titulo': 'Festival Públic',
-              'visibilidad': 'publico',
-              'max_participantes': 100,
-              'fecha_inicio': '2026-06-01',
-              'fecha_fin': null,
-              'descripcion': '',
-              'imagen_url': null,
-              'ocultar_fechas': false,
-              'es_permanente': false,
-              'modalidad': null,
-              'ubicacion': {
-                'direccion': 'C/ Nou 5',
-                'municipio': 'Barcelona',
-                'codigo_postal': '08002',
-                'region': 'Barcelona',
-              },
-            },
-          ],
-        );
-
-        await tester.pumpWidget(
-          _buildTestable(MyEventsScreen(service: mockService)),
-        );
-        await tester.pumpAndSettle();
-
+        expect(find.byType(PrivateEventHubScreen), findsOneWidget);
         expect(find.byIcon(Icons.share), findsNothing);
       },
     );
+
+    testWidgets('TC-D1-1: share action available in hub for private event', (
+      tester,
+    ) async {
+      when(() => mockService.getMyEvents()).thenAnswer(
+        (_) async => [
+          {
+            'id': 5,
+            'evento_id': 50,
+            'titulo': 'Festa Privada',
+            'visibilidad': 'privado',
+            'max_participantes': 10,
+            'fecha_inicio': '2026-06-01',
+            'fecha_fin': null,
+            'descripcion': '',
+            'imagen_url': null,
+            'ocultar_fechas': false,
+            'es_permanente': false,
+            'modalidad': null,
+            'ubicacion': {'direccion': 'C/ Major 1', 'ciudad': 'BCN'},
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        _buildTestable(MyEventsScreen(service: mockService)),
+      );
+      await tester.pumpAndSettle();
+      await _openHubFromList(tester);
+
+      expect(find.byIcon(Icons.share_rounded), findsOneWidget);
+    });
+
+    testWidgets('TC-D1-2: public event hub has no share action', (
+      tester,
+    ) async {
+      when(() => mockService.getMyEvents()).thenAnswer(
+        (_) async => [
+          {
+            'id': 6,
+            'evento_id': 60,
+            'titulo': 'Festival Públic',
+            'visibilidad': 'publico',
+            'max_participantes': 100,
+            'fecha_inicio': '2026-06-01',
+            'fecha_fin': null,
+            'descripcion': '',
+            'imagen_url': null,
+            'ocultar_fechas': false,
+            'es_permanente': false,
+            'modalidad': null,
+            'ubicacion': {'direccion': 'C/ Nou 5', 'ciudad': 'Barcelona'},
+          },
+        ],
+      );
+
+      await tester.pumpWidget(
+        _buildTestable(MyEventsScreen(service: mockService)),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Festival Públic'));
+      await tester.pumpAndSettle();
+
+      expect(find.byIcon(Icons.share_rounded), findsNothing);
+    });
   });
 
-  group('MyEventsScreen — scanner navigation', () {
+  group('MyEventsScreen — scanner navigation via hub', () {
     testWidgets(
-      'TC-MES-SCAN-01: tapping Escanear pushes QrScannerScreen with eventoUsuarioId (7), not eventoId (99)',
+      'TC-MES-SCAN-01: hub Escanear pushes QrScannerScreen with eventoUsuarioId (7)',
       (tester) async {
-        // Service returns one private event with eventoUsuarioId=7 and eventoId=99
-        when(
-          () => mockService.getMyEvents(),
-        ).thenAnswer(
+        tester.view.physicalSize = const Size(800, 1400);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
+
+        when(() => mockService.getMyEvents()).thenAnswer(
           (_) async => [
             {
-              'id': 7, // this becomes eventoUsuarioId
-              'evento_id': 99, // this becomes eventoId
+              'id': 7,
+              'evento_id': 99,
               'titulo': 'Fira de Tardor',
               'visibilidad': 'privado',
               'max_participantes': 20,
@@ -148,9 +185,7 @@ void main() {
               'modalidad': null,
               'ubicacion': {
                 'direccion': 'Carrer Major 1',
-                'municipio': 'Barcelona',
-                'codigo_postal': '08001',
-                'region': 'Barcelona',
+                'ciudad': 'Barcelona',
               },
             },
           ],
@@ -166,34 +201,16 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Find and tap the scan button
-        expect(find.byIcon(Icons.qr_code_scanner), findsOneWidget);
-        await tester.tap(find.byIcon(Icons.qr_code_scanner));
+        await tester.tap(find.text('Fira de Tardor'));
         await tester.pumpAndSettle();
 
-        // The pushed route should be a MaterialPageRoute rendering QrScannerScreen
-        final pushedQrRoute = observer.pushedRoutes
-            .whereType<MaterialPageRoute<dynamic>>()
-            .lastOrNull;
+        await tester.tap(find.byKey(const ValueKey('hub-action-scan')));
+        await tester.pumpAndSettle();
 
-        expect(pushedQrRoute, isNotNull);
-
-        // Build the route widget in a separate pumpWidget to inspect it
-        await tester.pumpWidget(
-          _buildTestable(
-            QrScannerScreen(
-              eventoId: 0, // placeholder — we verify via the built widget
-              eventTitle: '',
-              useMockScanner: true,
-            ),
-          ),
+        expect(find.byType(QrScannerScreen), findsOneWidget);
+        final qrScreen = tester.widget<QrScannerScreen>(
+          find.byType(QrScannerScreen),
         );
-
-        // Access the widget that was actually pushed (from the observer's route)
-        final builtWidget = pushedQrRoute!.builder(tester.element(find.byType(QrScannerScreen)));
-        expect(builtWidget, isA<QrScannerScreen>());
-        final qrScreen = builtWidget as QrScannerScreen;
-        // CRITICAL: must use eventoUsuarioId (7), NOT eventoId (99)
         expect(qrScreen.eventoId, equals(7));
         expect(qrScreen.eventoId, isNot(equals(99)));
       },
