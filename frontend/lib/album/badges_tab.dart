@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:aplec/utils/category_utils.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
@@ -121,7 +122,7 @@ class _BadgesTabState extends State<BadgesTab>
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'Encara no hi ha insígnies disponibles.',
+                  AppLocalizations.of(context)!.encaraNoInsignies,
                   style: GoogleFonts.outfit(color: Colors.grey[400]),
                   textAlign: TextAlign.center,
                 ),
@@ -150,7 +151,7 @@ class _BadgesTabState extends State<BadgesTab>
                 TextButton(
                   onPressed: () => badgeProvider.refreshBadges(),
                   child: Text(
-                    'Reintenta',
+                    AppLocalizations.of(context)!.reintenta,
                     style: GoogleFonts.outfit(
                       color: AppColors.primary,
                       fontWeight: FontWeight.bold,
@@ -181,11 +182,14 @@ class _BadgesTabState extends State<BadgesTab>
 
                   if (i < categories.length) {
                     final cat = categories[i];
-                    name = cat.displayName;
+                    name = translateCategoryName(
+                      cat.category,
+                      Localizations.localeOf(context).languageCode,
+                    );
                     color = _categoryColor(cat.category);
                     icon = _categoryIcon(cat.category);
                   } else {
-                    name = 'Especials';
+                    name = AppLocalizations.of(context)!.insigniesEspecials;
                     color = const Color(0xFFFFD700);
                     icon = Icons.auto_awesome;
                   }
@@ -308,7 +312,12 @@ class _BadgesTabState extends State<BadgesTab>
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        cat.displayName,
+                                        translateCategoryName(
+                                          cat.category,
+                                          Localizations.localeOf(
+                                            context,
+                                          ).languageCode,
+                                        ),
                                         style: GoogleFonts.outfit(
                                           color: Colors.black87,
                                           fontSize: 22,
@@ -317,7 +326,12 @@ class _BadgesTabState extends State<BadgesTab>
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Has aconseguit ${cat.earnedBadges} de ${cat.totalBadges} insígnies',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.badgesProgress(
+                                          cat.earnedBadges,
+                                          cat.totalBadges,
+                                        ),
                                         style: GoogleFonts.outfit(
                                           color: Colors.grey[600],
                                           fontSize: 13,
@@ -453,7 +467,9 @@ class _BadgesTabState extends State<BadgesTab>
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        'Especials',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.insigniesEspecials,
                                         style: GoogleFonts.outfit(
                                           color: Colors.black87,
                                           fontSize: 22,
@@ -462,7 +478,9 @@ class _BadgesTabState extends State<BadgesTab>
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        'Insígnies úniques d\'esdeveniments especials',
+                                        AppLocalizations.of(
+                                          context,
+                                        )!.insigniesEspecDesc,
                                         style: GoogleFonts.outfit(
                                           color: Colors.grey[600],
                                           fontSize: 13,

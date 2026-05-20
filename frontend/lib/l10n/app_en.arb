@@ -289,5 +289,30 @@
   "continuaEditant": "Keep editing",
   "cercaAdrecaHint": "Search for an address...",
   "toqueuMapaUbicacio": "Tap the map to set the exact location.",
-  "senseBio": "No bio yet."
+  "senseBio": "No bio yet.",
+
+  "albumTabInsignies": "Badges",
+  "albumTabRankings": "Rankings",
+  "encaraNoInsignies": "No badges available yet.",
+  "insigniesEspecials": "Specials",
+  "insigniesEspecDesc": "Unique badges from special events",
+  "badgesProgress": "You have earned {earned} of {total} badges",
+  "@badgesProgress": {
+    "placeholders": {
+      "earned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "rankingGlobal": "Global",
+  "rankingCategoria": "Category",
+  "rankingComarca": "County",
+  "seleccionaCategoria": "Select a category",
+  "seleccionaComarca": "Select a county",
+  "carregaMes": "Load more",
+  "senseDadesRanquing": "No ranking data",
+  "scoreEsdeveniments": "{score} events",
+  "@scoreEsdeveniments": {
+    "placeholders": { "score": { "type": "int" } }
+  },
+  "ubicacioEsdeveniment": "Event location"
 }

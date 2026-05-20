@@ -786,4 +786,53 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get senseBio => 'No bio yet.';
+
+  @override
+  String get albumTabInsignies => 'Badges';
+
+  @override
+  String get albumTabRankings => 'Rankings';
+
+  @override
+  String get encaraNoInsignies => 'No badges available yet.';
+
+  @override
+  String get insigniesEspecials => 'Specials';
+
+  @override
+  String get insigniesEspecDesc => 'Unique badges from special events';
+
+  @override
+  String badgesProgress(int earned, int total) {
+    return 'You have earned $earned of $total badges';
+  }
+
+  @override
+  String get rankingGlobal => 'Global';
+
+  @override
+  String get rankingCategoria => 'Category';
+
+  @override
+  String get rankingComarca => 'County';
+
+  @override
+  String get seleccionaCategoria => 'Select a category';
+
+  @override
+  String get seleccionaComarca => 'Select a county';
+
+  @override
+  String get carregaMes => 'Load more';
+
+  @override
+  String get senseDadesRanquing => 'No ranking data';
+
+  @override
+  String scoreEsdeveniments(int score) {
+    return '$score events';
+  }
+
+  @override
+  String get ubicacioEsdeveniment => 'Event location';
 }
