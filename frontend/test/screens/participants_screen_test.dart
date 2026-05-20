@@ -4,6 +4,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
+import 'package:aplec/gen_l10n/app_localizations_es.dart';
 import 'package:aplec/screens/participants_screen.dart';
 import 'package:aplec/services/private_event_service.dart';
 
@@ -20,6 +21,20 @@ Widget _buildScreen(PrivateEventService service) {
       service: service,
     ),
   );
+}
+
+Future<void> _pumpParticipants(
+  WidgetTester tester,
+  PrivateEventService service,
+) async {
+  tester.view.physicalSize = const Size(1200, 900);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(() {
+    tester.view.resetPhysicalSize();
+    tester.view.resetDevicePixelRatio();
+  });
+  await tester.pumpWidget(_buildScreen(service));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -49,18 +64,20 @@ void main() {
   }
 
   group('ParticipantsScreen — two-tab layout (T20)', () {
-    testWidgets('TC-C1-1: two tabs visible — "Solicituds" and "Participants"', (
-      tester,
-    ) async {
-      stubRequests([]);
-      stubParticipants([]);
+    final l10nEs = AppLocalizationsEs();
 
-      await tester.pumpWidget(_buildScreen(mockService));
-      await tester.pumpAndSettle();
+    testWidgets(
+      'TC-C1-1: two tabs visible — solicitudes y participantes (es)',
+      (tester) async {
+        stubRequests([]);
+        stubParticipants([]);
 
-      expect(find.text('Solicituds'), findsOneWidget);
-      expect(find.text('Participants'), findsOneWidget);
-    });
+        await _pumpParticipants(tester, mockService);
+
+        expect(find.text(l10nEs.solicituds), findsOneWidget);
+        expect(find.text(l10nEs.participants), findsOneWidget);
+      },
+    );
 
     testWidgets(
       'TC-C1-2: Solicituds tab shows only pendiente items with Acceptar + Rebutjar buttons',
@@ -144,15 +161,13 @@ void main() {
           },
         ]);
 
-        await tester.pumpWidget(_buildScreen(mockService));
-        await tester.pumpAndSettle();
+        await _pumpParticipants(tester, mockService);
 
-        // Tap "Participants" tab
-        await tester.tap(find.text('Participants'));
+        await tester.tap(find.text(l10nEs.participants));
         await tester.pumpAndSettle();
 
         expect(find.text('carol'), findsOneWidget);
-        expect(find.text('Cancel·lar'), findsOneWidget);
+        expect(find.byType(PopupMenuButton<String>), findsOneWidget);
       },
     );
 
@@ -177,16 +192,16 @@ void main() {
           ),
         ).thenAnswer((_) async => {'success': true});
 
-        await tester.pumpWidget(_buildScreen(mockService));
-        await tester.pumpAndSettle();
+        await _pumpParticipants(tester, mockService);
 
-        // Switch to Participants tab
-        await tester.tap(find.text('Participants'));
+        await tester.tap(find.text(l10nEs.participants));
         await tester.pumpAndSettle();
 
         expect(find.text('dave'), findsOneWidget);
 
-        await tester.tap(find.text('Cancel·lar'));
+        await tester.tap(find.byIcon(Icons.more_vert));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Cancel·lar participant'));
         await tester.pumpAndSettle();
 
         verify(
@@ -222,8 +237,7 @@ void main() {
         // Solicituds tab should show alice
         expect(find.text('alice'), findsOneWidget);
 
-        // Switch to Participants tab — should show error, not alice
-        await tester.tap(find.text('Participants'));
+        await tester.tap(find.text(l10nEs.participants));
         await tester.pumpAndSettle();
 
         // Error is shown in Participants tab

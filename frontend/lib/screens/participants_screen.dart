@@ -448,9 +448,12 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
                               size: 18,
                             ),
                             SizedBox(width: 8),
-                            Text(
-                              'Cancel·lar participant',
-                              style: TextStyle(color: Colors.red),
+                            Flexible(
+                              child: Text(
+                                'Cancel·lar participant',
+                                style: TextStyle(color: Colors.red),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
                           ],
                         ),
