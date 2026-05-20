@@ -392,26 +392,48 @@ class _ParticipantsTabState extends State<_ParticipantsTab> {
                       ),
                     ),
                   ),
-                  // Acceptat badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.green.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Acceptat',
-                      style: TextStyle(
-                        color: Colors.green,
-                        fontWeight: FontWeight.w600,
-                        fontSize: 12,
-                        fontFamily: 'Outfit',
+                  // Status badge: QR validat vs. pendent d'entrada
+                  Builder(builder: (context) {
+                    final qrUsat =
+                        (item['token_qr_usado'] as bool?) ?? false;
+                    return Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
                       ),
-                    ),
-                  ),
+                      decoration: BoxDecoration(
+                        color: qrUsat
+                            ? Colors.green.withValues(alpha: 0.12)
+                            : Colors.orange.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            qrUsat
+                                ? Icons.check_circle_rounded
+                                : Icons.qr_code_2_rounded,
+                            size: 12,
+                            color: qrUsat ? Colors.green : Colors.orange,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            qrUsat
+                                ? 'Entrada validada ✓'
+                                : 'Pendent d\'entrada',
+                            style: TextStyle(
+                              color:
+                                  qrUsat ? Colors.green : Colors.orange,
+                              fontWeight: FontWeight.w600,
+                              fontSize: 12,
+                              fontFamily: 'Outfit',
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }),
                   const SizedBox(width: 8),
                   TextButton(
                     onPressed: () => _cancel(item),

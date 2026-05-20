@@ -23,7 +23,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 
 from django.db import transaction
-from django.db.models import Prefetch
+from django.db.models import Prefetch, Q
 
 from rest_framework import filters, generics, status
 from rest_framework.decorators import api_view, permission_classes
@@ -500,14 +500,17 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
         # Notificar al solicitante
         try:
             evento = solicitud.evento_usuario.evento
-            estado_texto = "Aceptada" if nuevo_estado == "aceptada" else "Rechazada"
             tipo_notificacion = (
                 "solicitud_aceptada" if nuevo_estado == "aceptada" else "solicitud_rechazada"
             )
+            if nuevo_estado == "aceptada":
+                body = f"Has sido aceptado/a en {evento.titulo}. Ya puedes ver tu entrada en Próximos."
+            else:
+                body = f"Tu solicitud para {evento.titulo} no fue aceptada."
             send_push_notification(
                 user=solicitud.solicitante,
                 title="L'Aplec",
-                body=f"Tu solicitud para {evento.titulo} ha sido {estado_texto}",
+                body=body,
                 n_type="decision",
                 data={
                     "type": tipo_notificacion,
@@ -668,7 +671,10 @@ class ProximosEventosView(generics.ListAPIView):
             Asistencia.objects.filter(
                 user=self.request.user,
                 status="registrada",
-                evento__fecha_inicio__gte=timezone.now().date(),
+            )
+            .filter(
+                Q(evento__fecha_inicio__gte=timezone.now().date())
+                | Q(evento__fecha_inicio__isnull=True)
             )
             .select_related("evento", "evento__ubicacion", "evento__evento_usuario")
             .prefetch_related(

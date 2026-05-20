@@ -300,7 +300,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                       ),
                     ),
                     if (isPrivate) ...[
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton.icon(
                           onPressed: () => _openParticipants(event),
@@ -312,23 +312,32 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      OutlinedButton.icon(
-                        onPressed: () => _openScanner(event),
-                        icon: const Icon(Icons.qr_code_scanner),
-                        label: Text(l10n.escanejar),
+                    ],
+                  ],
+                ),
+                if (isPrivate) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => _openScanner(event),
+                          icon: const Icon(Icons.qr_code_scanner),
+                          label: Text(l10n.escanejar),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       IconButton(
                         icon: const Icon(Icons.share),
+                        tooltip: l10n.codiEsdeveniment,
                         onPressed: () => Share.share(
-                          '${l10n.codiEsdeveniment}: ${event.eventoId}',
+                          '${event.eventoId}',
                           subject: event.title,
                         ),
                       ),
                     ],
-                  ],
-                ),
+                  ),
+                ],
               ],
             ),
           ),

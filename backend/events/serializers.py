@@ -250,8 +250,8 @@ class SolicitudParticipanteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = SolicitudAcceso
-        fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]
-        read_only_fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at"]
+        fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at", "token_qr_usado"]
+        read_only_fields = ["id", "solicitante_id", "solicitante_username", "estado", "created_at", "token_qr_usado"]
 
 
 class SolicitudAccesoSerializer(serializers.ModelSerializer):

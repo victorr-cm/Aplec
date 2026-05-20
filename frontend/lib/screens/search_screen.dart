@@ -55,7 +55,23 @@ class _SearchScreenState extends State<SearchScreen> {
                   color: AppColors.primary,
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 24),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 40),
+                child: OutlinedButton.icon(
+                  onPressed: _showJoinByCodeDialog,
+                  icon: const Icon(Icons.tag_rounded),
+                  label: Text(l10n.unirsPerCodi),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primary,
+                    side: BorderSide(
+                      color: AppColors.primary.withValues(alpha: 0.5),
+                    ),
+                    minimumSize: const Size(double.infinity, 44),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 16),
               Text(
                 l10n.proxImament,
                 style: TextStyle(
