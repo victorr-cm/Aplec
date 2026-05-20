@@ -730,6 +730,12 @@ abstract class AppLocalizations {
   /// **'Assistiré'**
   String get assistire;
 
+  /// No description provided for @yaAsistiras.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ja assistiràs a aquest esdeveniment'**
+  String get yaAsistiras;
+
   /// No description provided for @chatDelEsdeveniment.
   ///
   /// In ca, this message translates to:
