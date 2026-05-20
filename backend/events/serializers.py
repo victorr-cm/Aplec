@@ -19,14 +19,14 @@ from .models import (
 )
 
 EMOJI_RE = re.compile(
-    "[\U0001F300-\U0001F9FF"
-    "\U00002600-\U000027BF"
-    "\U0000FE00-\U0000FE0F"
-    "\U0001FA00-\U0001FAFF"
-    "\U00002300-\U000023FF"
-    "\U00002B50-\U00002B55"
-    "\U0000200D"
-    "\U0000FE0F]",
+    "[\U0001f300-\U0001f9ff"
+    "\U00002600-\U000027bf"
+    "\U0000fe00-\U0000fe0f"
+    "\U0001fa00-\U0001faff"
+    "\U00002300-\U000023ff"
+    "\U00002b50-\U00002b55"
+    "\U0000200d"
+    "\U0000fe0f]",
     flags=re.UNICODE,
 )
 
@@ -164,6 +164,7 @@ class EventoDetailSerializer(serializers.ModelSerializer):
         read_only=True,
     )
     dataset = EventoDatasetSerializer(read_only=True)
+    imagen_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Evento
@@ -203,6 +204,14 @@ class EventoDetailSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
 
+    def get_imagen_url(self, obj):
+        if obj.imagen:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(obj.imagen.url)
+            return obj.imagen.url
+        return obj.imagen_url
+
     def get_es_privado(self, obj):
         evento_usuario = getattr(obj, "evento_usuario", None)
         return bool(evento_usuario and evento_usuario.visibilidad == "privado")
@@ -237,6 +246,35 @@ class EventoMapaSerializer(serializers.ModelSerializer):
         if not obj.ubicacion:
             return False
         return obj.ubicacion.es_comarca_valida()
+
+
+class SolicitudParticipanteSerializer(serializers.ModelSerializer):
+    """Serializer for listing all solicitudes of an event (CAP-2)."""
+
+    solicitante_id = serializers.IntegerField(source="solicitante.id")
+    solicitante_username = serializers.SerializerMethodField()
+
+    def get_solicitante_username(self, obj):
+        return obj.solicitante.username or obj.solicitante.email or f"#{obj.solicitante.id}"
+
+    class Meta:
+        model = SolicitudAcceso
+        fields = [
+            "id",
+            "solicitante_id",
+            "solicitante_username",
+            "estado",
+            "created_at",
+            "token_qr_usado",
+        ]
+        read_only_fields = [
+            "id",
+            "solicitante_id",
+            "solicitante_username",
+            "estado",
+            "created_at",
+            "token_qr_usado",
+        ]
 
 
 class SolicitudAccesoSerializer(serializers.ModelSerializer):
@@ -299,14 +337,11 @@ def geocode_address_backend(direccion, municipio, codigo_postal, provincia):
     try:
         parts = [direccion, municipio, codigo_postal, provincia]
         query = ", ".join([p for p in parts if p])
-        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode({
-            "q": query,
-            "format": "json",
-            "limit": 1
-        })
+        url = "https://nominatim.openstreetmap.org/search?" + urllib.parse.urlencode(
+            {"q": query, "format": "json", "limit": 1}
+        )
         req = urllib.request.Request(
-            url,
-            headers={"User-Agent": "AplecApp/1.0 (contact@aplec.com)"}
+            url, headers={"User-Agent": "AplecApp/1.0 (contact@aplec.com)"}
         )
         with urllib.request.urlopen(req, timeout=3) as response:
             data = json.loads(response.read().decode())
@@ -559,9 +594,44 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
     descripcion = serializers.CharField(source="evento.descripcion")
     fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
     fecha_fin = serializers.DateField(source="evento.fecha_fin")
-    imagen_url = serializers.URLField(source="evento.imagen_url")
+    imagen_url = serializers.SerializerMethodField()
     ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
     categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+    token_qr = serializers.SerializerMethodField()
+    es_privado = serializers.SerializerMethodField()
+    token_qr_usado = serializers.SerializerMethodField()
+
+    def get_imagen_url(self, obj):
+        evento = obj.evento
+        if evento.imagen:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(evento.imagen.url)
+            return evento.imagen.url
+        return evento.imagen_url
+
+    def get_token_qr(self, obj):
+        try:
+            solicitudes = obj.evento.evento_usuario.solicitudes_aceptadas_usuario
+            if not solicitudes:
+                return None
+            token = solicitudes[0].token_qr
+            return str(token) if token is not None else None
+        except AttributeError:
+            return None
+
+    def get_es_privado(self, obj):
+        try:
+            return obj.evento.evento_usuario.visibilidad == "privado"
+        except AttributeError:
+            return False
+
+    def get_token_qr_usado(self, obj):
+        try:
+            solicitudes = obj.evento.evento_usuario.solicitudes_aceptadas_usuario
+            return bool(solicitudes and solicitudes[0].token_qr_usado)
+        except AttributeError:
+            return False
 
     class Meta:
         model = Asistencia
@@ -577,4 +647,7 @@ class AsistenciaProximoSerializer(serializers.ModelSerializer):
             "categorias",
             "status",
             "created_at",
+            "token_qr",
+            "es_privado",
+            "token_qr_usado",
         ]

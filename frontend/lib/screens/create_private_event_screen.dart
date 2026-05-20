@@ -1,15 +1,15 @@
-import 'dart:async';
 import 'dart:io';
-import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../gen_l10n/app_localizations.dart';
-import '../services/private_event_service.dart';
+import '../services/api_service_filtros.dart';
 import '../services/geocoding_service.dart';
+import '../services/private_event_service.dart';
 import '../utils/constants.dart';
+import '../widgets/address_picker_widget.dart';
+import '../widgets/category_picker_widget.dart';
 
 class CreatePrivateEventScreen extends StatefulWidget {
   final PrivateEventService service;
@@ -27,23 +27,17 @@ class CreatePrivateEventScreen extends StatefulWidget {
 class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _direccionController = TextEditingController();
-  final _municipioController = TextEditingController();
-  final _codigoPostalController = TextEditingController();
-  final _provinciaController = TextEditingController();
   final _maxParticipantsController = TextEditingController(text: '10');
-  final _addressController = TextEditingController();
 
-  final _geocodingService = GeocodingService();
-  final _mapController = MapController();
-  LatLng _currentLocation = const LatLng(41.3851, 2.1734);
+  GeocodingResult? _selectedLocation;
+
+  List<Map<String, dynamic>> _categories = [];
+  List<int> _selectedCategoryIds = [];
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
   bool _isSubmitting = false;
   String? _imagePath;
-
-  Timer? _debounceTimer;
 
   static final _emojiRe = RegExp(
     r'[\u{1F300}-\u{1F9FF}'
@@ -62,55 +56,17 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   @override
   void initState() {
     super.initState();
-    _direccionController.addListener(_onAddressFieldsChanged);
-    _municipioController.addListener(_onAddressFieldsChanged);
-    _codigoPostalController.addListener(_onAddressFieldsChanged);
+    ApiServiceFiltros().getCategorias().then((cats) {
+      if (mounted) setState(() => _categories = cats);
+    });
   }
 
   @override
   void dispose() {
-    _direccionController.removeListener(_onAddressFieldsChanged);
-    _municipioController.removeListener(_onAddressFieldsChanged);
-    _codigoPostalController.removeListener(_onAddressFieldsChanged);
-    _debounceTimer?.cancel();
     _titleController.dispose();
     _descriptionController.dispose();
-    _direccionController.dispose();
-    _municipioController.dispose();
-    _codigoPostalController.dispose();
-    _provinciaController.dispose();
     _maxParticipantsController.dispose();
-    _addressController.dispose();
     super.dispose();
-  }
-
-  void _onAddressFieldsChanged() {
-    if (_debounceTimer?.isActive ?? false) _debounceTimer!.cancel();
-    _debounceTimer = Timer(const Duration(milliseconds: 800), () {
-      _geocodeCurrentAddress();
-    });
-  }
-
-  Future<void> _geocodeCurrentAddress() async {
-    final address = _direccionController.text.trim();
-    final city = _municipioController.text.trim();
-    final zip = _codigoPostalController.text.trim();
-
-    final parts = <String>[];
-    if (address.isNotEmpty) parts.add(address);
-    if (city.isNotEmpty) parts.add(city);
-    if (zip.isNotEmpty) parts.add(zip);
-
-    if (parts.isEmpty) return;
-    final query = parts.join(', ');
-
-    final results = await _geocodingService.searchAddress(query);
-    if (results.isNotEmpty && mounted) {
-      setState(() {
-        _currentLocation = results.first.location;
-      });
-      _mapController.move(results.first.location, 15.0);
-    }
   }
 
   Future<void> _pickImage() async {
@@ -155,10 +111,6 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
     final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final direccion = _direccionController.text.trim();
-    final municipio = _municipioController.text.trim();
-    final codigoPostal = _codigoPostalController.text.trim();
-    final provincia = _provinciaController.text.trim();
     final maxParticipantes =
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
@@ -174,20 +126,8 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
       _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
       return;
     }
-    if (direccion.isEmpty) {
-      _showMessage(l10n.direccioObligatoria, isError: true);
-      return;
-    }
-    if (municipio.isEmpty) {
-      _showMessage(l10n.municipiObligatori, isError: true);
-      return;
-    }
-    if (codigoPostal.isEmpty) {
-      _showMessage(l10n.codiPostalObligatori, isError: true);
-      return;
-    }
-    if (provincia.isEmpty) {
-      _showMessage(l10n.provinciaObligatoria, isError: true);
+    if (_selectedLocation == null) {
+      _showMessage(l10n.seleccionaUnaDireccio, isError: true);
       return;
     }
 
@@ -199,25 +139,22 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         descripcion: descripcion,
         fechaInicio: _fechaInicio,
         fechaFin: _fechaFin,
-        direccion: direccion,
-        municipio: municipio,
-        codigoPostal: codigoPostal,
-        provincia: provincia,
-        lat: _currentLocation.latitude,
-        lon: _currentLocation.longitude,
+        direccion: _selectedLocation!.streetAddress,
+        municipio: _selectedLocation!.city ?? '',
+        codigoPostal: _selectedLocation!.postcode ?? '',
+        provincia: _selectedLocation!.provinceFromPostcode,
+        lat: _selectedLocation!.location.latitude,
+        lon: _selectedLocation!.location.longitude,
         maxParticipantes: maxParticipantes,
         imagePath: _imagePath,
+        categoriaIds: _selectedCategoryIds,
       );
 
       if (!mounted) return;
 
       if (result['success'] == true) {
         _showMessage(l10n.esdevenimentPrivatCreat);
-        _titleController.clear();
-        _descriptionController.clear();
-        setState(() {
-          _fechaFin = null;
-        });
+        if (mounted) Navigator.pop(context);
       } else {
         _showMessage(
           result['message']?.toString() ?? l10n.errorCrearEsdeveniment,
@@ -347,99 +284,27 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _direccionController,
-                decoration: InputDecoration(
-                  labelText: l10n.direccioLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _municipioController,
-                      decoration: InputDecoration(
-                        labelText: l10n.municipiLabel,
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _codigoPostalController,
-                      keyboardType: TextInputType.number,
-                      decoration: InputDecoration(
-                        labelText: l10n.codiPostalLabel,
-                        border: const OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _provinciaController,
-                decoration: InputDecoration(
-                  labelText: l10n.provinciaLabel,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                l10n.ubicacioEsdeveniment,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 12),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: SizedBox(
-                  height: 200,
-                  child: FlutterMap(
-                    mapController: _mapController,
-                    options: MapOptions(
-                      initialCenter: _currentLocation,
-                      initialZoom: 13.0,
-                      onTap: (tapPosition, point) {
-                        setState(() {
-                          _currentLocation = point;
-                        });
-                      },
-                    ),
-                    children: [
-                      TileLayer(
-                        urlTemplate:
-                            'https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png',
-                        userAgentPackageName: 'com.aplec.app',
-                      ),
-                      MarkerLayer(
-                        markers: [
-                          Marker(
-                            point: _currentLocation,
-                            width: 40,
-                            height: 40,
-                            child: const Icon(
-                              Icons.location_on,
-                              color: AppColors.primary,
-                              size: 40,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
+              if (_categories.isNotEmpty) ...[
+                Text(
+                  l10n.categoriaLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                l10n.toqueuMapaUbicacio,
-                style: const TextStyle(fontSize: 12, color: Colors.grey),
-                textAlign: TextAlign.center,
+                const SizedBox(height: 8),
+                CategoryPickerWidget(
+                  categories: _categories,
+                  selectedCategoryIds: _selectedCategoryIds,
+                  onChanged: (ids) =>
+                      setState(() => _selectedCategoryIds = ids),
+                ),
+                const SizedBox(height: 12),
+              ],
+              AddressPickerWidget(
+                onLocationSelected: (result) {
+                  setState(() => _selectedLocation = result);
+                },
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(

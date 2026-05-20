@@ -26,6 +26,14 @@ class NotificationService {
     }
   }
 
+  Future<void> markAsRead(int id) async {
+    try {
+      await _apiService.patch('/notifications/$id/', {'is_read': true});
+    } catch (e) {
+      if (kDebugMode) debugPrint('Exception in markAsRead: $e');
+    }
+  }
+
   Future<bool> markAllAsRead() async {
     try {
       final response = await _apiService.post(

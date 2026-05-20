@@ -1414,6 +1414,168 @@ abstract class AppLocalizations {
   /// **'No s\'ha pogut cancel·lar la inscripció.'**
   String get errorCancellarInscripcio;
 
+  /// No description provided for @solicitudEnviadaAmbNotificacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'T\'avisarem quan l\'organitzador respongui. Si t\'accepten, ho veuràs a Pròxims.'**
+  String get solicitudEnviadaAmbNotificacio;
+
+  /// No description provided for @participants.
+  ///
+  /// In ca, this message translates to:
+  /// **'Participants'**
+  String get participants;
+
+  /// No description provided for @tots.
+  ///
+  /// In ca, this message translates to:
+  /// **'Tots'**
+  String get tots;
+
+  /// No description provided for @acceptats.
+  ///
+  /// In ca, this message translates to:
+  /// **'Acceptats'**
+  String get acceptats;
+
+  /// No description provided for @pendents.
+  ///
+  /// In ca, this message translates to:
+  /// **'Pendents'**
+  String get pendents;
+
+  /// No description provided for @rebutjats.
+  ///
+  /// In ca, this message translates to:
+  /// **'Rebutjats'**
+  String get rebutjats;
+
+  /// No description provided for @noHiHaParticipants.
+  ///
+  /// In ca, this message translates to:
+  /// **'No hi ha participants en aquest filtre'**
+  String get noHiHaParticipants;
+
+  /// No description provided for @escanejar.
+  ///
+  /// In ca, this message translates to:
+  /// **'Escanejar'**
+  String get escanejar;
+
+  /// No description provided for @mostrarEntrada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Mostrar entrada'**
+  String get mostrarEntrada;
+
+  /// No description provided for @entradaValida.
+  ///
+  /// In ca, this message translates to:
+  /// **'Entrada vàlida'**
+  String get entradaValida;
+
+  /// No description provided for @entradaJaEscanejada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ja escanejada'**
+  String get entradaJaEscanejada;
+
+  /// No description provided for @entradaInvalida.
+  ///
+  /// In ca, this message translates to:
+  /// **'Entrada invàlida'**
+  String get entradaInvalida;
+
+  /// No description provided for @continuar.
+  ///
+  /// In ca, this message translates to:
+  /// **'Continuar'**
+  String get continuar;
+
+  /// No description provided for @escanejarEntrades.
+  ///
+  /// In ca, this message translates to:
+  /// **'Escanejar entrades'**
+  String get escanejarEntrades;
+
+  /// No description provided for @esperantCodiQR.
+  ///
+  /// In ca, this message translates to:
+  /// **'Esperant codi QR...'**
+  String get esperantCodiQR;
+
+  /// No description provided for @solicitudAcceptadaNotificacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Has estat acceptat/da a {eventTitle}. Ja pots veure la teva entrada a Pròxims.'**
+  String solicitudAcceptadaNotificacio(String eventTitle);
+
+  /// No description provided for @solicitudRebutjadaNotificacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'La teva sol·licitud per a {eventTitle} no ha estat acceptada.'**
+  String solicitudRebutjadaNotificacio(String eventTitle);
+
+  /// No description provided for @noHiHaNotificacions.
+  ///
+  /// In ca, this message translates to:
+  /// **'No tens notificacions'**
+  String get noHiHaNotificacions;
+
+  /// No description provided for @marcadaComLlegida.
+  ///
+  /// In ca, this message translates to:
+  /// **'Marcada com a llegida'**
+  String get marcadaComLlegida;
+
+  /// No description provided for @ubicacioEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Ubicació de l\'esdeveniment'**
+  String get ubicacioEsdeveniment;
+
+  /// No description provided for @tocaElMapa.
+  ///
+  /// In ca, this message translates to:
+  /// **'Pots tocar el mapa per ajustar la ubicació exacta.'**
+  String get tocaElMapa;
+
+  /// No description provided for @entradaValidada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Entrada validada ✓'**
+  String get entradaValidada;
+
+  /// No description provided for @apuntaAlCodiQR.
+  ///
+  /// In ca, this message translates to:
+  /// **'Apunta al codi QR'**
+  String get apuntaAlCodiQR;
+
+  /// No description provided for @codiEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi de l\'esdeveniment'**
+  String get codiEsdeveniment;
+
+  /// No description provided for @unirsPerCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Unir-se per codi'**
+  String get unirsPerCodi;
+
+  /// No description provided for @cercaEsdevenimentPrivat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cerca esdeveniment privat'**
+  String get cercaEsdevenimentPrivat;
+
+  /// No description provided for @buscar.
+  ///
+  /// In ca, this message translates to:
+  /// **'Buscar'**
+  String get buscar;
+
   /// No description provided for @configuracioNotificacions.
   ///
   /// In ca, this message translates to:
@@ -1485,6 +1647,84 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Fa {d} dies'**
   String faDies(int d);
+
+  /// No description provided for @buscarDireccio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cerca adreça...'**
+  String get buscarDireccio;
+
+  /// No description provided for @seleccionaUnaDireccio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Selecciona una adreça de la llista.'**
+  String get seleccionaUnaDireccio;
+
+  /// No description provided for @esdevenimentsPrivats.
+  ///
+  /// In ca, this message translates to:
+  /// **'Esdeveniments privats'**
+  String get esdevenimentsPrivats;
+
+  /// No description provided for @lesMevesEntrades.
+  ///
+  /// In ca, this message translates to:
+  /// **'Les meves entrades'**
+  String get lesMevesEntrades;
+
+  /// No description provided for @veureLaEntrada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Veure entrada'**
+  String get veureLaEntrada;
+
+  /// No description provided for @noTensEntrades.
+  ///
+  /// In ca, this message translates to:
+  /// **'No tens cap entrada privada pendent.'**
+  String get noTensEntrades;
+
+  /// No description provided for @gestionarElMeuEvent.
+  ///
+  /// In ca, this message translates to:
+  /// **'Gestionar el meu esdeveniment'**
+  String get gestionarElMeuEvent;
+
+  /// No description provided for @compartirCodiAcces.
+  ///
+  /// In ca, this message translates to:
+  /// **'Compartir codi d\'accés'**
+  String get compartirCodiAcces;
+
+  /// No description provided for @compartirCodiDescripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l\'esdeveniment.'**
+  String get compartirCodiDescripcio;
+
+  /// No description provided for @codiCopiat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi copiat al porta-retalls'**
+  String get codiCopiat;
+
+  /// No description provided for @copiarCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Copiar codi'**
+  String get copiarCodi;
+
+  /// No description provided for @solicitudsPendents.
+  ///
+  /// In ca, this message translates to:
+  /// **'{count, plural, =0{Cap sol·licitud pendent} one{1 sol·licitud pendent} other{{count} sol·licituds pendents}}'**
+  String solicitudsPendents(int count);
+
+  /// No description provided for @participantsAcceptats.
+  ///
+  /// In ca, this message translates to:
+  /// **'{count, plural, =0{Cap participant} one{1 participant} other{{count} participants}}'**
+  String participantsAcceptats(int count);
 
   /// No description provided for @seccioGeneral.
   ///
@@ -1677,12 +1917,6 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'{score} esdeveniments'**
   String scoreEsdeveniments(int score);
-
-  /// No description provided for @ubicacioEsdeveniment.
-  ///
-  /// In ca, this message translates to:
-  /// **'Ubicació de l\'esdeveniment'**
-  String get ubicacioEsdeveniment;
 }
 
 class _AppLocalizationsDelegate

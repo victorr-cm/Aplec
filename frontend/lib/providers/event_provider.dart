@@ -105,6 +105,7 @@ class EventProvider extends ChangeNotifier {
 
         final events = eventsJson
             .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .where((e) => !e.isPrivate)
             .toList();
 
         for (final e in events) {
@@ -185,10 +186,11 @@ class EventProvider extends ChangeNotifier {
           precioMax: precioMax,
           esGratuito: esGratuito,
         );
-        for (final e in events) {
+        final publicEvents = events.where((e) => !e.isPrivate).toList();
+        for (final e in publicEvents) {
           _cache[e.id] = e;
         }
-        _eventsByCategory[id] = events;
+        _eventsByCategory[id] = publicEvents;
       });
       await Future.wait(futures);
     } catch (e) {
@@ -237,24 +239,28 @@ class EventProvider extends ChangeNotifier {
         _hasMore = _nextUrl != null;
       }
 
+      final publicEvents = realEvents.where((e) => !e.isPrivate).toList();
+
       if (kDebugMode) {
-        debugPrint('API RESPONSE (Home): ${realEvents.length} events found.');
+        debugPrint(
+          'API RESPONSE (Home): ${realEvents.length} events, '
+          '${publicEvents.length} public.',
+        );
       }
 
       _eventsToday.clear();
       _eventsWeekly.clear();
 
-      // Añadir al caché local
-      for (final event in realEvents) {
+      for (final event in publicEvents) {
         _cache[event.id] = event;
       }
 
-      if (realEvents.isNotEmpty) {
-        if (realEvents.length > 3) {
-          _eventsToday.addAll(realEvents.take(3));
-          _eventsWeekly.addAll(realEvents.skip(3));
+      if (publicEvents.isNotEmpty) {
+        if (publicEvents.length > 3) {
+          _eventsToday.addAll(publicEvents.take(3));
+          _eventsWeekly.addAll(publicEvents.skip(3));
         } else {
-          _eventsToday.addAll(realEvents);
+          _eventsToday.addAll(publicEvents);
         }
       }
     } catch (e) {
@@ -298,6 +304,7 @@ class EventProvider extends ChangeNotifier {
 
         final newEvents = eventsJson
             .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .where((e) => !e.isPrivate)
             .toList();
         for (final event in newEvents) {
           _cache[event.id] = event;

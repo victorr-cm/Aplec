@@ -699,6 +699,92 @@ class AppLocalizationsCa extends AppLocalizations {
       'No s\'ha pogut cancel·lar la inscripció.';
 
   @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'T\'avisarem quan l\'organitzador respongui. Si t\'accepten, ho veuràs a Pròxims.';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get tots => 'Tots';
+
+  @override
+  String get acceptats => 'Acceptats';
+
+  @override
+  String get pendents => 'Pendents';
+
+  @override
+  String get rebutjats => 'Rebutjats';
+
+  @override
+  String get noHiHaParticipants => 'No hi ha participants en aquest filtre';
+
+  @override
+  String get escanejar => 'Escanejar';
+
+  @override
+  String get mostrarEntrada => 'Mostrar entrada';
+
+  @override
+  String get entradaValida => 'Entrada vàlida';
+
+  @override
+  String get entradaJaEscanejada => 'Ja escanejada';
+
+  @override
+  String get entradaInvalida => 'Entrada invàlida';
+
+  @override
+  String get continuar => 'Continuar';
+
+  @override
+  String get escanejarEntrades => 'Escanejar entrades';
+
+  @override
+  String get esperantCodiQR => 'Esperant codi QR...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'Has estat acceptat/da a $eventTitle. Ja pots veure la teva entrada a Pròxims.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'La teva sol·licitud per a $eventTitle no ha estat acceptada.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No tens notificacions';
+
+  @override
+  String get marcadaComLlegida => 'Marcada com a llegida';
+
+  @override
+  String get ubicacioEsdeveniment => 'Ubicació de l\'esdeveniment';
+
+  @override
+  String get tocaElMapa => 'Pots tocar el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get entradaValidada => 'Entrada validada ✓';
+
+  @override
+  String get apuntaAlCodiQR => 'Apunta al codi QR';
+
+  @override
+  String get codiEsdeveniment => 'Codi de l\'esdeveniment';
+
+  @override
+  String get unirsPerCodi => 'Unir-se per codi';
+
+  @override
+  String get cercaEsdevenimentPrivat => 'Cerca esdeveniment privat';
+
+  @override
+  String get buscar => 'Buscar';
+
+  @override
   String get configuracioNotificacions => 'Configuració de notificacions';
 
   @override
@@ -739,6 +825,64 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String faDies(int d) {
     return 'Fa $d dies';
+  }
+
+  @override
+  String get buscarDireccio => 'Cerca adreça...';
+
+  @override
+  String get seleccionaUnaDireccio => 'Selecciona una adreça de la llista.';
+
+  @override
+  String get esdevenimentsPrivats => 'Esdeveniments privats';
+
+  @override
+  String get lesMevesEntrades => 'Les meves entrades';
+
+  @override
+  String get veureLaEntrada => 'Veure entrada';
+
+  @override
+  String get noTensEntrades => 'No tens cap entrada privada pendent.';
+
+  @override
+  String get gestionarElMeuEvent => 'Gestionar el meu esdeveniment';
+
+  @override
+  String get compartirCodiAcces => 'Compartir codi d\'accés';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l\'esdeveniment.';
+
+  @override
+  String get codiCopiat => 'Codi copiat al porta-retalls';
+
+  @override
+  String get copiarCodi => 'Copiar codi';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sol·licituds pendents',
+      one: '1 sol·licitud pendent',
+      zero: 'Cap sol·licitud pendent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+      zero: 'Cap participant',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -843,7 +987,4 @@ class AppLocalizationsCa extends AppLocalizations {
   String scoreEsdeveniments(int score) {
     return '$score esdeveniments';
   }
-
-  @override
-  String get ubicacioEsdeveniment => 'Ubicació de l\'esdeveniment';
 }

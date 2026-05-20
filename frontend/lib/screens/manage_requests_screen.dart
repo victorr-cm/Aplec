@@ -1,3 +1,7 @@
+// DEPRECATED: No longer reachable from navigation. Kept for reference only.
+// Use ParticipantsScreen instead. See private-events change (PR1).
+// TODO: Remove in a future cleanup PR.
+
 import 'package:flutter/material.dart';
 
 import '../gen_l10n/app_localizations.dart';

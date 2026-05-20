@@ -3,6 +3,8 @@ from django.urls import path
 from .views import (
     FCMDeviceRegisterView,
     MarkAllAsReadView,
+    NotificationEsListView,
+    NotificationEsUpdateView,
     NotificationListView,
     NotificationUpdateView,
     UserNotificationSettingView,
@@ -29,5 +31,12 @@ urlpatterns = [
         "notifications/settings/",
         UserNotificationSettingView.as_view(),
         name="user-notification-settings",
+    ),
+    # Spanish aliases for Flutter frontend (CAP-6)
+    path("notificaciones/", NotificationEsListView.as_view(), name="notificaciones-es-list"),
+    path(
+        "notificaciones/<int:id>/",
+        NotificationEsUpdateView.as_view(),
+        name="notificaciones-es-update",
     ),
 ]
