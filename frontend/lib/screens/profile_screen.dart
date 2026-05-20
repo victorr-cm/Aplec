@@ -7,12 +7,13 @@ import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
-import '../services/auth_service.dart';
+
 import '../services/proximos_events_service.dart';
 import 'my_events_screen.dart';
 import 'proximos_events_screen.dart';
 import 'saved_events/saved_events_screen.dart';
 import 'event_history_screen.dart';
+import 'edit_profile_screen.dart';
 import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
@@ -451,7 +452,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
               _buildTile(
                 Icons.edit_outlined,
                 l10n.editarPerfil,
-                () => _showEditProfileSheet(context),
+                () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const EditProfileScreen()),
+                ),
               ),
               _buildDivider(),
               _buildTile(
@@ -746,26 +749,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   // ─── EDIT PROFILE SHEET ──────────────────────────────
 
-  String? _validateUsername(String value, AppLocalizations l10n) {
-    final trimmed = value.trim();
-    if (trimmed.isEmpty) return l10n.nomUsuariNoPotEstarBuit;
-    if (trimmed.length < 3) return l10n.minim3CaractersPerfil;
-    if (!RegExp(r'^[a-zA-Z0-9_]+$').hasMatch(trimmed)) {
-      return l10n.nomesLletresXifresGuioBaixPerfil;
-    }
-    return null;
-  }
 
-  void _showEditProfileSheet(BuildContext context) {
-    final authProvider = context.read<AuthProvider>();
-    final user = authProvider.currentUser;
-    final l10n = AppLocalizations.of(context)!;
-    final usernameController = TextEditingController(
-      text: user?.username ?? '',
-    );
-    final authService = AuthService();
 
-    showModalBottomSheet(
+
+
+  /* void _unused_showEditProfileSheet(BuildContext context) {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.white,
@@ -958,7 +946,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         );
       },
     );
-  }
+  } */
 }
 
 // ─── Language Option Widget ───────────────────────────

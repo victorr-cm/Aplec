@@ -728,4 +728,56 @@ class AppLocalizationsEn extends AppLocalizations {
   String faDies(int d) {
     return '$d days ago';
   }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Location';
+
+  @override
+  String get seccioSeguretat => 'Security';
+
+  @override
+  String get seccioInteressos => 'Interests';
+
+  @override
+  String get biografiaLabel => 'Biography';
+
+  @override
+  String get biografiaHint => 'Write something about yourself...';
+
+  @override
+  String get dataNaixementLabel => 'Date of birth';
+
+  @override
+  String get ubicacioPerfilLabel => 'Location';
+
+  @override
+  String get contrasenyaActualLabel => 'Current password';
+
+  @override
+  String get novaContrasenyaLabel => 'New password';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirm new password';
+
+  @override
+  String get descartarCanvisTitol => 'Discard changes?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'You have unsaved changes. Are you sure you want to leave?';
+
+  @override
+  String get surt => 'Leave';
+
+  @override
+  String get continuaEditant => 'Keep editing';
+
+  @override
+  String get cercaAdrecaHint => 'Search for an address...';
+
+  @override
+  String get toqueuMapaUbicacio => 'Tap the map to set the exact location.';
 }

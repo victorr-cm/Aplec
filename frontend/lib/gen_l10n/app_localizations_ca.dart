@@ -737,4 +737,57 @@ class AppLocalizationsCa extends AppLocalizations {
   String faDies(int d) {
     return 'Fa $d dies';
   }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Ubicació';
+
+  @override
+  String get seccioSeguretat => 'Seguretat';
+
+  @override
+  String get seccioInteressos => 'Interessos';
+
+  @override
+  String get biografiaLabel => 'Biografia';
+
+  @override
+  String get biografiaHint => 'Escriu alguna cosa sobre tu...';
+
+  @override
+  String get dataNaixementLabel => 'Data de naixement';
+
+  @override
+  String get ubicacioPerfilLabel => 'Ubicació';
+
+  @override
+  String get contrasenyaActualLabel => 'Contrasenya actual';
+
+  @override
+  String get novaContrasenyaLabel => 'Nova contrasenya';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirmar nova contrasenya';
+
+  @override
+  String get descartarCanvisTitol => 'Descartar canvis?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'Tens canvis sense desar. Segur que vols sortir?';
+
+  @override
+  String get surt => 'Sortir';
+
+  @override
+  String get continuaEditant => 'Seguir editant';
+
+  @override
+  String get cercaAdrecaHint => 'Cerca una adreça...';
+
+  @override
+  String get toqueuMapaUbicacio =>
+      'Toca el mapa per ajustar la ubicació exacta.';
 }
