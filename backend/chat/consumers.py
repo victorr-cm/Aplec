@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -88,6 +89,10 @@ class ChatConsumer(AsyncWebsocketConsumer):
         """
         Procesa y envía un mensaje de chat.
         """
+        if await self.is_room_readonly():
+            await self.send_error("El chat es de solo lectura.")
+            return
+
         content = data.get("content", "").strip()
 
         max_length = getattr(settings, "CHAT_MESSAGE_MAX_LENGTH", 500)
@@ -122,7 +127,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             },
         )
 
-        await self.trigger_push_notification(message)
+        asyncio.ensure_future(self.trigger_push_notification(message))
 
     async def handle_typing_indicator(self, data):
         """
@@ -215,6 +220,15 @@ class ChatConsumer(AsyncWebsocketConsumer):
         Verifica que existe la sala de chat.
         """
         return ChatRoom.objects.filter(evento_id=self.evento_id).exists()
+
+    @database_sync_to_async
+    def is_room_readonly(self):
+        from django.utils import timezone as tz
+
+        room = ChatRoom.objects.get(evento_id=self.evento_id)
+        if not room.is_active:
+            return True
+        return room.readonly_after is not None and tz.now() > room.readonly_after
 
     @database_sync_to_async
     def save_message(self, content):
@@ -343,9 +357,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def trigger_push_notification(self, message):
-        """
-        Lanza tarea async para enviar notificaciones push.
-        """
-        from chat.tasks import send_chat_message_notification
+        try:
+            from chat.tasks import send_chat_message_notification
 
-        send_chat_message_notification.delay(message.id)
+            send_chat_message_notification.delay(message.id)
+        except Exception as e:
+            logger.error(f"Error triggering push notification for message {message.id}: {e}")

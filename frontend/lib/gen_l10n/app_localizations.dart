@@ -910,6 +910,18 @@ abstract class AppLocalizations {
   /// **'[Missatge eliminat]'**
   String get missatgeEliminat;
 
+  /// No description provided for @reconnecting.
+  ///
+  /// In ca, this message translates to:
+  /// **'Reconnectant...'**
+  String get reconnecting;
+
+  /// No description provided for @connectionLost.
+  ///
+  /// In ca, this message translates to:
+  /// **'Connexió perduda'**
+  String get connectionLost;
+
   /// No description provided for @proximsEsdeveniments.
   ///
   /// In ca, this message translates to:

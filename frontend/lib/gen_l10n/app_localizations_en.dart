@@ -423,6 +423,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get missatgeEliminat => '[Message deleted]';
 
   @override
+  String get reconnecting => 'Reconnecting...';
+
+  @override
+  String get connectionLost => 'Connection lost';
+
+  @override
   String get proximsEsdeveniments => 'Upcoming events';
 
   @override

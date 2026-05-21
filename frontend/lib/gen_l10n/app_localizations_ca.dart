@@ -426,6 +426,12 @@ class AppLocalizationsCa extends AppLocalizations {
   String get missatgeEliminat => '[Missatge eliminat]';
 
   @override
+  String get reconnecting => 'Reconnectant...';
+
+  @override
+  String get connectionLost => 'Connexió perduda';
+
+  @override
   String get proximsEsdeveniments => 'Pròxims esdeveniments';
 
   @override

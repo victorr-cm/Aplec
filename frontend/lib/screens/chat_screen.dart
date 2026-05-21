@@ -154,12 +154,14 @@ class _ChatScreenState extends State<ChatScreen> {
               ),
           ],
         ),
-        actions: [
-          IconButton(icon: const Icon(Icons.info_outline), onPressed: () {}),
-        ],
       ),
       body: Column(
         children: [
+          if (chatProvider.state == ChatState.reconnecting)
+            _buildReconnectingBanner(l10n),
+          if (chatProvider.state == ChatState.error &&
+              chatProvider.messages.isNotEmpty)
+            _buildConnectionErrorBanner(l10n),
           Expanded(
             child: chatProvider.isLoading
                 ? const Center(child: CircularProgressIndicator())
@@ -197,7 +199,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             message: message,
                             isMe: isMe,
                             onLongPress: () =>
-                                _showMessageOptions(message, l10n),
+                                _showMessageOptions(message, isMe, l10n),
                           );
                         },
                       ),
@@ -242,6 +244,43 @@ class _ChatScreenState extends State<ChatScreen> {
           Text(
             l10n.siguiElPrimerASaludar,
             style: TextStyle(color: Colors.grey[500]),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildReconnectingBanner(AppLocalizations l10n) {
+    return Container(
+      color: Colors.orange.shade100,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 16,
+            height: 16,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+          const SizedBox(width: 8),
+          Text(l10n.reconnecting),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildConnectionErrorBanner(AppLocalizations l10n) {
+    return Container(
+      color: Colors.red.shade100,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const Icon(Icons.wifi_off, size: 16),
+          const SizedBox(width: 8),
+          Expanded(child: Text(l10n.connectionLost)),
+          TextButton(
+            onPressed: () =>
+                context.read<ChatProvider>().retryConnection(widget.eventoId),
+            child: Text(l10n.reintenta),
           ),
         ],
       ),
@@ -307,13 +346,6 @@ class _ChatScreenState extends State<ChatScreen> {
       child: SafeArea(
         child: Row(
           children: [
-            IconButton(
-              icon: const Icon(
-                Icons.add_circle_outline,
-                color: AppColors.primary,
-              ),
-              onPressed: () {},
-            ),
             Expanded(
               child: TextField(
                 controller: _textController,
@@ -353,7 +385,11 @@ class _ChatScreenState extends State<ChatScreen> {
     );
   }
 
-  void _showMessageOptions(ChatMessage message, AppLocalizations l10n) {
+  void _showMessageOptions(
+    ChatMessage message,
+    bool isMe,
+    AppLocalizations l10n,
+  ) {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
@@ -372,17 +408,18 @@ class _ChatScreenState extends State<ChatScreen> {
                   _showReportDialog(message.id, l10n);
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.delete_outline, color: Colors.red),
-                title: Text(
-                  l10n.eliminarMissatgeOpcio,
-                  style: const TextStyle(color: Colors.red),
+              if (isMe || context.read<ChatProvider>().canModerate)
+                ListTile(
+                  leading: const Icon(Icons.delete_outline, color: Colors.red),
+                  title: Text(
+                    l10n.eliminarMissatgeOpcio,
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _confirmDelete(message.id, l10n);
+                  },
                 ),
-                onTap: () {
-                  Navigator.pop(context);
-                  _confirmDelete(message.id, l10n);
-                },
-              ),
               const SizedBox(height: 8),
             ],
           ),

@@ -12,6 +12,8 @@ class ChatService {
   ChatService({ApiService? apiService})
     : _apiService = apiService ?? ApiService();
 
+  bool get isConnected => _channel != null;
+
   // REST API: Get message history
   Future<ChatHistoryResponse> getChatHistory(
     int eventoId, {
@@ -115,7 +117,11 @@ class ChatService {
   // WebSocket: Send message
   void sendMessage(String content) {
     if (_channel == null) return;
-    _channel!.sink.add(jsonEncode({'type': 'message', 'content': content}));
+    try {
+      _channel!.sink.add(jsonEncode({'type': 'message', 'content': content}));
+    } catch (_) {
+      onConnectionClosed();
+    }
   }
 
   // WebSocket: Send typing indicator
@@ -134,6 +140,12 @@ class ChatService {
   Future<void> closeConnection() async {
     await _subscription?.cancel();
     await _channel?.sink.close();
+    _channel = null;
+    _subscription = null;
+  }
+
+  void onConnectionClosed() {
+    _subscription?.cancel();
     _channel = null;
     _subscription = null;
   }
