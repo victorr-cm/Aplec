@@ -66,6 +66,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void initState() {
     super.initState();
     _eventService = EventService();
+    _isAttending = widget.isAttending;
     _fetchDetails();
   }
 
@@ -76,7 +77,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final attending = await _eventService.isAttending(eventId);
       if (mounted) {
         setState(() {
-          _isAttending = attending;
+          _isAttending = attending || widget.isAttending;
         });
       }
     }
@@ -284,7 +285,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       const SizedBox(height: 15),
                       SizedBox(
                         width: double.infinity,
-                        child: widget.isAttending
+                        child: _isAttending
                             ? ElevatedButton.icon(
                                 onPressed: _isAttendLoading
                                     ? null
@@ -655,6 +656,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(link);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           }
         }
       } else if (result['needs_auth'] == true) {
@@ -663,7 +665,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(authUrl);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           } else {
+            if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.noPodenObrirAutenticacio),

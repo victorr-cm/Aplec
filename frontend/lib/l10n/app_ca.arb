@@ -254,6 +254,7 @@
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
+  "inscripcioCancelada": "Inscripció cancel·lada correctament",
 
   "solicitudEnviadaAmbNotificacio": "T'avisarem quan l'organitzador respongui. Si t'accepten, ho veuràs a Pròxims.",
   "participants": "Participants",

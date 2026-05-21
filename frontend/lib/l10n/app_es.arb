@@ -254,6 +254,7 @@
   "cancelarInscripcioMissatge": "¿Seguro que quieres cancelar tu inscripción en este evento?",
   "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No se pudo cancelar la inscripción.",
+  "inscripcioCancelada": "Inscripción cancelada correctamente",
 
   "solicitudEnviadaAmbNotificacio": "Te avisaremos cuando el organizador responda. Si te aceptan, lo verás en Próximos.",
   "participants": "Participantes",

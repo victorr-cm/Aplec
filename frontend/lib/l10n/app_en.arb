@@ -254,6 +254,7 @@
   "cancelarInscripcioMissatge": "Are you sure you want to cancel your registration for this event?",
   "confirmar": "Confirm",
   "errorCancellarInscripcio": "Could not cancel the registration.",
+  "inscripcioCancelada": "Registration cancelled successfully",
 
   "solicitudEnviadaAmbNotificacio": "We'll notify you when the organiser responds. If accepted, you'll find it in Upcoming.",
   "participants": "Participants",

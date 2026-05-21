@@ -695,6 +695,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get errorCancellarInscripcio => 'No se pudo cancelar la inscripción.';
 
   @override
+  String get inscripcioCancelada => 'Inscripción cancelada correctamente';
+
+  @override
   String get solicitudEnviadaAmbNotificacio =>
       'Te avisaremos cuando el organizador responda. Si te aceptan, lo verás en Próximos.';
 

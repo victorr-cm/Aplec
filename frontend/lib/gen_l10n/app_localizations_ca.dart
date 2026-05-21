@@ -699,6 +699,9 @@ class AppLocalizationsCa extends AppLocalizations {
       'No s\'ha pogut cancel·lar la inscripció.';
 
   @override
+  String get inscripcioCancelada => 'Inscripció cancel·lada correctament';
+
+  @override
   String get solicitudEnviadaAmbNotificacio =>
       'T\'avisarem quan l\'organitzador respongui. Si t\'accepten, ho veuràs a Pròxims.';
 
