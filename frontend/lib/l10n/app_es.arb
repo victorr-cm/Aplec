@@ -116,6 +116,7 @@
   "solicitarUnirse": "Solicitar unirse",
   "reservarEntrades": "Reservar / Entradas",
   "assistire": "Asistiré",
+  "yaAsistiras": "Ya asistirás a este evento",
   "chatDelEsdeveniment": "Chat del evento",
   "solicitudEnviadaCorrectament": "Solicitud enviada correctamente",
   "guardarAGoogleCalendar": "¿Guardar en Google Calendar?",
@@ -253,5 +254,126 @@
   "cancelarInscripcioMissatge": "¿Seguro que quieres cancelar tu inscripción en este evento?",
   "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No se pudo cancelar la inscripción.",
-  "inscripcioCancelada": "Inscripción cancelada correctamente"
+  "inscripcioCancelada": "Inscripción cancelada correctamente",
+
+  "solicitudEnviadaAmbNotificacio": "Te avisaremos cuando el organizador responda. Si te aceptan, lo verás en Próximos.",
+  "participants": "Participantes",
+  "tots": "Todos",
+  "acceptats": "Aceptados",
+  "pendents": "Pendientes",
+  "rebutjats": "Rechazados",
+  "noHiHaParticipants": "No hay participantes en este filtro",
+  "escanejar": "Escanear",
+
+  "mostrarEntrada": "Mostrar entrada",
+  "entradaValida": "Entrada válida",
+  "entradaJaEscanejada": "Ya escaneada",
+  "entradaInvalida": "Entrada inválida",
+  "continuar": "Continuar",
+  "escanejarEntrades": "Escanear entradas",
+  "esperantCodiQR": "Esperando código QR...",
+
+  "solicitudAcceptadaNotificacio": "Has sido aceptado/a en {eventTitle}. Ya puedes ver tu entrada en Próximos.",
+  "@solicitudAcceptadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "solicitudRebutjadaNotificacio": "Tu solicitud para {eventTitle} no fue aceptada.",
+  "@solicitudRebutjadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "noHiHaNotificacions": "No tienes notificaciones",
+  "marcadaComLlegida": "Marcada como leída",
+
+  "ubicacioEsdeveniment": "Ubicación del evento",
+  "tocaElMapa": "Puedes tocar el mapa para ajustar la ubicación exacta.",
+  "entradaValidada": "Entrada validada ✓",
+  "apuntaAlCodiQR": "Apunta al código QR",
+  "codiEsdeveniment": "Código del evento",
+  "unirsPerCodi": "Unirse por código",
+  "cercaEsdevenimentPrivat": "Buscar evento privado",
+  "buscar": "Buscar",
+  "configuracioNotificacions": "Configuración de notificaciones",
+  "solicitudsAcceso": "Solicitudes de acceso",
+  "recordatoris": "Recordatorios",
+  "decisions": "Decisiones",
+  "missatgesChat": "Mensajes de chat",
+  "alertesInactivitat": "Alertas de inactividad",
+
+  "sinNotificaciones": "Sin notificaciones",
+  "aquiApareixeranNotificacions": "Aquí aparecerán tus notificaciones.",
+  "araMateix": "Ahora mismo",
+  "faMinuts": "Hace {min} min",
+  "@faMinuts": { "placeholders": { "min": { "type": "int" } } },
+  "faHores": "Hace {h} h",
+  "@faHores": { "placeholders": { "h": { "type": "int" } } },
+  "faDies": "Hace {d} días",
+  "@faDies": { "placeholders": { "d": { "type": "int" } } },
+
+  "buscarDireccio": "Buscar dirección...",
+  "seleccionaUnaDireccio": "Selecciona una dirección de la lista.",
+
+  "esdevenimentsPrivats": "Eventos privados",
+  "lesMevesEntrades": "Mis entradas",
+  "veureLaEntrada": "Ver entrada",
+  "noTensEntrades": "No tienes ninguna entrada privada pendiente.",
+
+  "gestionarElMeuEvent": "Gestionar mi evento",
+  "compartirCodiAcces": "Compartir código de acceso",
+  "compartirCodiDescripcio": "Comparte este código para que otros usuarios puedan solicitar unirse al evento.",
+  "codiCopiat": "Código copiado al portapapeles",
+  "copiarCodi": "Copiar código",
+  "solicitudsPendents": "{count, plural, =0{Ninguna solicitud pendiente} one{1 solicitud pendiente} other{{count} solicitudes pendientes}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{Ningún participante} one{1 participante} other{{count} participantes}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "seccioGeneral": "General",
+  "seccioUbicacio": "Ubicación",
+  "seccioSeguretat": "Seguridad",
+  "seccioInteressos": "Intereses",
+  "biografiaLabel": "Biografía",
+  "biografiaHint": "Escribe algo sobre ti...",
+  "dataNaixementLabel": "Fecha de nacimiento",
+  "ubicacioPerfilLabel": "Ubicación",
+  "contrasenyaActualLabel": "Contraseña actual",
+  "novaContrasenyaLabel": "Nueva contraseña",
+  "confirmarNovaContrasenyaLabel": "Confirmar nueva contraseña",
+  "descartarCanvisTitol": "¿Descartar cambios?",
+  "descartarCanvisMissatge": "Tienes cambios sin guardar. ¿Seguro que quieres salir?",
+  "surt": "Salir",
+  "continuaEditant": "Seguir editando",
+  "cercaAdrecaHint": "Busca una dirección...",
+  "toqueuMapaUbicacio": "Toca el mapa para ajustar la ubicación exacta.",
+  "senseBio": "Aún no tiene una bio.",
+
+  "albumTabInsignies": "Insignias",
+  "albumTabRankings": "Rankings",
+  "encaraNoInsignies": "Todavía no hay insignias disponibles.",
+  "insigniesEspecials": "Especiales",
+  "insigniesEspecDesc": "Insignias únicas de eventos especiales",
+  "badgesProgress": "Has conseguido {earned} de {total} insignias",
+  "@badgesProgress": {
+    "placeholders": {
+      "earned": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "rankingGlobal": "Global",
+  "rankingCategoria": "Categoría",
+  "rankingComarca": "Comarca",
+  "seleccionaCategoria": "Selecciona una categoría",
+  "seleccionaComarca": "Selecciona una comarca",
+  "carregaMes": "Cargar más",
+  "senseDadesRanquing": "Sin datos de ranking",
+  "scoreEsdeveniments": "{score} eventos",
+  "@scoreEsdeveniments": {
+    "placeholders": { "score": { "type": "int" } }
+  }
 }

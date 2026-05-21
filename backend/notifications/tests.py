@@ -331,3 +331,57 @@ class UserNotificationSettingEndpointTest(TestCase):
         self.client.credentials()
         response = self.client.get("/api/notifications/settings/")
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class NotificacionesEsURLTest(TestCase):
+    """Tests for Spanish URL aliases /api/notificaciones/ (CAP-6)."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email="es_notif@example.com", password="pass1234"
+        )
+        self.notification = Notification.objects.create(
+            user=self.user,
+            type="decision",
+            message="Tu solicitud ha sido procesada.",
+            is_read=False,
+        )
+        token = get_tokens_for_user(self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_get_notificaciones_returns_200(self):
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_get_notificaciones_returns_spanish_field_names(self):
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertGreater(len(response.data), 0)
+        item = response.data[0]
+        self.assertIn("tipo", item)
+        self.assertIn("mensaje", item)
+        self.assertIn("leida", item)
+        # English field names must NOT appear
+        self.assertNotIn("type", item)
+        self.assertNotIn("message", item)
+        self.assertNotIn("is_read", item)
+
+    def test_patch_notificaciones_marks_as_read(self):
+        response = self.client.patch(
+            f"/api/notificaciones/{self.notification.id}/",
+            {"leida": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.notification.refresh_from_db()
+        self.assertTrue(self.notification.is_read)
+
+    def test_english_notifications_path_still_works(self):
+        response = self.client.get("/api/notifications/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_unauthenticated_gets_401(self):
+        self.client.credentials()
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

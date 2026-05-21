@@ -3,6 +3,7 @@ from django.urls import path
 from .views import (
     AsistenciaDetailView,
     AsistenciaListCreateView,
+    CancelParticipanteView,
     CategoriaListView,
     CheckInGPSView,
     ComarcaCoordenadasView,
@@ -25,8 +26,10 @@ from .views import (
     ProximosEventosView,
     SolicitudAccesoCreateView,
     SolicitudAccesoUpdateView,
+    SolicitudParticipantesView,
     SolicitudesRecibidasListView,
     ValidarAsistenciaView,
+    ValidarQrPrivadoView,
     add_event_to_calendar,
     google_oauth_callback,
     google_oauth_start,
@@ -75,6 +78,21 @@ urlpatterns = [
         "eventos-privados/<int:id>/solicitudes/<int:solicitud_id>/responder/",
         SolicitudAccesoUpdateView.as_view(),
         name="responder-solicitud",
+    ),
+    path(
+        "eventos-privados/<int:pk>/solicitudes/participantes/",
+        SolicitudParticipantesView.as_view(),
+        name="solicitud-participantes",
+    ),
+    path(
+        "eventos-privados/<int:pk>/validar-qr/",
+        ValidarQrPrivadoView.as_view(),
+        name="validar-qr-privado",
+    ),
+    path(
+        "eventos-privados/<int:eu_id>/participantes/<int:solicitud_id>/",
+        CancelParticipanteView.as_view(),
+        name="cancel-participante",
     ),
     path(
         "eventos-privados/<int:id>/",

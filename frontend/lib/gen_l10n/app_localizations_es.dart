@@ -334,6 +334,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get assistire => 'Asistiré';
 
   @override
+  String get yaAsistiras => 'Ya asistirás a este evento';
+
+  @override
   String get chatDelEsdeveniment => 'Chat del evento';
 
   @override
@@ -693,4 +696,294 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get inscripcioCancelada => 'Inscripción cancelada correctamente';
+
+  @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'Te avisaremos cuando el organizador responda. Si te aceptan, lo verás en Próximos.';
+
+  @override
+  String get participants => 'Participantes';
+
+  @override
+  String get tots => 'Todos';
+
+  @override
+  String get acceptats => 'Aceptados';
+
+  @override
+  String get pendents => 'Pendientes';
+
+  @override
+  String get rebutjats => 'Rechazados';
+
+  @override
+  String get noHiHaParticipants => 'No hay participantes en este filtro';
+
+  @override
+  String get escanejar => 'Escanear';
+
+  @override
+  String get mostrarEntrada => 'Mostrar entrada';
+
+  @override
+  String get entradaValida => 'Entrada válida';
+
+  @override
+  String get entradaJaEscanejada => 'Ya escaneada';
+
+  @override
+  String get entradaInvalida => 'Entrada inválida';
+
+  @override
+  String get continuar => 'Continuar';
+
+  @override
+  String get escanejarEntrades => 'Escanear entradas';
+
+  @override
+  String get esperantCodiQR => 'Esperando código QR...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'Has sido aceptado/a en $eventTitle. Ya puedes ver tu entrada en Próximos.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'Tu solicitud para $eventTitle no fue aceptada.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No tienes notificaciones';
+
+  @override
+  String get marcadaComLlegida => 'Marcada como leída';
+
+  @override
+  String get ubicacioEsdeveniment => 'Ubicación del evento';
+
+  @override
+  String get tocaElMapa =>
+      'Puedes tocar el mapa para ajustar la ubicación exacta.';
+
+  @override
+  String get entradaValidada => 'Entrada validada ✓';
+
+  @override
+  String get apuntaAlCodiQR => 'Apunta al código QR';
+
+  @override
+  String get codiEsdeveniment => 'Código del evento';
+
+  @override
+  String get unirsPerCodi => 'Unirse por código';
+
+  @override
+  String get cercaEsdevenimentPrivat => 'Buscar evento privado';
+
+  @override
+  String get buscar => 'Buscar';
+
+  @override
+  String get configuracioNotificacions => 'Configuración de notificaciones';
+
+  @override
+  String get solicitudsAcceso => 'Solicitudes de acceso';
+
+  @override
+  String get recordatoris => 'Recordatorios';
+
+  @override
+  String get decisions => 'Decisiones';
+
+  @override
+  String get missatgesChat => 'Mensajes de chat';
+
+  @override
+  String get alertesInactivitat => 'Alertas de inactividad';
+
+  @override
+  String get sinNotificaciones => 'Sin notificaciones';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí aparecerán tus notificaciones.';
+
+  @override
+  String get araMateix => 'Ahora mismo';
+
+  @override
+  String faMinuts(int min) {
+    return 'Hace $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Hace $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Hace $d días';
+  }
+
+  @override
+  String get buscarDireccio => 'Buscar dirección...';
+
+  @override
+  String get seleccionaUnaDireccio => 'Selecciona una dirección de la lista.';
+
+  @override
+  String get esdevenimentsPrivats => 'Eventos privados';
+
+  @override
+  String get lesMevesEntrades => 'Mis entradas';
+
+  @override
+  String get veureLaEntrada => 'Ver entrada';
+
+  @override
+  String get noTensEntrades => 'No tienes ninguna entrada privada pendiente.';
+
+  @override
+  String get gestionarElMeuEvent => 'Gestionar mi evento';
+
+  @override
+  String get compartirCodiAcces => 'Compartir código de acceso';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Comparte este código para que otros usuarios puedan solicitar unirse al evento.';
+
+  @override
+  String get codiCopiat => 'Código copiado al portapapeles';
+
+  @override
+  String get copiarCodi => 'Copiar código';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count solicitudes pendientes',
+      one: '1 solicitud pendiente',
+      zero: 'Ninguna solicitud pendiente',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participantes',
+      one: '1 participante',
+      zero: 'Ningún participante',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Ubicación';
+
+  @override
+  String get seccioSeguretat => 'Seguridad';
+
+  @override
+  String get seccioInteressos => 'Intereses';
+
+  @override
+  String get biografiaLabel => 'Biografía';
+
+  @override
+  String get biografiaHint => 'Escribe algo sobre ti...';
+
+  @override
+  String get dataNaixementLabel => 'Fecha de nacimiento';
+
+  @override
+  String get ubicacioPerfilLabel => 'Ubicación';
+
+  @override
+  String get contrasenyaActualLabel => 'Contraseña actual';
+
+  @override
+  String get novaContrasenyaLabel => 'Nueva contraseña';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirmar nueva contraseña';
+
+  @override
+  String get descartarCanvisTitol => '¿Descartar cambios?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'Tienes cambios sin guardar. ¿Seguro que quieres salir?';
+
+  @override
+  String get surt => 'Salir';
+
+  @override
+  String get continuaEditant => 'Seguir editando';
+
+  @override
+  String get cercaAdrecaHint => 'Busca una dirección...';
+
+  @override
+  String get toqueuMapaUbicacio =>
+      'Toca el mapa para ajustar la ubicación exacta.';
+
+  @override
+  String get senseBio => 'Aún no tiene una bio.';
+
+  @override
+  String get albumTabInsignies => 'Insignias';
+
+  @override
+  String get albumTabRankings => 'Rankings';
+
+  @override
+  String get encaraNoInsignies => 'Todavía no hay insignias disponibles.';
+
+  @override
+  String get insigniesEspecials => 'Especiales';
+
+  @override
+  String get insigniesEspecDesc => 'Insignias únicas de eventos especiales';
+
+  @override
+  String badgesProgress(int earned, int total) {
+    return 'Has conseguido $earned de $total insignias';
+  }
+
+  @override
+  String get rankingGlobal => 'Global';
+
+  @override
+  String get rankingCategoria => 'Categoría';
+
+  @override
+  String get rankingComarca => 'Comarca';
+
+  @override
+  String get seleccionaCategoria => 'Selecciona una categoría';
+
+  @override
+  String get seleccionaComarca => 'Selecciona una comarca';
+
+  @override
+  String get carregaMes => 'Cargar más';
+
+  @override
+  String get senseDadesRanquing => 'Sin datos de ranking';
+
+  @override
+  String scoreEsdeveniments(int score) {
+    return '$score eventos';
+  }
 }

@@ -175,6 +175,9 @@ class SolicitudAcceso(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     responded_at = models.DateTimeField(null=True, blank=True)
 
+    token_qr = models.UUIDField(null=True, blank=True, unique=True, db_index=True)
+    token_qr_usado = models.BooleanField(default=False)
+
     class Meta:
         unique_together = ("evento_usuario", "solicitante")
 

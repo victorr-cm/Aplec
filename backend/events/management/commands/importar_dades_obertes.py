@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand
 
+from events.services.air_track_client import importar_eventos_air_track
 from events.services.dataset_import import run_import
 
 
@@ -50,5 +51,16 @@ class Command(BaseCommand):
                 f"- Creados: {result.creados}\n"
                 f"- Saltados (ya existían): {result.saltados}\n"
                 f"- Errores: {result.errores}"
+            )
+        )
+
+        self.stdout.write(self.style.SUCCESS("\nImportando eventos de AirTrack..."))
+        air_track = importar_eventos_air_track(stdout=self.stdout)
+        self.stdout.write(
+            self.style.SUCCESS(
+                f"AirTrack completado:\n"
+                f"- Creados: {air_track['creados']}\n"
+                f"- Actualizados: {air_track['actualizados']}\n"
+                f"- Errores: {air_track['errores']}"
             )
         )

@@ -17,6 +17,14 @@ class ImportCommandTest(TestCase):
         Categoria.objects.get_or_create(nombre="Teatre")
         Categoria.objects.get_or_create(nombre="Altres")
 
+        # Patch out the AirTrack import so these tests stay focused on the
+        # Dades Obertes logic and don't make real HTTP calls to AirTrack.
+        self._air_track_patcher = patch(
+            "events.management.commands.importar_dades_obertes.importar_eventos_air_track",
+            return_value={"creados": 0, "actualizados": 0, "errores": 0},
+        )
+        self._mock_air_track = self._air_track_patcher.start()
+
         self.mock_data = [
             {
                 "codi": "2026001",
@@ -40,6 +48,9 @@ class ImportCommandTest(TestCase):
                 "nom_organitzador": "Teatre Nacional",
             },
         ]
+
+    def tearDown(self):
+        self._air_track_patcher.stop()
 
     @patch("events.services.dataset_import.requests.get")
     def test_import_success(self, mock_get):
