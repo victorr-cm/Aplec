@@ -1,6 +1,7 @@
 from asgiref.sync import sync_to_async
 
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import AnonymousUser
 from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
@@ -40,8 +41,6 @@ class PermissionsTest(TransactionTestCase):
         self.assertFalse(can_access)
 
     async def test_anonymous_user_cannot_access_chat(self):
-        from django.contrib.auth.models import AnonymousUser
-
         anon = AnonymousUser()
         can_access = await user_can_access_chat(anon, self.evento.id)
         self.assertFalse(can_access)
