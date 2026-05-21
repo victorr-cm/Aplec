@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 
@@ -126,7 +127,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             },
         )
 
-        await self.trigger_push_notification(message)
+        asyncio.ensure_future(self.trigger_push_notification(message))
 
     async def handle_typing_indicator(self, data):
         """
@@ -356,9 +357,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
 
     @database_sync_to_async
     def trigger_push_notification(self, message):
-        """
-        Lanza tarea async para enviar notificaciones push.
-        """
-        from chat.tasks import send_chat_message_notification
+        try:
+            from chat.tasks import send_chat_message_notification
 
-        send_chat_message_notification.delay(message.id)
+            send_chat_message_notification.delay(message.id)
+        except Exception as e:
+            logger.error(f"Error triggering push notification for message {message.id}: {e}")
