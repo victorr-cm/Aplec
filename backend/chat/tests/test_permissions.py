@@ -1,7 +1,7 @@
 from asgiref.sync import sync_to_async
 
 from django.contrib.auth import get_user_model
-from django.test import TransactionTestCase
+from django.test import TestCase, TransactionTestCase
 from django.utils import timezone
 
 from chat.permissions import user_can_access_chat, user_can_moderate_chat
@@ -82,3 +82,42 @@ class PermissionsTest(TransactionTestCase):
 
         can_moderate = await user_can_moderate_chat(staff, self.evento.id)
         self.assertTrue(can_moderate)
+
+
+class SyncPermissionsTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="sync@test.com", password="pass")
+        self.other = User.objects.create_user(email="other@test.com", password="pass")
+        self.ubicacion = Ubicacion.objects.create(
+            direccion="Test", comarca="Barcelonès", latitud=41.3851, longitud=2.1734
+        )
+        self.evento = Evento.objects.create(
+            titulo="Sync Test",
+            descripcion="x",
+            ubicacion=self.ubicacion,
+            fecha_inicio=timezone.now().date(),
+        )
+
+    def test_user_can_access_sync_with_asistencia(self):
+        from chat.permissions import user_can_access_chat_sync
+
+        Asistencia.objects.create(user=self.user, evento=self.evento)
+        self.assertTrue(user_can_access_chat_sync(self.user, self.evento.id))
+
+    def test_user_cannot_access_sync_without_asistencia(self):
+        from chat.permissions import user_can_access_chat_sync
+
+        self.assertFalse(user_can_access_chat_sync(self.other, self.evento.id))
+
+    def test_creator_can_moderate_sync(self):
+        from chat.permissions import user_can_moderate_chat_sync
+
+        creator = User.objects.create_user(email="creator@test.com", password="pass")
+        EventoUsuario.objects.create(evento=self.evento, creador=creator)
+        self.assertTrue(user_can_moderate_chat_sync(creator, self.evento.id))
+
+    def test_regular_user_cannot_moderate_sync(self):
+        from chat.permissions import user_can_moderate_chat_sync
+
+        Asistencia.objects.create(user=self.user, evento=self.evento)
+        self.assertFalse(user_can_moderate_chat_sync(self.user, self.evento.id))
