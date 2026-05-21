@@ -3,36 +3,39 @@ import 'package:flutter/foundation.dart';
 import '../models/chat_model.dart';
 import '../services/chat_service.dart';
 
+enum ChatState { idle, loading, connected, reconnecting, error }
+
 class ChatProvider extends ChangeNotifier {
   final ChatService _chatService;
 
   ChatProvider({ChatService? chatService})
     : _chatService = chatService ?? ChatService();
 
-  // Active Chat State
   int? _currentEventoId;
   List<ChatMessage> _messages = [];
-  bool _isLoading = false;
   bool _isLoadingMore = false;
   bool _hasMore = false;
   String? _error;
+  ChatState _state = ChatState.idle;
+  bool _canModerate = false;
+  int _reconnectAttempts = 0;
+  static const int _maxReconnectAttempts = 5;
 
-  // Typing indicators: user_id -> username
   final Map<int, String> _typingUsers = {};
-
-  // Global Unread Counts: eventoId -> count
   final Map<int, int> _unreadCounts = {};
 
+  bool _disposed = false;
+
   List<ChatMessage> get messages => _messages;
-  bool get isLoading => _isLoading;
+  bool get isLoading => _state == ChatState.loading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
   String? get error => _error;
   int? get currentEventoId => _currentEventoId;
   Map<int, String> get typingUsers => _typingUsers;
   Map<int, int> get unreadCounts => _unreadCounts;
-
-  bool _disposed = false;
+  ChatState get state => _state;
+  bool get canModerate => _canModerate;
 
   @override
   void dispose() {
@@ -70,40 +73,34 @@ class ChatProvider extends ChangeNotifier {
   // ── Chat Session ───────────────────────────────────────────────────
 
   Future<void> enterChat(int eventoId) async {
-    if (_currentEventoId == eventoId) return;
+    if (_currentEventoId == eventoId && _state == ChatState.connected) return;
 
-    // Close previous connection if any
     await _chatService.closeConnection();
 
     _currentEventoId = eventoId;
     _messages = [];
-    _isLoading = true;
+    _state = ChatState.loading;
     _error = null;
     _typingUsers.clear();
     _notify();
 
     try {
-      // 1. Load History via REST
       final history = await _chatService.getChatHistory(eventoId);
       _messages = history.messages;
       _hasMore = history.hasMore;
+      _canModerate = history.canModerate;
 
-      // 2. Connect WebSocket
       await _chatService.connectWebSocket(
         eventoId: eventoId,
         onMessage: _handleWebSocketMessage,
-        onError: (e) {
-          _error = 'Error de conexión: $e';
-          _notify();
-        },
-        onDone: () {
-          debugPrint('WebSocket connection closed');
-        },
+        onError: (e) => debugPrint('WebSocket error: $e'),
+        onDone: _onWebSocketDone,
       );
 
-      // 3. Mark as read
       _chatService.sendReadUpdate();
       _unreadCounts[eventoId] = 0;
+      _reconnectAttempts = 0;
+      _state = ChatState.connected;
     } catch (e) {
       final errorStr = e.toString();
       if (errorStr.contains('403')) {
@@ -114,17 +111,47 @@ class ChatProvider extends ChangeNotifier {
       } else {
         _error = 'No se pudo conectar al chat. Inténtalo de nuevo.';
       }
+      _state = ChatState.error;
     } finally {
-      _isLoading = false;
       _notify();
     }
   }
 
-  Future<void> leaveChat() async {
-    await _chatService.closeConnection();
+  void _onWebSocketDone() {
+    _chatService.onConnectionClosed();
+    if (_currentEventoId == null) return;
+    if (_reconnectAttempts >= _maxReconnectAttempts) {
+      _state = ChatState.error;
+      _error = 'Conexión perdida. Comprueba tu red.';
+      _notify();
+      return;
+    }
+    _state = ChatState.reconnecting;
+    _notify();
+    final delay = Duration(seconds: 1 << _reconnectAttempts);
+    _reconnectAttempts++;
+    Future.delayed(delay, () {
+      if (_currentEventoId != null && _state == ChatState.reconnecting) {
+        final id = _currentEventoId!;
+        _currentEventoId = null;
+        enterChat(id);
+      }
+    });
+  }
+
+  void retryConnection(int eventoId) {
+    _reconnectAttempts = 0;
+    _state = ChatState.idle;
     _currentEventoId = null;
+    enterChat(eventoId);
+  }
+
+  Future<void> leaveChat() async {
+    _currentEventoId = null;
+    await _chatService.closeConnection();
     _messages = [];
     _typingUsers.clear();
+    _state = ChatState.idle;
     _notify();
   }
 
@@ -132,8 +159,9 @@ class ChatProvider extends ChangeNotifier {
     if (_isLoadingMore ||
         !_hasMore ||
         _currentEventoId == null ||
-        _messages.isEmpty)
+        _messages.isEmpty) {
       return;
+    }
 
     _isLoadingMore = true;
     _notify();
@@ -144,7 +172,6 @@ class ChatProvider extends ChangeNotifier {
         _currentEventoId!,
         before: oldestId,
       );
-
       _messages.insertAll(0, history.messages);
       _hasMore = history.hasMore;
     } catch (e) {
@@ -157,6 +184,7 @@ class ChatProvider extends ChangeNotifier {
 
   void sendMessage(String content) {
     if (content.trim().isEmpty) return;
+    if (_state != ChatState.connected) return;
     _chatService.sendMessage(content.trim());
   }
 
@@ -174,36 +202,32 @@ class ChatProvider extends ChangeNotifier {
 
   Future<void> deleteMessage(int messageId) async {
     await _chatService.deleteMessage(messageId);
-    // The server will broadcast 'message_deleted', so we handle it in _handleWebSocketMessage
   }
+
+  @visibleForTesting
+  void simulateWsMessage(dynamic data) => _handleWebSocketMessage(data);
 
   void _handleWebSocketMessage(dynamic data) {
     final type = data['type'];
-
     switch (type) {
       case 'history':
-        // Optional: The server might send initial history over WS too
         if (data['messages'] != null) {
           final List<dynamic> msgs = data['messages'];
           _messages = msgs.map((m) => ChatMessage.fromJson(m)).toList();
           _notify();
         }
         break;
-
       case 'message':
         final newMessage = ChatMessage.fromJson(data['data']);
-        // Check if message already exists (sometimes history and real-time overlap)
         if (!_messages.any((m) => m.id == newMessage.id)) {
           _messages.add(newMessage);
           _notify();
         }
         break;
-
       case 'typing':
         final int userId = data['user_id'];
         final String username = data['username'];
         final bool isTyping = data['is_typing'];
-
         if (isTyping) {
           _typingUsers[userId] = username;
         } else {
@@ -211,7 +235,6 @@ class ChatProvider extends ChangeNotifier {
         }
         _notify();
         break;
-
       case 'message_deleted':
         final int messageId = data['message_id'];
         final index = _messages.indexWhere((m) => m.id == messageId);
@@ -220,11 +243,9 @@ class ChatProvider extends ChangeNotifier {
           _notify();
         }
         break;
-
       case 'error':
         _error = data['message'];
         _notify();
-        // Reset error after showing it? Or let the UI handle it.
         break;
     }
   }
