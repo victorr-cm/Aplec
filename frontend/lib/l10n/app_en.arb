@@ -147,6 +147,8 @@
   "estaEscrivint": "is typing...",
   "estanEscrivint": "are typing...",
   "missatgeEliminat": "[Message deleted]",
+  "reconnecting": "Reconnecting...",
+  "connectionLost": "Connection lost",
 
   "proximsEsdeveniments": "Upcoming events",
   "noTensEsdevenimentsProxims": "You have no upcoming events",

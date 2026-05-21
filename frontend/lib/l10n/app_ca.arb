@@ -147,6 +147,8 @@
   "estaEscrivint": "està escrivint...",
   "estanEscrivint": "estan escrivint...",
   "missatgeEliminat": "[Missatge eliminat]",
+  "reconnecting": "Reconnectant...",
+  "connectionLost": "Connexió perduda",
 
   "proximsEsdeveniments": "Pròxims esdeveniments",
   "noTensEsdevenimentsProxims": "No tens esdeveniments pròxims",
