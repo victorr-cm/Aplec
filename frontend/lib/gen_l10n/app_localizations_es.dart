@@ -331,6 +331,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get reservarEntrades => 'Reservar / Entradas';
 
   @override
+  String get noWebAssociada => 'Este evento no tiene ninguna web asociada.';
+
+  @override
   String get assistire => 'Asistiré';
 
   @override

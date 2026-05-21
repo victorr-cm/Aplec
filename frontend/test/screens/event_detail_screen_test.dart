@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:mocktail/mocktail.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
+import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/models/event_model.dart';
@@ -16,6 +18,12 @@ class MockApiService extends Mock implements ApiService {}
 
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
 
+class MockUrlLauncher extends Mock
+    with MockPlatformInterfaceMixin
+    implements UrlLauncherPlatform {}
+
+class FakeLaunchOptions extends Fake implements LaunchOptions {}
+
 const _testEvent = EventModel(
   id: '42',
   title: 'Festival Test',
@@ -26,6 +34,10 @@ const _testEvent = EventModel(
 );
 
 Widget _buildScreen({required bool isAttending}) {
+  return _buildScreenWithEvent(_testEvent, isAttending: isAttending);
+}
+
+Widget _buildScreenWithEvent(EventModel event, {required bool isAttending}) {
   final mockApi = MockApiService();
   final mockFiltros = MockApiServiceFiltros();
   // _fetchDetails calls get('/eventos/42/') — return 404 so it's a no-op
@@ -44,14 +56,22 @@ Widget _buildScreen({required bool isAttending}) {
       locale: const Locale('es'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
-      home: EventDetailScreen(event: _testEvent, isAttending: isAttending),
+      home: EventDetailScreen(event: event, isAttending: isAttending),
     ),
   );
 }
 
 void main() {
+  late MockUrlLauncher mockUrlLauncher;
+
   setUpAll(() {
+    registerFallbackValue(FakeLaunchOptions());
     dotenv.loadFromString(envString: 'API_BASE_URL=http://test.com/api');
+  });
+
+  setUp(() {
+    mockUrlLauncher = MockUrlLauncher();
+    UrlLauncherPlatform.instance = mockUrlLauncher;
   });
 
   group('EventDetailScreen — isAttending flag', () {
@@ -100,5 +120,117 @@ void main() {
         findsOneWidget,
       );
     });
+  });
+
+  group('EventDetailScreen — Ticket Button Redirection', () {
+    testWidgets('TC-EDS-04: redirects to urlEntrades if available', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const eventWithEntrades = EventModel(
+        id: '43',
+        title: 'Event with Tickets',
+        date: '2026-06-01',
+        imageUrl: '',
+        location: 'Barcelona',
+        category: 'Música',
+        urlEntrades: 'https://tickets.example.com',
+        urlWeb: 'https://web.example.com',
+        isPrivate: false,
+      );
+
+      when(
+        () => mockUrlLauncher.launchUrl(any(), any()),
+      ).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(
+        _buildScreenWithEvent(eventWithEntrades, isAttending: false),
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Reservar / Entradas'));
+      await tester.tap(find.text('Reservar / Entradas'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => mockUrlLauncher.launchUrl('https://tickets.example.com', any()),
+      ).called(1);
+    });
+
+    testWidgets('TC-EDS-05: redirects to urlWeb if urlEntrades is empty/null', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      const eventWithWeb = EventModel(
+        id: '44',
+        title: 'Event with Web Only',
+        date: '2026-06-01',
+        imageUrl: '',
+        location: 'Barcelona',
+        category: 'Música',
+        urlWeb: 'https://web.example.com',
+        isPrivate: false,
+      );
+
+      when(
+        () => mockUrlLauncher.launchUrl(any(), any()),
+      ).thenAnswer((_) async => true);
+
+      await tester.pumpWidget(
+        _buildScreenWithEvent(eventWithWeb, isAttending: false),
+      );
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Reservar / Entradas'));
+      await tester.tap(find.text('Reservar / Entradas'));
+      await tester.pumpAndSettle();
+
+      verify(
+        () => mockUrlLauncher.launchUrl('https://web.example.com', any()),
+      ).called(1);
+    });
+
+    testWidgets(
+      'TC-EDS-06: shows Coming soon snackbar if neither url is available',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const eventNoUrls = EventModel(
+          id: '45',
+          title: 'Event No Urls',
+          date: '2026-06-01',
+          imageUrl: '',
+          location: 'Barcelona',
+          category: 'Música',
+          isPrivate: false,
+        );
+
+        await tester.pumpWidget(
+          _buildScreenWithEvent(eventNoUrls, isAttending: false),
+        );
+        await tester.pump();
+
+        await tester.ensureVisible(find.text('Reservar / Entradas'));
+        await tester.tap(find.text('Reservar / Entradas'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Este evento no tiene ninguna web asociada.'),
+          findsOneWidget,
+        );
+        verifyNever(() => mockUrlLauncher.launchUrl(any(), any()));
+      },
+    );
   });
 }
