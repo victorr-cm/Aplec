@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import json
+import logging
 import uuid
 from datetime import date, datetime, timedelta
 
@@ -14,6 +15,8 @@ from requests_oauthlib import OAuth2Session
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -54,9 +57,12 @@ from .serializers import (
     MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
+    SolicitudParticipanteSerializer,
 )
 from .utils.comarcas import es_comarca_valida, resolve_comarca
 from .utils.geo import haversine_distance
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
 EVENTO_NO_ENCONTRADO_ERROR = {"error": "Evento no encontrado"}
@@ -361,9 +367,22 @@ class SolicitudAccesoCreateView(generics.CreateAPIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     def perform_create(self, serializer, evento_usuario):
+        solicitante = self.request.user
+        serializer.save(solicitante=solicitante, evento_usuario=evento_usuario)
 
-        # Asignamos el evento y el solicitante a la hora de guardar
-        serializer.save(solicitante=self.request.user, evento_usuario=evento_usuario)
+        try:
+            evento = evento_usuario.evento
+            nombre = solicitante.username or solicitante.email
+            send_push_notification(
+                user=evento_usuario.creador,
+                title="L'Aplec",
+                body=f"{nombre} vol unir-se a '{evento.titulo}'.",
+                n_type="solicitud",
+                data={"type": "nova_solicitud", "evento_id": str(evento.id)},
+                event=evento,
+            )
+        except Exception as e:
+            print(f"Error enviando notificación al creador: {e}")
 
 
 class SolicitudesRecibidasListView(generics.ListAPIView):
@@ -372,7 +391,7 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
     solo si eres el dueño de ese evento.
     """
 
-    serializer_class = SolicitudAccesoSerializer
+    serializer_class = SolicitudParticipanteSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -382,7 +401,75 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
         if evento_usuario.creador != self.request.user:
             raise PermissionDenied("No tienes permiso para ver solicitudes de este evento.")
 
-        return SolicitudAcceso.objects.filter(evento_usuario=evento_usuario, estado="pendiente")
+        return SolicitudAcceso.objects.filter(
+            evento_usuario=evento_usuario, estado="pendiente"
+        ).select_related("solicitante")
+
+
+class SolicitudParticipantesView(generics.ListAPIView):
+    """
+    GET /api/eventos-privados/{pk}/solicitudes/participantes/
+    Lista todas las solicitudes (de cualquier estado) del evento, solo para el creador.
+    """
+
+    serializer_class = SolicitudParticipanteSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=self.kwargs["pk"])
+        if evento_usuario.creador != self.request.user:
+            raise PermissionDenied("No tienes permiso para ver los participantes de este evento.")
+        return (
+            SolicitudAcceso.objects.filter(evento_usuario=evento_usuario)
+            .select_related("solicitante")
+            .order_by("estado", "-created_at")
+        )
+
+
+class ValidarQrPrivadoView(APIView):
+    """
+    POST /api/eventos-privados/{pk}/validar-qr/
+    Valida un token QR de solicitud de acceso. Solo accesible por el creador del evento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        token = request.data.get("token")
+        if not token:
+            return Response(
+                {"error": "Se requiere el campo token."}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        evento_usuario = get_object_or_404(EventoUsuario, pk=pk)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            solicitud = SolicitudAcceso.objects.select_related("solicitante").get(
+                evento_usuario=evento_usuario, token_qr=token
+            )
+        except (SolicitudAcceso.DoesNotExist, ValueError):
+            return Response({"valid": False, "reason": "invalid"}, status=status.HTTP_200_OK)
+
+        if solicitud.token_qr_usado:
+            return Response({"valid": False, "reason": "already_used"}, status=status.HTTP_200_OK)
+
+        solicitud.token_qr_usado = True
+        solicitud.save(update_fields=["token_qr_usado"])
+
+        # Update Asistencia record if it exists (REQ-A1-1, REQ-A1-3)
+        try:
+            Asistencia.objects.filter(
+                user=solicitud.solicitante,
+                evento=solicitud.evento_usuario.evento,
+            ).update(status="completada", validated_at=timezone.now(), validation_method="qr")
+        except Exception as e:
+            print(f"Warning: could not update Asistencia after QR scan: {e}")
+
+        nombre = solicitud.solicitante.username or solicitud.solicitante.email
+        return Response({"valid": True, "nombre": nombre}, status=status.HTTP_200_OK)
 
 
 class SolicitudAccesoUpdateView(generics.UpdateAPIView):
@@ -421,16 +508,34 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
             Asistencia.objects.get_or_create(
                 user=solicitud.solicitante, evento=solicitud.evento_usuario.evento
             )
+            # Generar token QR si aún no existe
+            if not solicitud.token_qr:
+                solicitud.token_qr = uuid.uuid4()
+                solicitud.save(update_fields=["token_qr"])
 
         # Notificar al solicitante
         try:
             evento = solicitud.evento_usuario.evento
-            estado_texto = "Aceptada" if nuevo_estado == "aceptada" else "Rechazada"
+            tipo_notificacion = (
+                "solicitud_aceptada" if nuevo_estado == "aceptada" else "solicitud_rechazada"
+            )
+            if nuevo_estado == "aceptada":
+                body = (
+                    f"Has sido aceptado/a en {evento.titulo}. "
+                    "Ya puedes ver tu entrada en Próximos."
+                )
+            else:
+                body = f"Tu solicitud para {evento.titulo} no fue aceptada."
             send_push_notification(
                 user=solicitud.solicitante,
-                title="Decisión sobre tu solicitud",
-                body=f"Tu solicitud para {evento.titulo} ha sido {estado_texto}",
+                title="L'Aplec",
+                body=body,
                 n_type="decision",
+                data={
+                    "type": tipo_notificacion,
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
                 event=evento,
             )
         except Exception as e:
@@ -585,10 +690,22 @@ class ProximosEventosView(generics.ListAPIView):
             Asistencia.objects.filter(
                 user=self.request.user,
                 status="registrada",
-                evento__fecha_inicio__gte=timezone.now().date(),
             )
-            .select_related("evento", "evento__ubicacion")
-            .prefetch_related("evento__categorias")
+            .filter(
+                Q(evento__fecha_inicio__gte=timezone.now().date())
+                | Q(evento__fecha_inicio__isnull=True)
+            )
+            .select_related("evento", "evento__ubicacion", "evento__evento_usuario")
+            .prefetch_related(
+                "evento__categorias",
+                Prefetch(
+                    "evento__evento_usuario__solicitudes",
+                    queryset=SolicitudAcceso.objects.filter(
+                        estado="aceptada", solicitante=self.request.user
+                    ),
+                    to_attr="solicitudes_aceptadas_usuario",
+                ),
+            )
             .order_by("evento__fecha_inicio")
         )
 
@@ -1201,3 +1318,54 @@ class AsistenciaDetailView(generics.RetrieveUpdateDestroyAPIView):
 
     def get_queryset(self):
         return Asistencia.objects.filter(user=self.request.user)
+
+
+class CancelParticipanteView(APIView):
+    """
+    DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/
+    Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push
+    notification.
+    Only the event organizer (creador) may call this endpoint.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, eu_id, solicitud_id):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=eu_id)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        solicitud = get_object_or_404(
+            SolicitudAcceso, pk=solicitud_id, evento_usuario=evento_usuario
+        )
+        if solicitud.estado != "aceptada":
+            return Response(
+                {"error": "Solo se pueden cancelar participantes aceptados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        solicitante = solicitud.solicitante
+        evento = evento_usuario.evento
+
+        with transaction.atomic():
+            Asistencia.objects.filter(user=solicitante, evento=evento).delete()
+            solicitud.delete()
+
+        # Notify participant (fire-and-forget)
+        try:
+            send_push_notification(
+                user=solicitante,
+                title="L'Aplec",
+                body=f"Has sido eliminado del evento {evento.titulo}",
+                n_type="decision",
+                data={
+                    "type": "participante_cancelado",
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
+                event=evento,
+            )
+        except Exception as e:
+            logger.warning("Error enviando notificación de cancelación: %s", e)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -2,9 +2,11 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../gen_l10n/app_localizations.dart';
+import '../../providers/event_provider.dart';
 import '../../providers/saved_events_provider.dart';
 import '../../models/event_model.dart';
 import '../../utils/constants.dart';
+import '../event_detail_screen.dart';
 
 class SavedEventsScreen extends StatefulWidget {
   const SavedEventsScreen({super.key});
@@ -20,6 +22,29 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
     });
+  }
+
+  Future<void> _navigateToDetail(EventModel event) async {
+    final eventProvider = context.read<EventProvider>();
+    final fullEvent = await eventProvider.getEventById(event.id);
+    if (!mounted) return;
+    if (fullEvent != null) {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => EventDetailScreen(
+            event: fullEvent,
+            isPrivate: fullEvent.isPrivate,
+          ),
+        ),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context)!.noPodenCarregarDetalls),
+        ),
+      );
+    }
   }
 
   @override
@@ -185,7 +210,14 @@ class _SavedEventsScreenState extends State<SavedEventsScreen> {
                     event.id,
                   );
                 },
-                child: _SavedEventCard(event: event),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    onTap: () => _navigateToDetail(event),
+                    borderRadius: BorderRadius.circular(16),
+                    child: _SavedEventCard(event: event),
+                  ),
+                ),
               );
             },
           );
@@ -309,7 +341,10 @@ class _SavedEventCard extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 12),
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: Icon(Icons.chevron_right, color: Colors.grey.shade400),
+          ),
         ],
       ),
     );

@@ -255,7 +255,44 @@
   "cancelarInscripcioMissatge": "Segur que vols desapuntar-te d'aquest esdeveniment?",
   "confirmar": "Confirmar",
   "errorCancellarInscripcio": "No s'ha pogut cancel·lar la inscripció.",
+  "inscripcioCancelada": "Inscripció cancel·lada correctament",
 
+  "solicitudEnviadaAmbNotificacio": "T'avisarem quan l'organitzador respongui. Si t'accepten, ho veuràs a Pròxims.",
+  "participants": "Participants",
+  "tots": "Tots",
+  "acceptats": "Acceptats",
+  "pendents": "Pendents",
+  "rebutjats": "Rebutjats",
+  "noHiHaParticipants": "No hi ha participants en aquest filtre",
+  "escanejar": "Escanejar",
+
+  "mostrarEntrada": "Mostrar entrada",
+  "entradaValida": "Entrada vàlida",
+  "entradaJaEscanejada": "Ja escanejada",
+  "entradaInvalida": "Entrada invàlida",
+  "continuar": "Continuar",
+  "escanejarEntrades": "Escanejar entrades",
+  "esperantCodiQR": "Esperant codi QR...",
+
+  "solicitudAcceptadaNotificacio": "Has estat acceptat/da a {eventTitle}. Ja pots veure la teva entrada a Pròxims.",
+  "@solicitudAcceptadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "solicitudRebutjadaNotificacio": "La teva sol·licitud per a {eventTitle} no ha estat acceptada.",
+  "@solicitudRebutjadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "noHiHaNotificacions": "No tens notificacions",
+  "marcadaComLlegida": "Marcada com a llegida",
+
+  "ubicacioEsdeveniment": "Ubicació de l'esdeveniment",
+  "tocaElMapa": "Pots tocar el mapa per ajustar la ubicació exacta.",
+  "entradaValidada": "Entrada validada ✓",
+  "apuntaAlCodiQR": "Apunta al codi QR",
+  "codiEsdeveniment": "Codi de l'esdeveniment",
+  "unirsPerCodi": "Unir-se per codi",
+  "cercaEsdevenimentPrivat": "Cerca esdeveniment privat",
+  "buscar": "Buscar",
   "configuracioNotificacions": "Configuració de notificacions",
   "solicitudsAcceso": "Sol·licituds d'accés",
   "recordatoris": "Recordatoris",
@@ -272,6 +309,32 @@
   "@faHores": { "placeholders": { "h": { "type": "int" } } },
   "faDies": "Fa {d} dies",
   "@faDies": { "placeholders": { "d": { "type": "int" } } },
+
+  "buscarDireccio": "Cerca adreça...",
+  "seleccionaUnaDireccio": "Selecciona una adreça de la llista.",
+
+  "esdevenimentsPrivats": "Esdeveniments privats",
+  "lesMevesEntrades": "Les meves entrades",
+  "veureLaEntrada": "Veure entrada",
+  "noTensEntrades": "No tens cap entrada privada pendent.",
+
+  "gestionarElMeuEvent": "Gestionar el meu esdeveniment",
+  "compartirCodiAcces": "Compartir codi d'accés",
+  "compartirCodiDescripcio": "Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l'esdeveniment.",
+  "codiCopiat": "Codi copiat al porta-retalls",
+  "copiarCodi": "Copiar codi",
+  "solicitudsPendents": "{count, plural, =0{Cap sol·licitud pendent} one{1 sol·licitud pendent} other{{count} sol·licituds pendents}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{Cap participant} one{1 participant} other{{count} participants}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "seccioGeneral": "General",
   "seccioUbicacio": "Ubicació",
   "seccioSeguretat": "Seguretat",
@@ -313,6 +376,5 @@
   "scoreEsdeveniments": "{score} esdeveniments",
   "@scoreEsdeveniments": {
     "placeholders": { "score": { "type": "int" } }
-  },
-  "ubicacioEsdeveniment": "Ubicació de l'esdeveniment"
+  }
 }

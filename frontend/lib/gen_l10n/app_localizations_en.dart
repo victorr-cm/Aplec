@@ -694,6 +694,95 @@ class AppLocalizationsEn extends AppLocalizations {
   String get errorCancellarInscripcio => 'Could not cancel the registration.';
 
   @override
+  String get inscripcioCancelada => 'Registration cancelled successfully';
+
+  @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'We\'ll notify you when the organiser responds. If accepted, you\'ll find it in Upcoming.';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get tots => 'All';
+
+  @override
+  String get acceptats => 'Accepted';
+
+  @override
+  String get pendents => 'Pending';
+
+  @override
+  String get rebutjats => 'Rejected';
+
+  @override
+  String get noHiHaParticipants => 'No participants in this filter';
+
+  @override
+  String get escanejar => 'Scan';
+
+  @override
+  String get mostrarEntrada => 'Show ticket';
+
+  @override
+  String get entradaValida => 'Valid ticket';
+
+  @override
+  String get entradaJaEscanejada => 'Already scanned';
+
+  @override
+  String get entradaInvalida => 'Invalid ticket';
+
+  @override
+  String get continuar => 'Continue';
+
+  @override
+  String get escanejarEntrades => 'Scan tickets';
+
+  @override
+  String get esperantCodiQR => 'Waiting for QR code...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'You\'ve been accepted to $eventTitle. You can now view your ticket in Upcoming.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'Your request for $eventTitle was not accepted.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No notifications yet';
+
+  @override
+  String get marcadaComLlegida => 'Marked as read';
+
+  @override
+  String get ubicacioEsdeveniment => 'Event location';
+
+  @override
+  String get tocaElMapa => 'Pots tocar el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get entradaValidada => 'Entrada validada ✓';
+
+  @override
+  String get apuntaAlCodiQR => 'Apunta al codi QR';
+
+  @override
+  String get codiEsdeveniment => 'Codi de l\'esdeveniment';
+
+  @override
+  String get unirsPerCodi => 'Unir-se per codi';
+
+  @override
+  String get cercaEsdevenimentPrivat => 'Cerca esdeveniment privat';
+
+  @override
+  String get buscar => 'Buscar';
+
+  @override
   String get configuracioNotificacions => 'Notification settings';
 
   @override
@@ -734,6 +823,64 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String faDies(int d) {
     return '$d days ago';
+  }
+
+  @override
+  String get buscarDireccio => 'Search address...';
+
+  @override
+  String get seleccionaUnaDireccio => 'Select an address from the list.';
+
+  @override
+  String get esdevenimentsPrivats => 'Private events';
+
+  @override
+  String get lesMevesEntrades => 'My tickets';
+
+  @override
+  String get veureLaEntrada => 'View ticket';
+
+  @override
+  String get noTensEntrades => 'You have no pending private tickets.';
+
+  @override
+  String get gestionarElMeuEvent => 'Manage my event';
+
+  @override
+  String get compartirCodiAcces => 'Share access code';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Share this code so other users can request to join the event.';
+
+  @override
+  String get codiCopiat => 'Code copied to clipboard';
+
+  @override
+  String get copiarCodi => 'Copy code';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count pending requests',
+      one: '1 pending request',
+      zero: 'No pending requests',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+      zero: 'No participants',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -836,7 +983,4 @@ class AppLocalizationsEn extends AppLocalizations {
   String scoreEsdeveniments(int score) {
     return '$score events';
   }
-
-  @override
-  String get ubicacioEsdeveniment => 'Event location';
 }

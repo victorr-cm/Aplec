@@ -255,6 +255,35 @@
   "cancelarInscripcioMissatge": "Are you sure you want to cancel your registration for this event?",
   "confirmar": "Confirm",
   "errorCancellarInscripcio": "Could not cancel the registration.",
+  "inscripcioCancelada": "Registration cancelled successfully",
+
+  "solicitudEnviadaAmbNotificacio": "We'll notify you when the organiser responds. If accepted, you'll find it in Upcoming.",
+  "participants": "Participants",
+  "tots": "All",
+  "acceptats": "Accepted",
+  "pendents": "Pending",
+  "rebutjats": "Rejected",
+  "noHiHaParticipants": "No participants in this filter",
+  "escanejar": "Scan",
+
+  "mostrarEntrada": "Show ticket",
+  "entradaValida": "Valid ticket",
+  "entradaJaEscanejada": "Already scanned",
+  "entradaInvalida": "Invalid ticket",
+  "continuar": "Continue",
+  "escanejarEntrades": "Scan tickets",
+  "esperantCodiQR": "Waiting for QR code...",
+
+  "solicitudAcceptadaNotificacio": "You've been accepted to {eventTitle}. You can now view your ticket in Upcoming.",
+  "@solicitudAcceptadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "solicitudRebutjadaNotificacio": "Your request for {eventTitle} was not accepted.",
+  "@solicitudRebutjadaNotificacio": {
+    "placeholders": { "eventTitle": { "type": "String" } }
+  },
+  "noHiHaNotificacions": "No notifications yet",
+  "marcadaComLlegida": "Marked as read",
 
   "configuracioNotificacions": "Notification settings",
   "solicitudsAcceso": "Access requests",
@@ -271,8 +300,33 @@
   "faHores": "{h} h ago",
   "@faHores": { "placeholders": { "h": { "type": "int" } } },
   "faDies": "{d} days ago",
-  "@faDies": { "placeholders": { "d": { "type": "int" } } }
-,
+  "@faDies": { "placeholders": { "d": { "type": "int" } } },
+
+  "buscarDireccio": "Search address...",
+  "seleccionaUnaDireccio": "Select an address from the list.",
+
+  "esdevenimentsPrivats": "Private events",
+  "lesMevesEntrades": "My tickets",
+  "veureLaEntrada": "View ticket",
+  "noTensEntrades": "You have no pending private tickets.",
+
+  "gestionarElMeuEvent": "Manage my event",
+  "compartirCodiAcces": "Share access code",
+  "compartirCodiDescripcio": "Share this code so other users can request to join the event.",
+  "codiCopiat": "Code copied to clipboard",
+  "copiarCodi": "Copy code",
+  "solicitudsPendents": "{count, plural, =0{No pending requests} one{1 pending request} other{{count} pending requests}}",
+  "@solicitudsPendents": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "participantsAcceptats": "{count, plural, =0{No participants} one{1 participant} other{{count} participants}}",
+  "@participantsAcceptats": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
   "seccioGeneral": "General",
   "seccioUbicacio": "Location",
   "seccioSeguretat": "Security",

@@ -151,10 +151,10 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
     });
 
     try {
-      final address = await _geocodingService.reverseGeocode(point);
-      if (address != null && mounted) {
+      final result = await _geocodingService.reverseGeocode(point);
+      if (result != null && mounted) {
         setState(() {
-          _addressController.text = address;
+          _addressController.text = result.address;
         });
       }
     } catch (_) {

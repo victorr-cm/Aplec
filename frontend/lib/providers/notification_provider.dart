@@ -16,7 +16,6 @@ class NotificationProvider extends ChangeNotifier {
   int get unreadCount => _notifications.where((n) => !n.isRead).length;
   bool get hasNew => unreadCount > 0;
 
-  // Preferencias
   Map<String, bool> _settings = {
     'solicitud': true,
     'recordatorio': true,
@@ -59,6 +58,28 @@ class NotificationProvider extends ChangeNotifier {
 
   Future<void> refresh() => _poll();
 
+  Future<void> fetchNotifications() => _poll();
+
+  Future<void> markAsRead(int id) async {
+    try {
+      await _service.markAsRead(id);
+      _notifications = _notifications
+          .map(
+            (n) => n.id == id
+                ? NotificationModel(
+                    id: n.id,
+                    type: n.type,
+                    message: n.message,
+                    isRead: true,
+                    createdAt: n.createdAt,
+                  )
+                : n,
+          )
+          .toList();
+      notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> markAllSeen() async {
     if (unreadCount == 0) return;
     final success = await _service.markAllAsRead();
@@ -79,7 +100,6 @@ class NotificationProvider extends ChangeNotifier {
     }
   }
 
-  // --- Settings ---
   Future<void> loadSettings() async {
     _isLoadingSettings = true;
     notifyListeners();
@@ -106,7 +126,6 @@ class NotificationProvider extends ChangeNotifier {
 
     final success = await _service.updateSettings(_settings);
     if (!success) {
-      // Revert if failed
       _settings = oldSettings;
       notifyListeners();
       return false;
