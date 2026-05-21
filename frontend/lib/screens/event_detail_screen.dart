@@ -378,10 +378,43 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _handleButtonPress(AppLocalizations l10n) async {
-    if (!widget.isPrivate) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.proxIamentDisponible)));
+    final eventToShow = _detailedEvent ?? widget.event;
+    final isEventPrivate = eventToShow.isPrivate || widget.isPrivate;
+
+    if (!isEventPrivate) {
+      final urlEntrades = eventToShow.urlEntrades;
+      final urlWeb = eventToShow.urlWeb;
+
+      final String? targetUrl = (urlEntrades != null && urlEntrades.trim().isNotEmpty)
+          ? urlEntrades
+          : ((urlWeb != null && urlWeb.trim().isNotEmpty) ? urlWeb : null);
+
+      if (targetUrl != null) {
+        final uri = Uri.tryParse(targetUrl);
+        if (uri != null) {
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Error: ${e.toString()}')),
+              );
+            }
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(l10n.noWebAssociada)),
+            );
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(l10n.noWebAssociada)),
+          );
+        }
+      }
       return;
     }
 

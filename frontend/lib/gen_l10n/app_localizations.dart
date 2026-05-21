@@ -724,6 +724,12 @@ abstract class AppLocalizations {
   /// **'Reservar / Entrades'**
   String get reservarEntrades;
 
+  /// No description provided for @noWebAssociada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Aquest esdeveniment no té cap web associada.'**
+  String get noWebAssociada;
+
   /// No description provided for @assistire.
   ///
   /// In ca, this message translates to:
