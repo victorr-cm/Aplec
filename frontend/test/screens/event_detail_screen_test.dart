@@ -123,7 +123,9 @@ void main() {
   });
 
   group('EventDetailScreen — Ticket Button Redirection', () {
-    testWidgets('TC-EDS-04: redirects to urlEntrades if available', (tester) async {
+    testWidgets('TC-EDS-04: redirects to urlEntrades if available', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -141,19 +143,27 @@ void main() {
         isPrivate: false,
       );
 
-      when(() => mockUrlLauncher.launchUrl(any(), any())).thenAnswer((_) async => true);
+      when(
+        () => mockUrlLauncher.launchUrl(any(), any()),
+      ).thenAnswer((_) async => true);
 
-      await tester.pumpWidget(_buildScreenWithEvent(eventWithEntrades, isAttending: false));
+      await tester.pumpWidget(
+        _buildScreenWithEvent(eventWithEntrades, isAttending: false),
+      );
       await tester.pump();
 
       await tester.ensureVisible(find.text('Reservar / Entradas'));
       await tester.tap(find.text('Reservar / Entradas'));
       await tester.pumpAndSettle();
 
-      verify(() => mockUrlLauncher.launchUrl('https://tickets.example.com', any())).called(1);
+      verify(
+        () => mockUrlLauncher.launchUrl('https://tickets.example.com', any()),
+      ).called(1);
     });
 
-    testWidgets('TC-EDS-05: redirects to urlWeb if urlEntrades is empty/null', (tester) async {
+    testWidgets('TC-EDS-05: redirects to urlWeb if urlEntrades is empty/null', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(800, 1600);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(tester.view.resetPhysicalSize);
@@ -170,43 +180,57 @@ void main() {
         isPrivate: false,
       );
 
-      when(() => mockUrlLauncher.launchUrl(any(), any())).thenAnswer((_) async => true);
+      when(
+        () => mockUrlLauncher.launchUrl(any(), any()),
+      ).thenAnswer((_) async => true);
 
-      await tester.pumpWidget(_buildScreenWithEvent(eventWithWeb, isAttending: false));
-      await tester.pump();
-
-      await tester.ensureVisible(find.text('Reservar / Entradas'));
-      await tester.tap(find.text('Reservar / Entradas'));
-      await tester.pumpAndSettle();
-
-      verify(() => mockUrlLauncher.launchUrl('https://web.example.com', any())).called(1);
-    });
-
-    testWidgets('TC-EDS-06: shows Coming soon snackbar if neither url is available', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
-
-      const eventNoUrls = EventModel(
-        id: '45',
-        title: 'Event No Urls',
-        date: '2026-06-01',
-        imageUrl: '',
-        location: 'Barcelona',
-        category: 'Música',
-        isPrivate: false,
+      await tester.pumpWidget(
+        _buildScreenWithEvent(eventWithWeb, isAttending: false),
       );
-
-      await tester.pumpWidget(_buildScreenWithEvent(eventNoUrls, isAttending: false));
       await tester.pump();
 
       await tester.ensureVisible(find.text('Reservar / Entradas'));
       await tester.tap(find.text('Reservar / Entradas'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Este evento no tiene ninguna web asociada.'), findsOneWidget);
-      verifyNever(() => mockUrlLauncher.launchUrl(any(), any()));
+      verify(
+        () => mockUrlLauncher.launchUrl('https://web.example.com', any()),
+      ).called(1);
     });
+
+    testWidgets(
+      'TC-EDS-06: shows Coming soon snackbar if neither url is available',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        const eventNoUrls = EventModel(
+          id: '45',
+          title: 'Event No Urls',
+          date: '2026-06-01',
+          imageUrl: '',
+          location: 'Barcelona',
+          category: 'Música',
+          isPrivate: false,
+        );
+
+        await tester.pumpWidget(
+          _buildScreenWithEvent(eventNoUrls, isAttending: false),
+        );
+        await tester.pump();
+
+        await tester.ensureVisible(find.text('Reservar / Entradas'));
+        await tester.tap(find.text('Reservar / Entradas'));
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('Este evento no tiene ninguna web asociada.'),
+          findsOneWidget,
+        );
+        verifyNever(() => mockUrlLauncher.launchUrl(any(), any()));
+      },
+    );
   });
 }

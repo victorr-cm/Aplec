@@ -423,7 +423,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       final urlEntrades = eventToShow.urlEntrades;
       final urlWeb = eventToShow.urlWeb;
 
-      final String? targetUrl = (urlEntrades != null && urlEntrades.trim().isNotEmpty)
+      final String? targetUrl =
+          (urlEntrades != null && urlEntrades.trim().isNotEmpty)
           ? urlEntrades
           : ((urlWeb != null && urlWeb.trim().isNotEmpty) ? urlWeb : null);
 
@@ -434,23 +435,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
           } catch (e) {
             if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Error: ${e.toString()}')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
             }
           }
         } else {
           if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(l10n.noWebAssociada)),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
           }
         }
       } else {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(l10n.noWebAssociada)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
         }
       }
       return;
