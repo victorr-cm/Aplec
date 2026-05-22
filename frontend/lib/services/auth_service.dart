@@ -401,8 +401,10 @@ class AuthService {
     try {
       final body = jsonDecode(response.body);
       final detail = body['detail']?.toString() ?? '';
-      if (detail.contains('inválido') || detail.contains('expirado')) {
-        return 'Código inválido o expirado.';
+      if (detail.contains('incorrecto') ||
+          detail.contains('inválido') ||
+          detail.contains('expirado')) {
+        return detail;
       }
 
       const fieldMessages = {

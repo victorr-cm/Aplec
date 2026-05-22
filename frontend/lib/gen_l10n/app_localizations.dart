@@ -220,6 +220,24 @@ abstract class AppLocalizations {
   /// **'Si el correu està registrat, rebràs un codi aviat.'**
   String get emailRecuperacioEnviat;
 
+  /// No description provided for @ultimCodiRecuperacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Si demanes el codi diverses vegades, només val el de l\'últim correu.'**
+  String get ultimCodiRecuperacio;
+
+  /// No description provided for @reenviarCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Reenviar codi'**
+  String get reenviarCodi;
+
+  /// No description provided for @codiReenviat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Hem enviat un codi nou al teu correu.'**
+  String get codiReenviat;
+
   /// No description provided for @contrasenyaRestablerta.
   ///
   /// In ca, this message translates to:

@@ -72,6 +72,16 @@ class AppLocalizationsCa extends AppLocalizations {
       'Si el correu està registrat, rebràs un codi aviat.';
 
   @override
+  String get ultimCodiRecuperacio =>
+      'Si demanes el codi diverses vegades, només val el de l\'últim correu.';
+
+  @override
+  String get reenviarCodi => 'Reenviar codi';
+
+  @override
+  String get codiReenviat => 'Hem enviat un codi nou al teu correu.';
+
+  @override
   String get contrasenyaRestablerta =>
       'Contrasenya restablerta. Ja pots iniciar sessió.';
 

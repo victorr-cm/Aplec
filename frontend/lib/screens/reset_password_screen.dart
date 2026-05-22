@@ -22,9 +22,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
   final _authService = AuthService();
 
   bool _isLoading = false;
+  bool _isResending = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   String? _errorMessage;
+
+  bool get _isBusy => _isLoading || _isResending;
 
   @override
   void dispose() {
@@ -32,6 +35,35 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _resendCode() async {
+    setState(() {
+      _isResending = true;
+      _errorMessage = null;
+    });
+
+    final result = await _authService.requestPasswordReset(widget.email);
+
+    if (!mounted) return;
+
+    setState(() => _isResending = false);
+
+    final l10n = AppLocalizations.of(context)!;
+    if (result['success'] == true) {
+      _codeController.clear();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(l10n.codiReenviat, style: GoogleFonts.outfit()),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        ),
+      );
+    } else {
+      setState(() {
+        _errorMessage = result['message'] as String?;
+      });
+    }
   }
 
   Future<void> _submit() async {
@@ -42,9 +74,12 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
       _errorMessage = null;
     });
 
+    final rawCode = _codeController.text.replaceAll(RegExp(r'\D'), '');
+    final code = rawCode.length <= 6 ? rawCode.padLeft(6, '0') : rawCode;
+
     final result = await _authService.confirmPasswordReset(
       email: widget.email,
-      code: _codeController.text.trim(),
+      code: code,
       newPassword: _passwordController.text,
       confirmPassword: _confirmPasswordController.text,
     );
@@ -116,6 +151,15 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     fontSize: 14,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.ultimCodiRecuperacio,
+                  style: GoogleFonts.outfit(
+                    color: Colors.orange.shade800,
+                    fontSize: 13,
+                    height: 1.3,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 if (_errorMessage != null) ...[
                   Container(
@@ -172,6 +216,27 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                     }
                     return null;
                   },
+                ),
+                const SizedBox(height: 4),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: _isBusy ? null : _resendCode,
+                    icon: _isResending
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.refresh, size: 20),
+                    label: Text(
+                      l10n.reenviarCodi,
+                      style: GoogleFonts.outfit(fontWeight: FontWeight.w500),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(
@@ -254,7 +319,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                 ),
                 const SizedBox(height: 32),
                 ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
+                  onPressed: _isBusy ? null : _submit,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
                     foregroundColor: Colors.white,

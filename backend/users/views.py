@@ -1,5 +1,6 @@
 import logging
 import re
+import threading
 import uuid
 
 from google.auth.transport import requests as google_requests
@@ -9,6 +10,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.conf import settings
 from django.core.files.storage import default_storage
+from django.utils import timezone
 
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -37,6 +39,19 @@ from .serializers import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _send_password_reset_email_task(user_id: int, code: str) -> None:
+    """Envía el email en segundo plano para no bloquear la respuesta HTTP."""
+    user = User.objects.filter(pk=user_id).first()
+    if user is None:
+        return
+    if not send_password_reset_email(user, code):
+        logger.warning(
+            "No se pudo enviar el email de recuperación a %s. " "Código (solo desarrollo): %s",
+            user.email,
+            code,
+        )
 
 
 def _get_user_by_login_identifier(identifier: str) -> User | None:
@@ -115,7 +130,11 @@ class PasswordResetRequestView(APIView):
 
         if user is not None:
             code = create_password_reset_token(user)
-            send_password_reset_email(user, code)
+            threading.Thread(
+                target=_send_password_reset_email_task,
+                args=(user.pk, code),
+                daemon=True,
+            ).start()
 
         return Response(
             {"detail": PASSWORD_RESET_SUCCESS_MSG},
@@ -143,8 +162,24 @@ class PasswordResetConfirmView(APIView):
 
         token = verify_reset_code(user, serializer.validated_data["code"])
         if token is None:
+            has_active = user.password_reset_tokens.filter(
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            ).exists()
+            if has_active:
+                detail = (
+                    "Código incorrecto. Usa el último código recibido "
+                    "(si pediste otro, el anterior ya no vale)."
+                )
+            else:
+                detail = "Código inválido o expirado. Solicita uno nuevo."
+            logger.warning(
+                "Confirmación de reset fallida para %s (token activo: %s)",
+                user.email,
+                has_active,
+            )
             return Response(
-                {"detail": "Código inválido o expirado."},
+                {"detail": detail},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

@@ -15,8 +15,16 @@ CODE_LENGTH = 6
 CODE_EXPIRY = timedelta(hours=1)
 
 
+def normalize_reset_code(code: str) -> str:
+    """Normaliza el código: solo dígitos y 6 caracteres (rellena ceros a la izquierda)."""
+    digits = "".join(ch for ch in code.strip() if ch.isdigit())
+    if not digits or len(digits) > CODE_LENGTH:
+        return digits
+    return digits.zfill(CODE_LENGTH)
+
+
 def _hash_code(code: str) -> str:
-    return hashlib.sha256(code.encode()).hexdigest()
+    return hashlib.sha256(normalize_reset_code(code).encode()).hexdigest()
 
 
 def generate_reset_code() -> str:
@@ -37,7 +45,10 @@ def create_password_reset_token(user: User) -> str:
 
 
 def verify_reset_code(user: User, code: str) -> PasswordResetToken | None:
-    token_hash = _hash_code(code.strip())
+    normalized = normalize_reset_code(code)
+    if len(normalized) != CODE_LENGTH:
+        return None
+    token_hash = _hash_code(normalized)
     return (
         PasswordResetToken.objects.filter(
             user=user,

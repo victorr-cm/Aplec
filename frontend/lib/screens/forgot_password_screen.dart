@@ -95,6 +95,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     height: 1.4,
                   ),
                 ),
+                const SizedBox(height: 8),
+                Text(
+                  l10n.ultimCodiRecuperacio,
+                  style: GoogleFonts.outfit(
+                    color: Colors.orange.shade800,
+                    fontSize: 13,
+                    height: 1.3,
+                  ),
+                ),
                 const SizedBox(height: 24),
                 if (_errorMessage != null) ...[
                   Container(
