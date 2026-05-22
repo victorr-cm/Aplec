@@ -172,6 +172,96 @@ abstract class AppLocalizations {
   /// **'Pròximament disponible'**
   String get proxIamentDisponible;
 
+  /// No description provided for @recuperarContrasenya.
+  ///
+  /// In ca, this message translates to:
+  /// **'Recuperar contrasenya'**
+  String get recuperarContrasenya;
+
+  /// No description provided for @recuperarContrasenyaDescripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Introdueix el correu del teu compte i t\'enviarem un codi de 6 dígits.'**
+  String get recuperarContrasenyaDescripcio;
+
+  /// No description provided for @enviarCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Enviar codi'**
+  String get enviarCodi;
+
+  /// No description provided for @codiRecuperacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi de verificació'**
+  String get codiRecuperacio;
+
+  /// No description provided for @codiRecuperacioHint.
+  ///
+  /// In ca, this message translates to:
+  /// **'000000'**
+  String get codiRecuperacioHint;
+
+  /// No description provided for @restablirContrasenya.
+  ///
+  /// In ca, this message translates to:
+  /// **'Restablir contrasenya'**
+  String get restablirContrasenya;
+
+  /// No description provided for @restablirContrasenyaDescripcio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Introdueix el codi que has rebut i la nova contrasenya.'**
+  String get restablirContrasenyaDescripcio;
+
+  /// No description provided for @emailRecuperacioEnviat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Si el correu està registrat, rebràs un codi aviat.'**
+  String get emailRecuperacioEnviat;
+
+  /// No description provided for @ultimCodiRecuperacio.
+  ///
+  /// In ca, this message translates to:
+  /// **'Si demanes el codi diverses vegades, només val el de l\'últim correu.'**
+  String get ultimCodiRecuperacio;
+
+  /// No description provided for @reenviarCodi.
+  ///
+  /// In ca, this message translates to:
+  /// **'Reenviar codi'**
+  String get reenviarCodi;
+
+  /// No description provided for @codiReenviat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Hem enviat un codi nou al teu correu.'**
+  String get codiReenviat;
+
+  /// No description provided for @contrasenyaRestablerta.
+  ///
+  /// In ca, this message translates to:
+  /// **'Contrasenya restablerta. Ja pots iniciar sessió.'**
+  String get contrasenyaRestablerta;
+
+  /// No description provided for @codiInvalidOExpirat.
+  ///
+  /// In ca, this message translates to:
+  /// **'Codi invàlid o caducat.'**
+  String get codiInvalidOExpirat;
+
+  /// No description provided for @introdueixEmailValid.
+  ///
+  /// In ca, this message translates to:
+  /// **'Introdueix un correu electrònic vàlid.'**
+  String get introdueixEmailValid;
+
+  /// No description provided for @tornarAlLogin.
+  ///
+  /// In ca, this message translates to:
+  /// **'Tornar a l\'inici de sessió'**
+  String get tornarAlLogin;
+
   /// No description provided for @entrar.
   ///
   /// In ca, this message translates to:

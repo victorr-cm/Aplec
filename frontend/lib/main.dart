@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/screens/login_screen.dart';
 import 'package:aplec/screens/register_screen.dart';
+import 'package:aplec/screens/forgot_password_screen.dart';
+import 'package:aplec/screens/reset_password_screen.dart';
 import 'package:aplec/screens/main_screen.dart';
 import 'package:aplec/screens/location_permission_screen.dart';
 import 'package:aplec/screens/swipe_feed/swipe_feed_screen.dart';
@@ -205,6 +207,11 @@ class _AplecAppState extends State<AplecApp> {
       routes: {
         '/': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
+        '/forgot-password': (context) => const ForgotPasswordScreen(),
+        '/reset-password': (context) {
+          final email = ModalRoute.of(context)!.settings.arguments as String?;
+          return ResetPasswordScreen(email: email ?? '');
+        },
         '/location_permission': (context) => const LocationPermissionScreen(),
         '/home': (context) => const MainScreen(),
         '/swipe-feed': (context) => const SwipeFeedScreen(),

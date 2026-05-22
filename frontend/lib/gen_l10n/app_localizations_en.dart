@@ -45,6 +45,55 @@ class AppLocalizationsEn extends AppLocalizations {
   String get proxIamentDisponible => 'Coming soon';
 
   @override
+  String get recuperarContrasenya => 'Reset password';
+
+  @override
+  String get recuperarContrasenyaDescripcio =>
+      'Enter your account email and we\'ll send you a 6-digit code.';
+
+  @override
+  String get enviarCodi => 'Send code';
+
+  @override
+  String get codiRecuperacio => 'Verification code';
+
+  @override
+  String get codiRecuperacioHint => '000000';
+
+  @override
+  String get restablirContrasenya => 'Reset password';
+
+  @override
+  String get restablirContrasenyaDescripcio =>
+      'Enter the code you received and your new password.';
+
+  @override
+  String get emailRecuperacioEnviat =>
+      'If the email is registered, you\'ll receive a code shortly.';
+
+  @override
+  String get ultimCodiRecuperacio =>
+      'If you request the code more than once, only the latest email counts.';
+
+  @override
+  String get reenviarCodi => 'Resend code';
+
+  @override
+  String get codiReenviat => 'We\'ve sent a new code to your email.';
+
+  @override
+  String get contrasenyaRestablerta => 'Password reset. You can now log in.';
+
+  @override
+  String get codiInvalidOExpirat => 'Invalid or expired code.';
+
+  @override
+  String get introdueixEmailValid => 'Enter a valid email address.';
+
+  @override
+  String get tornarAlLogin => 'Back to login';
+
+  @override
   String get entrar => 'Login';
 
   @override

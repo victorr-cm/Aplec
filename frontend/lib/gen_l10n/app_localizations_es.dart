@@ -45,6 +45,56 @@ class AppLocalizationsEs extends AppLocalizations {
   String get proxIamentDisponible => 'Próximamente disponible';
 
   @override
+  String get recuperarContrasenya => 'Recuperar contraseña';
+
+  @override
+  String get recuperarContrasenyaDescripcio =>
+      'Introduce el correo de tu cuenta y te enviaremos un código de 6 dígitos.';
+
+  @override
+  String get enviarCodi => 'Enviar código';
+
+  @override
+  String get codiRecuperacio => 'Código de verificación';
+
+  @override
+  String get codiRecuperacioHint => '000000';
+
+  @override
+  String get restablirContrasenya => 'Restablecer contraseña';
+
+  @override
+  String get restablirContrasenyaDescripcio =>
+      'Introduce el código que recibiste y tu nueva contraseña.';
+
+  @override
+  String get emailRecuperacioEnviat =>
+      'Si el correo está registrado, recibirás un código en breve.';
+
+  @override
+  String get ultimCodiRecuperacio =>
+      'Si pides el código varias veces, solo vale el del último correo.';
+
+  @override
+  String get reenviarCodi => 'Reenviar código';
+
+  @override
+  String get codiReenviat => 'Hemos enviado un nuevo código a tu correo.';
+
+  @override
+  String get contrasenyaRestablerta =>
+      'Contraseña restablecida. Ya puedes iniciar sesión.';
+
+  @override
+  String get codiInvalidOExpirat => 'Código inválido o expirado.';
+
+  @override
+  String get introdueixEmailValid => 'Introduce un correo electrónico válido.';
+
+  @override
+  String get tornarAlLogin => 'Volver al inicio de sesión';
+
+  @override
   String get entrar => 'Ingresar';
 
   @override
