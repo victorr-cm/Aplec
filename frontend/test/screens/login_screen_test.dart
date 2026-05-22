@@ -325,14 +325,33 @@ void main() {
   });
 
   group('Forgot password', () {
-    testWidgets('should show snackbar when tapped', (tester) async {
-      await tester.pumpWidget(buildLoginScreen());
+    testWidgets('should navigate to forgot password screen when tapped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
+          locale: const Locale('es'),
+          home: const LoginScreen(),
+          routes: {
+            '/forgot-password': (context) => const Scaffold(
+              body: Center(child: Text('Forgot Password Screen')),
+            ),
+          },
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('¿Olvidaste tu contraseña?'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Próximamente disponible'), findsOneWidget);
+      expect(find.text('Forgot Password Screen'), findsOneWidget);
     });
   });
 

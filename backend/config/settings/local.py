@@ -24,8 +24,9 @@ DATABASES = {
 # CORS — permitir todo en desarrollo
 CORS_ALLOW_ALL_ORIGINS = True
 
-# Email — consola en desarrollo
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Email — SMTP si está en .env (base.py); si no, consola en desarrollo
+if not env("EMAIL_BACKEND") and not env("EMAIL_HOST"):
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 
 # Media files — almacenamiento local en desarrollo
 # Carpeta donde Django guardará los archivos subidos por usuarios (imágenes, etc.)

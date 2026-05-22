@@ -14,7 +14,8 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from events.models import Categoria
-from users.models import User
+from users.models import PasswordResetToken, User
+from users.password_reset import create_password_reset_token
 
 MEDIA_ROOT_TESTS = tempfile.mkdtemp()
 
@@ -241,6 +242,76 @@ class TokenRefreshViewTest(_AuthMixin, APITestCase):
     def test_refresh_invalid_token(self):
         resp = self.client.post(self.URL, {"refresh": "bad-token"})
         self.assertEqual(resp.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class PasswordResetViewTest(_AuthMixin, APITestCase):
+    REQUEST_URL = "/api/auth/password-reset/"
+    CONFIRM_URL = "/api/auth/password-reset/confirm/"
+
+    def setUp(self):
+        self.user = self._create_user()
+
+    @patch("users.views.send_password_reset_email", return_value=True)
+    def test_request_reset_sends_email(self, mock_send):
+        resp = self.client.post(
+            self.REQUEST_URL,
+            {"email": "user@example.com"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        mock_send.assert_called_once()
+        self.assertEqual(PasswordResetToken.objects.filter(user=self.user).count(), 1)
+
+    @patch("users.views.send_password_reset_email", return_value=True)
+    def test_request_reset_unknown_email_same_response(self, mock_send):
+        resp = self.client.post(
+            self.REQUEST_URL,
+            {"email": "unknown@example.com"},
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        mock_send.assert_not_called()
+
+    @patch("users.views.send_password_reset_email", return_value=True)
+    def test_confirm_reset_success(self, _mock_send):
+        code = create_password_reset_token(self.user)
+        resp = self.client.post(
+            self.CONFIRM_URL,
+            {
+                "email": "user@example.com",
+                "code": code,
+                "new_password": "newpass12345",
+                "new_password_confirm": "newpass12345",
+            },
+        )
+        self.assertEqual(resp.status_code, status.HTTP_200_OK)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("newpass12345"))
+
+    def test_confirm_reset_invalid_code(self):
+        create_password_reset_token(self.user)
+        resp = self.client.post(
+            self.CONFIRM_URL,
+            {
+                "email": "user@example.com",
+                "code": "000000",
+                "new_password": "newpass12345",
+                "new_password_confirm": "newpass12345",
+            },
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
+
+    @patch("users.views.send_password_reset_email", return_value=True)
+    def test_confirm_reset_password_mismatch(self, _mock_send):
+        code = create_password_reset_token(self.user)
+        resp = self.client.post(
+            self.CONFIRM_URL,
+            {
+                "email": "user@example.com",
+                "code": code,
+                "new_password": "newpass12345",
+                "new_password_confirm": "different123",
+            },
+        )
+        self.assertEqual(resp.status_code, status.HTTP_400_BAD_REQUEST)
 
 
 # ───────────────────────── Profile endpoints ─────────────────────────

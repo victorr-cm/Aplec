@@ -17,12 +17,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import User
+from .password_reset import (
+    create_password_reset_token,
+    send_password_reset_email,
+    verify_reset_code,
+)
 from .serializers import (
     AvatarSerializer,
     CategoriaBaseSerializer,
     ChangePasswordSerializer,
     GoogleAuthSerializer,
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     ProfileSerializer,
     RegisterSerializer,
     UserGustosSerializer,
@@ -85,6 +92,83 @@ class LoginView(APIView):
                     "username": user.username,
                 },
             },
+            status=status.HTTP_200_OK,
+        )
+
+
+PASSWORD_RESET_SUCCESS_MSG = (
+    "Si el correo está registrado, recibirás un código para restablecer la contraseña."
+)
+
+
+class PasswordResetRequestView(APIView):
+    """Envía un código de recuperación al email del usuario."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user is not None:
+            code = create_password_reset_token(user)
+            send_password_reset_email(user, code)
+
+        return Response(
+            {"detail": PASSWORD_RESET_SUCCESS_MSG},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmView(APIView):
+    """Restablece la contraseña con el código recibido por email."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user is None:
+            return Response(
+                {"detail": "Código inválido o expirado."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token = verify_reset_code(user, serializer.validated_data["code"])
+        if token is None:
+            return Response(
+                {"detail": "Código inválido o expirado."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from django.contrib.auth import password_validation
+
+        try:
+            password_validation.validate_password(
+                serializer.validated_data["new_password"],
+                user=user,
+            )
+        except Exception as exc:
+            return Response(
+                {"new_password": list(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password", "updated_at"])
+
+        token.is_used = True
+        token.save(update_fields=["is_used"])
+
+        return Response(
+            {"detail": "Contraseña restablecida correctamente."},
             status=status.HTTP_200_OK,
         )
 

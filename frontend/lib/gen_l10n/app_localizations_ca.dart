@@ -45,6 +45,46 @@ class AppLocalizationsCa extends AppLocalizations {
   String get proxIamentDisponible => 'Pròximament disponible';
 
   @override
+  String get recuperarContrasenya => 'Recuperar contrasenya';
+
+  @override
+  String get recuperarContrasenyaDescripcio =>
+      'Introdueix el correu del teu compte i t\'enviarem un codi de 6 dígits.';
+
+  @override
+  String get enviarCodi => 'Enviar codi';
+
+  @override
+  String get codiRecuperacio => 'Codi de verificació';
+
+  @override
+  String get codiRecuperacioHint => '000000';
+
+  @override
+  String get restablirContrasenya => 'Restablir contrasenya';
+
+  @override
+  String get restablirContrasenyaDescripcio =>
+      'Introdueix el codi que has rebut i la nova contrasenya.';
+
+  @override
+  String get emailRecuperacioEnviat =>
+      'Si el correu està registrat, rebràs un codi aviat.';
+
+  @override
+  String get contrasenyaRestablerta =>
+      'Contrasenya restablerta. Ja pots iniciar sessió.';
+
+  @override
+  String get codiInvalidOExpirat => 'Codi invàlid o caducat.';
+
+  @override
+  String get introdueixEmailValid => 'Introdueix un correu electrònic vàlid.';
+
+  @override
+  String get tornarAlLogin => 'Tornar a l\'inici de sessió';
+
+  @override
   String get entrar => 'Entrar';
 
   @override
