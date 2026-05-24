@@ -384,13 +384,19 @@ class AppLocalizationsEs extends AppLocalizations {
   String get noWebAssociada => 'Este evento no tiene ninguna web asociada.';
 
   @override
-  String get assistire => 'Asistiré';
+  String get assistire => 'Apuntarse';
 
   @override
-  String get yaAsistiras => 'Ya asistirás a este evento';
+  String get yaAsistiras => 'Ya estás apuntado a este evento';
 
   @override
   String get chatDelEsdeveniment => 'Chat del evento';
+
+  @override
+  String get guardarEsdeveniment => 'Guardar';
+
+  @override
+  String get desguardarEsdeveniment => 'Eliminar de guardados';
 
   @override
   String get solicitudEnviadaCorrectament => 'Solicitud enviada correctamente';

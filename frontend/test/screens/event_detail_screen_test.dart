@@ -75,13 +75,13 @@ void main() {
   });
 
   group('EventDetailScreen — isAttending flag', () {
-    testWidgets('TC-EDS-01: shows Assistiré button when isAttending is false', (
+    testWidgets('TC-EDS-01: shows Apuntarse button when isAttending is false', (
       tester,
     ) async {
       await tester.pumpWidget(_buildScreen(isAttending: false));
       await tester.pump(); // allow initState async
 
-      expect(find.text('Asistiré'), findsOneWidget);
+      expect(find.text('Apuntarse'), findsOneWidget);
       expect(find.text('Cancelar inscripción'), findsNothing);
     });
 
@@ -92,7 +92,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Cancelar inscripción'), findsOneWidget);
-        expect(find.text('Asistiré'), findsNothing);
+        expect(find.text('Apuntarse'), findsNothing);
       },
     );
 
