@@ -6,6 +6,7 @@ class SavedEventsProvider extends ChangeNotifier {
   final SavedEventService _service;
 
   final List<EventModel> _savedEvents = [];
+  final Set<String> _pendingSavedIds = {};
   bool _isLoading = false;
   String? _error;
 
@@ -15,6 +16,17 @@ class SavedEventsProvider extends ChangeNotifier {
   List<EventModel> get savedEvents => List.unmodifiable(_savedEvents);
   bool get isLoading => _isLoading;
   String? get error => _error;
+
+  bool isSaved(String eventId) {
+    return _pendingSavedIds.contains(eventId) ||
+        _savedEvents.any((e) => e.id == eventId);
+  }
+
+  Future<void> ensureLoaded() async {
+    if (_savedEvents.isEmpty && !_isLoading) {
+      await loadSavedEvents();
+    }
+  }
 
   Future<void> loadSavedEvents() async {
     _isLoading = true;
@@ -26,6 +38,7 @@ class SavedEventsProvider extends ChangeNotifier {
       _savedEvents
         ..clear()
         ..addAll(events);
+      _pendingSavedIds.clear();
     } catch (e) {
       _error = 'Error al cargar eventos guardados: $e';
       if (kDebugMode) debugPrint('SavedEventsProvider error: $e');
@@ -35,7 +48,21 @@ class SavedEventsProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> saveEvent(String eventId) async {
+    _pendingSavedIds.add(eventId);
+    notifyListeners();
+    try {
+      await _service.saveEvent(eventId);
+    } catch (e) {
+      _pendingSavedIds.remove(eventId);
+      _error = 'No se pudo guardar el evento: $e';
+      if (kDebugMode) debugPrint('SavedEventsProvider save error: $e');
+      notifyListeners();
+    }
+  }
+
   Future<void> removeSavedEvent(String eventId) async {
+    _pendingSavedIds.remove(eventId);
     final index = _savedEvents.indexWhere((e) => e.id == eventId);
     if (index == -1) return;
 
