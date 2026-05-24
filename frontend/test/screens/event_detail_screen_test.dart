@@ -10,13 +10,17 @@ import 'package:plugin_platform_interface/plugin_platform_interface.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/screens/event_detail_screen.dart';
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
+import 'package:aplec/services/saved_event_service.dart';
 
 class MockApiService extends Mock implements ApiService {}
 
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
+
+class MockSavedEventService extends Mock implements SavedEventService {}
 
 class MockUrlLauncher extends Mock
     with MockPlatformInterfaceMixin
@@ -33,25 +37,50 @@ const _testEvent = EventModel(
   category: 'Música',
 );
 
-Widget _buildScreen({required bool isAttending}) {
-  return _buildScreenWithEvent(_testEvent, isAttending: isAttending);
+Widget _buildScreen({required bool isAttending, bool isSaved = false}) {
+  return _buildScreenWithEvent(
+    _testEvent,
+    isAttending: isAttending,
+    isSaved: isSaved,
+  );
 }
 
-Widget _buildScreenWithEvent(EventModel event, {required bool isAttending}) {
+Widget _buildScreenWithEvent(
+  EventModel event, {
+  required bool isAttending,
+  bool isSaved = false,
+}) {
   final mockApi = MockApiService();
   final mockFiltros = MockApiServiceFiltros();
-  // _fetchDetails calls get('/eventos/42/') — return 404 so it's a no-op
+  final mockSavedService = MockSavedEventService();
+
   when(
     () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
   ).thenAnswer((_) async => http.Response('{}', 404));
 
-  final provider = EventProvider(
+  final savedEvent = EventModel(
+    id: event.id,
+    title: event.title,
+    date: event.date,
+    imageUrl: event.imageUrl,
+    location: event.location,
+    category: event.category,
+  );
+  when(
+    () => mockSavedService.getSavedEvents(),
+  ).thenAnswer((_) async => isSaved ? [savedEvent] : []);
+
+  final eventProvider = EventProvider(
     apiService: mockApi,
     filtrosService: mockFiltros,
   );
+  final savedProvider = SavedEventsProvider(service: mockSavedService);
 
-  return ChangeNotifierProvider<EventProvider>.value(
-    value: provider,
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<EventProvider>.value(value: eventProvider),
+      ChangeNotifierProvider<SavedEventsProvider>.value(value: savedProvider),
+    ],
     child: MaterialApp(
       locale: const Locale('es'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -75,13 +104,13 @@ void main() {
   });
 
   group('EventDetailScreen — isAttending flag', () {
-    testWidgets('TC-EDS-01: shows Assistiré button when isAttending is false', (
+    testWidgets('TC-EDS-01: shows Apuntarse button when isAttending is false', (
       tester,
     ) async {
       await tester.pumpWidget(_buildScreen(isAttending: false));
       await tester.pump(); // allow initState async
 
-      expect(find.text('Asistiré'), findsOneWidget);
+      expect(find.text('Apuntarse'), findsOneWidget);
       expect(find.text('Cancelar inscripción'), findsNothing);
     });
 
@@ -92,7 +121,7 @@ void main() {
         await tester.pump();
 
         expect(find.text('Cancelar inscripción'), findsOneWidget);
-        expect(find.text('Asistiré'), findsNothing);
+        expect(find.text('Apuntarse'), findsNothing);
       },
     );
 
@@ -230,6 +259,34 @@ void main() {
           findsOneWidget,
         );
         verifyNever(() => mockUrlLauncher.launchUrl(any(), any()));
+      },
+    );
+  });
+
+  group('EventDetailScreen — bookmark button', () {
+    testWidgets(
+      'TC-EDS-07: shows bookmark_border icon when event is not saved',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildScreen(isAttending: false, isSaved: false),
+        );
+        await tester.pump();
+
+        expect(find.byIcon(Icons.bookmark_border), findsOneWidget);
+        expect(find.byIcon(Icons.bookmark), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'TC-EDS-08: shows filled bookmark icon when event is already saved',
+      (tester) async {
+        await tester.pumpWidget(
+          _buildScreen(isAttending: false, isSaved: true),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.byIcon(Icons.bookmark), findsOneWidget);
+        expect(find.byIcon(Icons.bookmark_border), findsNothing);
       },
     );
   });

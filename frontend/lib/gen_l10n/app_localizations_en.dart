@@ -381,13 +381,19 @@ class AppLocalizationsEn extends AppLocalizations {
       'This event does not have any associated website.';
 
   @override
-  String get assistire => 'I\'ll attend';
+  String get assistire => 'Sign up';
 
   @override
-  String get yaAsistiras => 'You are already attending this event';
+  String get yaAsistiras => 'You\'re already signed up for this event';
 
   @override
   String get chatDelEsdeveniment => 'Event chat';
+
+  @override
+  String get guardarEsdeveniment => 'Save';
+
+  @override
+  String get desguardarEsdeveniment => 'Remove from saved';
 
   @override
   String get solicitudEnviadaCorrectament => 'Request sent successfully';

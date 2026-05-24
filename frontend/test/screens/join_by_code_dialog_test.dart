@@ -7,17 +7,21 @@ import 'package:provider/provider.dart';
 
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/screens/join_by_code_dialog.dart';
 import 'package:aplec/screens/event_detail_screen.dart';
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/private_event_service.dart';
+import 'package:aplec/services/saved_event_service.dart';
 
 class MockPrivateEventService extends Mock implements PrivateEventService {}
 
 class MockApiService extends Mock implements ApiService {}
 
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
+
+class MockSavedEventService extends Mock implements SavedEventService {}
 
 class _TestNavigatorObserver extends NavigatorObserver {
   final List<Route<dynamic>> pushed = [];
@@ -36,8 +40,14 @@ Widget _buildDialog({
     apiService: MockApiService(),
     filtrosService: MockApiServiceFiltros(),
   );
-  return ChangeNotifierProvider<EventProvider>.value(
-    value: eventProvider,
+  final mockSavedService = MockSavedEventService();
+  when(() => mockSavedService.getSavedEvents()).thenAnswer((_) async => []);
+  final savedProvider = SavedEventsProvider(service: mockSavedService);
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<EventProvider>.value(value: eventProvider),
+      ChangeNotifierProvider<SavedEventsProvider>.value(value: savedProvider),
+    ],
     child: MaterialApp(
       locale: const Locale('es'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,

@@ -6,6 +6,7 @@ import '../utils/constants.dart';
 import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
+import '../providers/saved_events_provider.dart';
 
 import 'chat_screen.dart';
 import 'my_entrades_screen.dart';
@@ -39,6 +40,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   bool _isAttending = false;
   EventModel? _detailedEvent;
 
+  bool _isSaved = false;
+  bool _isSaveLoading = false;
+
   bool _isVirtual(String? modalidad) {
     final normalized = (modalidad ?? '').toLowerCase();
     return normalized.contains('virtual') ||
@@ -67,10 +71,23 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     super.initState();
     _eventService = EventService();
     _isAttending = widget.isAttending;
-    _fetchDetails();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchDetails();
+    });
   }
 
   Future<void> _fetchDetails() async {
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    await savedProvider.ensureLoaded();
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+      });
+    }
+
     final provider = Provider.of<EventProvider>(context, listen: false);
     final eventId = int.tryParse(widget.event.id);
     if (eventId != null) {
@@ -101,6 +118,32 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
+            actions: [
+              _isSaveLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  : IconButton(
+                      icon: Icon(
+                        _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                        color: Colors.white,
+                      ),
+                      tooltip: _isSaved
+                          ? l10n.desguardarEsdeveniment
+                          : l10n.guardarEsdeveniment,
+                      onPressed: _handleSaveToggle,
+                    ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 widget.event.title,
@@ -413,6 +456,31 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _handleSaveToggle() async {
+    if (_isSaveLoading) return;
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    setState(() => _isSaveLoading = true);
+    if (_isSaved) {
+      await savedProvider.removeSavedEvent(widget.event.id);
+    } else {
+      await savedProvider.saveEvent(widget.event.id);
+    }
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+        _isSaveLoading = false;
+      });
+      if (savedProvider.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(savedProvider.error!)));
+      }
+    }
   }
 
   Future<void> _handleButtonPress(AppLocalizations l10n) async {

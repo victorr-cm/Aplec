@@ -823,13 +823,13 @@ abstract class AppLocalizations {
   /// No description provided for @assistire.
   ///
   /// In ca, this message translates to:
-  /// **'Assistiré'**
+  /// **'Apuntar-me'**
   String get assistire;
 
   /// No description provided for @yaAsistiras.
   ///
   /// In ca, this message translates to:
-  /// **'Ja assistiràs a aquest esdeveniment'**
+  /// **'Ja estàs apuntat a aquest esdeveniment'**
   String get yaAsistiras;
 
   /// No description provided for @chatDelEsdeveniment.
@@ -837,6 +837,18 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'Xat de l\'esdeveniment'**
   String get chatDelEsdeveniment;
+
+  /// No description provided for @guardarEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Guardar'**
+  String get guardarEsdeveniment;
+
+  /// No description provided for @desguardarEsdeveniment.
+  ///
+  /// In ca, this message translates to:
+  /// **'Eliminar dels guardats'**
+  String get desguardarEsdeveniment;
 
   /// No description provided for @solicitudEnviadaCorrectament.
   ///
