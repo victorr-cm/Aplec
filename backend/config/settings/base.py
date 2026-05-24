@@ -5,6 +5,9 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 
 
+REDIS_URL = "redis://redis:6379/0"
+
+
 def env(key, default=None):
     """Lee una variable de entorno o devuelve el default."""
     return os.environ.get(key, default)
@@ -38,20 +41,23 @@ THIRD_PARTY_APPS = [
 
 LOCAL_APPS = [
     "users",
-    "events",
+    "events.apps.EventsConfig",
     "gamification",
     "moderation",
     "notifications",
     "feed",
+    "chat",  # Sistema de chat en tiempo real
 ]
 
-INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
+# Daphne debe estar antes de django.contrib.staticfiles para ASGI
+INSTALLED_APPS = ["daphne"] + DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
 
 # ---------- Middleware ----------
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.middleware.UTF8CharsetMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -62,11 +68,12 @@ MIDDLEWARE = [
 ]
 
 
-# ---------- URL / WSGI ----------
+# ---------- URL / WSGI / ASGI ----------
 
 ROOT_URLCONF = "config.urls"
 
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
 
 TEMPLATES = [
     {
@@ -112,6 +119,10 @@ USE_I18N = True
 
 USE_TZ = True
 
+# Charset configuration for proper UTF-8 handling
+FILE_CHARSET = "utf-8"
+DEFAULT_CHARSET = "utf-8"
+
 
 # ---------- Archivos estáticos y media ----------
 
@@ -147,6 +158,9 @@ REST_FRAMEWORK = {
         "anon": "100/hour",
         "user": "1000/hour",
     },
+    "DEFAULT_RENDERER_CLASSES": [
+        "rest_framework.renderers.JSONRenderer",
+    ],
 }
 
 
@@ -188,6 +202,20 @@ SPECTACULAR_SETTINGS = {
 }
 
 
+# ---------- Email ----------
+
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@aplec.local")
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true").lower() in ("1", "true", "yes")
+
+
 # ---------- Google OAuth ----------
 
 # Login con Google (ID token verification)
@@ -200,9 +228,21 @@ GOOGLE_CALENDAR_REDIRECT_URI = env("GOOGLE_CALENDAR_REDIRECT_URI", "/api/google/
 GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT = env("GOOGLE_CALENDAR_OAUTH_SUCCESS_REDIRECT", "/")
 
 
+# ---------- AirTrack External API ----------
+AIR_TRACK_API_URL = env(
+    "AIR_TRACK_API_URL", "http://nattech.fib.upc.edu:40550/api/external/events"
+)
+AIR_TRACK_API_KEY = env("AIR_TRACK_API_KEY", "")
+
+
 # ---------- Misc ----------
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+
+# ---------- Geolocalización ----------
+GEOLOCATION_MAX_DISTANCE_METERS = 500  # Radio máximo permitido
+GEOLOCATION_TIME_MARGIN_HOURS = 2  # Margen temporal antes/después del evento
 
 
 # ---------- Logging ----------
@@ -238,16 +278,64 @@ LOGGING = {
 
 # ---------- Celery ----------
 
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", "redis://redis:6379/0")
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", "redis://redis:6379/0")
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", REDIS_URL)
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = TIME_ZONE
+
+EVENT_SYNC_INTERVAL_SECONDS = int(env("EVENT_SYNC_INTERVAL_SECONDS", 86400))
 
 CELERY_BEAT_SCHEDULE = {
     "send-event-reminders-every-hour": {
         "task": "notifications.tasks.check_upcoming_events_reminders",
         "schedule": 3600.0,  # Cada hora
     },
+    "check-user-inactivity-daily": {
+        "task": "notifications.tasks.check_user_inactivity",
+        "schedule": 86400.0,  # Cada 24 horas (una vez al día)
+    },
+    "sync-dataset-events": {
+        "task": "events.tasks.sync_dataset_events",
+        "schedule": float(EVENT_SYNC_INTERVAL_SECONDS),
+    },
 }
+
+
+# ---------- Django Channels ----------
+
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [env("REDIS_URL", REDIS_URL)],
+            "capacity": 1500,  # Máximo de mensajes en memoria por canal
+            "expiry": 10,  # TTL de mensajes en segundos
+        },
+    },
+}
+
+
+# ---------- Chat Configuration ----------
+
+# Rate limiting para mensajes de chat
+CHAT_RATE_LIMIT_MESSAGES = 10  # Mensajes por ventana
+CHAT_RATE_LIMIT_WINDOW = 60  # Segundos
+
+# Longitud máxima de mensajes
+CHAT_MESSAGE_MAX_LENGTH = 500
+
+# Lista de palabras prohibidas (expandir según necesidad)
+CHAT_BANNED_WORDS = [
+    "puta",
+    "puto",
+    "gilipollas",
+    "imbecil",
+    "idiota",
+    "mierda",
+    # Añadir más palabras según sea necesario
+]
+
+# Días después del evento en que el chat pasa a solo lectura
+CHAT_READONLY_DAYS_AFTER_EVENT = 7

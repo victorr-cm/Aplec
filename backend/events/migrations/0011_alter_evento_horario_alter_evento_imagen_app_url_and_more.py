@@ -6,48 +6,48 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('events', '0010_evento_tipo'),
+        ("events", "0010_evento_tipo"),
     ]
 
     operations = [
         migrations.AlterField(
-            model_name='evento',
-            name='horario',
+            model_name="evento",
+            name="horario",
             field=models.TextField(blank=True, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='imagen_app_url',
+            model_name="evento",
+            name="imagen_app_url",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='imagen_url',
+            model_name="evento",
+            name="imagen_url",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='url_activitat',
+            model_name="evento",
+            name="url_activitat",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='url_entrades',
+            model_name="evento",
+            name="url_entrades",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='url_web',
+            model_name="evento",
+            name="url_web",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='evento',
-            name='video_url',
+            model_name="evento",
+            name="video_url",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
         migrations.AlterField(
-            model_name='eventodataset',
-            name='url_original',
+            model_name="eventodataset",
+            name="url_original",
             field=models.URLField(blank=True, max_length=2000, null=True),
         ),
     ]

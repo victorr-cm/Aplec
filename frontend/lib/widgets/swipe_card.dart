@@ -1,46 +1,15 @@
-import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/utils/constants.dart';
 
-class SwipeCard extends StatefulWidget {
+class SwipeCard extends StatelessWidget {
   final EventModel event;
+  final Color? shadowColor;
 
-  const SwipeCard({super.key, required this.event});
-
-  @override
-  State<SwipeCard> createState() => _SwipeCardState();
-}
-
-class _SwipeCardState extends State<SwipeCard>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pillController;
-  late final Animation<double> _pillOffset;
-  Timer? _pillTimer;
-
-  @override
-  void initState() {
-    super.initState();
-    _pillController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1200),
-    );
-    _pillOffset = Tween<double>(begin: 0, end: -6).animate(
-      CurvedAnimation(parent: _pillController, curve: Curves.easeInOut),
-    );
-    _pillTimer = Timer(const Duration(seconds: 2), () {
-      if (mounted) _pillController.repeat(reverse: true);
-    });
-  }
-
-  @override
-  void dispose() {
-    _pillTimer?.cancel();
-    _pillController.dispose();
-    super.dispose();
-  }
+  const SwipeCard({super.key, required this.event, this.shadowColor});
 
   @override
   Widget build(BuildContext context) {
@@ -49,51 +18,49 @@ class _SwipeCardState extends State<SwipeCard>
     return SizedBox(
       height: height,
       width: double.infinity,
-      child: Card(
-        elevation: 8,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          fit: StackFit.expand,
-          children: [
-            _buildImage(),
-            _buildGradientOverlay(),
-            _buildCategoryChip(),
-            _buildPriceBadge(),
-            _buildHandlePill(),
-            _buildEventInfo(),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          boxShadow: [
+            BoxShadow(
+              color: (shadowColor ?? Colors.black).withValues(alpha: 0.18),
+              blurRadius: 16,
+              offset: const Offset(0, 6),
+            ),
           ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              _buildImage(),
+              _buildGradientOverlay(),
+              _buildCategoryChip(),
+              _buildPriceBadge(),
+              _buildEventInfo(),
+            ],
+          ),
         ),
       ),
     );
   }
 
   Widget _buildImage() {
-    if (widget.event.imageUrl.isEmpty) {
+    if (event.imageUrl.isEmpty) {
       return Container(
         decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-        child: const Center(
-          child: Icon(
-            Icons.image_not_supported,
-            size: 64,
-            color: Colors.white54,
-          ),
-        ),
       );
     }
     return CachedNetworkImage(
-      imageUrl: widget.event.imageUrl,
+      imageUrl: event.imageUrl,
       fit: BoxFit.cover,
-      errorWidget: (context, url, error) => Container(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-        child: const Center(
-          child: Icon(
-            Icons.image_not_supported,
-            size: 64,
-            color: Colors.white54,
-          ),
-        ),
-      ),
+      errorWidget: (context, url, error) {
+        if (kDebugMode) debugPrint('SwipeCard image error [$url]: $error');
+        return Container(
+          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
+        );
+      },
     );
   }
 
@@ -113,28 +80,24 @@ class _SwipeCardState extends State<SwipeCard>
   }
 
   Widget _buildCategoryChip() {
-    if (widget.event.category.isEmpty) return const SizedBox.shrink();
+    if (event.category.isEmpty) return const SizedBox.shrink();
     return Positioned(
       top: 16,
       left: 16,
-      child: _Chip(
-        label: widget.event.category,
-        backgroundColor: AppColors.primary,
-      ),
+      child: _Chip(label: event.category, backgroundColor: AppColors.primary),
     );
   }
 
   Widget _buildPriceBadge() {
     final String? label;
     final Color color;
-    if (widget.event.isFree) {
+    if (event.isFree) {
       label = 'Gratuït';
       color = Colors.green.shade600;
-    } else if (widget.event.price > 0) {
-      final priceStr =
-          widget.event.price == widget.event.price.truncateToDouble()
-          ? '${widget.event.price.toInt()}€'
-          : '${widget.event.price.toStringAsFixed(1)}€';
+    } else if (event.price > 0) {
+      final priceStr = event.price == event.price.truncateToDouble()
+          ? '${event.price.toInt()}€'
+          : '${event.price.toStringAsFixed(1)}€';
       label = priceStr;
       color = AppColors.accent1;
     } else {
@@ -147,55 +110,10 @@ class _SwipeCardState extends State<SwipeCard>
     );
   }
 
-  Widget _buildHandlePill() {
-    return Positioned(
-      bottom: 118,
-      left: 0,
-      right: 0,
-      child: AnimatedBuilder(
-        animation: _pillOffset,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(0, _pillOffset.value),
-          child: child,
-        ),
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.white38),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.keyboard_arrow_up,
-                  color: Colors.white,
-                  size: 14,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  'Més detalls',
-                  style: GoogleFonts.outfit(
-                    color: Colors.white70,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildEventInfo() {
     final locationText = [
-      if (widget.event.address != null && widget.event.address!.isNotEmpty)
-        widget.event.address!,
-      if (widget.event.location.isNotEmpty) widget.event.location,
+      if (event.address != null && event.address!.isNotEmpty) event.address!,
+      if (event.location.isNotEmpty) event.location,
     ].join(', ');
 
     return Positioned(
@@ -208,7 +126,7 @@ class _SwipeCardState extends State<SwipeCard>
         children: [
           const SizedBox(height: 10),
           Text(
-            widget.event.title,
+            event.title,
             style: GoogleFonts.outfit(
               color: Colors.white,
               fontSize: 24,
@@ -225,7 +143,7 @@ class _SwipeCardState extends State<SwipeCard>
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  widget.event.date,
+                  event.date,
                   style: GoogleFonts.outfit(
                     color: Colors.white70,
                     fontSize: 14,

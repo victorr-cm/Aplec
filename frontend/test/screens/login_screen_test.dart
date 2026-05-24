@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:mocktail/mocktail.dart';
@@ -28,6 +30,14 @@ void main() {
     return ChangeNotifierProvider<AuthProvider>(
       create: (_) => AuthProvider(authService: mockAuthService),
       child: MaterialApp(
+        locale: const Locale('es'),
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
         home: const LoginScreen(),
         routes: <String, WidgetBuilder>{
           '/register': (context) => const _EmptyScreen(),
@@ -315,14 +325,33 @@ void main() {
   });
 
   group('Forgot password', () {
-    testWidgets('should show snackbar when tapped', (tester) async {
-      await tester.pumpWidget(buildLoginScreen());
+    testWidgets('should navigate to forgot password screen when tapped', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: const [Locale('ca'), Locale('es'), Locale('en')],
+          locale: const Locale('es'),
+          home: const LoginScreen(),
+          routes: {
+            '/forgot-password': (context) => const Scaffold(
+              body: Center(child: Text('Forgot Password Screen')),
+            ),
+          },
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('¿Olvidaste tu contraseña?'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Próximamente disponible'), findsOneWidget);
+      expect(find.text('Forgot Password Screen'), findsOneWidget);
     });
   });
 

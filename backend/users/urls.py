@@ -2,7 +2,14 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from django.urls import path
 
-from gamification.views import UserBadgeProgressView, UserComarcasProgressView
+from gamification.views import (
+    CategoriaRankingView,
+    ComarcaRankingView,
+    GlobalRankingView,
+    RankingOptionsView,
+    UserBadgeProgressView,
+    UserComarcasProgressView,
+)
 
 from .views import (
     AvatarUploadView,
@@ -12,6 +19,8 @@ from .views import (
     GoogleAuthView,
     LoginView,
     LogoutView,
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
     ProfileView,
     RegisterView,
     UserGustosView,
@@ -27,6 +36,16 @@ auth_urlpatterns = [
         "auth/check-username/",
         CheckUsernameView.as_view(),
         name="check-username",
+    ),
+    path(
+        "auth/password-reset/",
+        PasswordResetRequestView.as_view(),
+        name="password-reset",
+    ),
+    path(
+        "auth/password-reset/confirm/",
+        PasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
     ),
     path(
         "auth/token/refresh/",
@@ -63,4 +82,11 @@ usuarios_urlpatterns = [
     ),
 ]
 
-urlpatterns = auth_urlpatterns + perfil_urlpatterns + usuarios_urlpatterns
+ranking_urlpatterns = [
+    path("rankings/global/", GlobalRankingView.as_view(), name="ranking-global"),
+    path("rankings/comarca/", ComarcaRankingView.as_view(), name="ranking-comarca"),
+    path("rankings/categoria/", CategoriaRankingView.as_view(), name="ranking-categoria"),
+    path("rankings/options/", RankingOptionsView.as_view(), name="ranking-options"),
+]
+
+urlpatterns = auth_urlpatterns + perfil_urlpatterns + usuarios_urlpatterns + ranking_urlpatterns

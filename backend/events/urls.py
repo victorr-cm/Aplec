@@ -1,8 +1,14 @@
 from django.urls import path
 
 from .views import (
+    AsistenciaDetailView,
+    AsistenciaListCreateView,
+    CancelParticipanteView,
     CategoriaListView,
+    CheckInGPSView,
+    ComarcaCoordenadasView,
     EventoAceptarView,
+    EventoComarcaView,
     EventoDetailView,
     EventoGuardadoCreateView,
     EventoGuardadoDeleteView,
@@ -10,26 +16,34 @@ from .views import (
     EventoListView,
     EventoMapaView,
     EventoPrivadoCreateView,
+    EventoPrivadoDeleteView,
     EventoPrivadoUpdateView,
     EventoRechazarView,
     EventoUsuarioCreateView,
     HistorialEventosView,
     MisEventosListView,
+    PaseEntradaView,
+    ProximosEventosView,
     SolicitudAccesoCreateView,
     SolicitudAccesoUpdateView,
+    SolicitudParticipantesView,
     SolicitudesRecibidasListView,
+    ValidarAsistenciaView,
+    ValidarQrPrivadoView,
     add_event_to_calendar,
     google_oauth_callback,
     google_oauth_start,
 )
 
 urlpatterns = [
+    path("geo/comarca/", ComarcaCoordenadasView.as_view(), name="geo-comarca"),
     path("categorias/", CategoriaListView.as_view(), name="categorias-list"),
     path("eventos/", EventoListView.as_view(), name="eventos-list"),
     path("eventos/mapa/", EventoMapaView.as_view(), name="eventos-mapa"),
     path("eventos/usuario/", EventoUsuarioCreateView.as_view(), name="evento-usuario-create"),
     path("eventos/mis-eventos/", MisEventosListView.as_view(), name="mis-eventos-list"),
     path("eventos/historial/", HistorialEventosView.as_view(), name="historial-eventos"),
+    path("eventos/proximos/", ProximosEventosView.as_view(), name="proximos-eventos"),
     path("eventos/guardados/", EventoGuardadoListView.as_view(), name="eventos-guardados-list"),
     path(
         "eventos/guardados/guardar/",
@@ -42,6 +56,11 @@ urlpatterns = [
         name="eventos-guardados-delete",
     ),
     path("eventos/<int:id>/", EventoDetailView.as_view(), name="eventos-detail"),
+    path(
+        "eventos/<int:id>/comarca/",
+        EventoComarcaView.as_view(),
+        name="evento-comarca",
+    ),
     path("eventos/<int:id>/aceptar/", EventoAceptarView.as_view(), name="evento-aceptar"),
     path("eventos/<int:id>/rechazar/", EventoRechazarView.as_view(), name="evento-rechazar"),
     path("eventos-privados/", EventoPrivadoCreateView.as_view(), name="evento-privado-create"),
@@ -61,13 +80,46 @@ urlpatterns = [
         name="responder-solicitud",
     ),
     path(
+        "eventos-privados/<int:pk>/solicitudes/participantes/",
+        SolicitudParticipantesView.as_view(),
+        name="solicitud-participantes",
+    ),
+    path(
+        "eventos-privados/<int:pk>/validar-qr/",
+        ValidarQrPrivadoView.as_view(),
+        name="validar-qr-privado",
+    ),
+    path(
+        "eventos-privados/<int:eu_id>/participantes/<int:solicitud_id>/",
+        CancelParticipanteView.as_view(),
+        name="cancel-participante",
+    ),
+    path(
         "eventos-privados/<int:id>/",
         EventoPrivadoUpdateView.as_view(),
         name="evento-privado-update",
+    ),
+    path(
+        "eventos-privados/<int:id>/eliminar/",
+        EventoPrivadoDeleteView.as_view(),
+        name="evento-privado-delete",
     ),
     path(
         "eventos/<int:evento_id>/calendario/", add_event_to_calendar, name="add-event-to-calendar"
     ),
     path("google/auth/", google_oauth_start, name="google-oauth-start"),
     path("google/callback/", google_oauth_callback, name="google-oauth-callback"),
+    path("eventos/<int:pk>/attendance/qr-token/", PaseEntradaView.as_view(), name="qr-token"),
+    path(
+        "eventos/<int:pk>/validar-asistencia/",
+        ValidarAsistenciaView.as_view(),
+        name="validar-asistencia-qr",
+    ),
+    path("eventos/<int:pk>/attendance/checkin/", CheckInGPSView.as_view(), name="checkin-gps"),
+    path("eventos/asistencias/", AsistenciaListCreateView.as_view(), name="asistencias-list"),
+    path(
+        "eventos/asistencias/<int:evento_id>/",
+        AsistenciaDetailView.as_view(),
+        name="asistencia-detail",
+    ),
 ]

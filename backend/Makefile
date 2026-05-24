@@ -1,6 +1,6 @@
 .PHONY: build up down restart logs shell dbshell migrate makemigrations \
        createsuperuser collectstatic test flush clean rebuild ps \
-       import-dataset import-dataset-dev
+       import-dataset import-dataset-futuros import-dataset-dev rellenar-comarcas
 
 # --- Docker Compose ---
 
@@ -57,7 +57,7 @@ collectstatic:
 	docker compose exec web python manage.py collectstatic --noinput
 
 test:
-	docker compose exec web python manage.py test
+	docker compose exec web python manage.py test --noinput
 
 flush:
 	docker compose exec web python manage.py flush --noinput
@@ -79,6 +79,12 @@ endif
 
 import-dataset:
 	docker compose exec web python manage.py importar_dades_obertes $(IMPORT_ARGS)
+
+import-dataset-futuros:
+	docker compose exec web python manage.py importar_dades_obertes --solo-futuros
+
+rellenar-comarcas:
+	docker compose exec web python manage.py rellenar_comarcas_ubicaciones
 
 # --- Utilidades ---
 
@@ -124,7 +130,9 @@ help:
 	@echo "  make showmigrations   Mostrar estado de migraciones"
 	@echo "  make check            Verificar configuracion de Django"
 	@echo "  make import-dataset   Importar todos los eventos activos"
+	@echo "  make import-dataset-futuros Importar solo eventos con inicio >= hoy"
 	@echo "  make import-dataset-dev Importar 50 eventos (desarrollo)"
+	@echo "  make rellenar-comarcas  Rellenar comarca en ubicaciones (GPS)"
 	@echo "  ─────────────────────────────────────────────"
 	@echo "  make bash             Bash en contenedor web"
 	@echo "  make psql             Conectar a PostgreSQL"

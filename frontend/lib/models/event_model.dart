@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import '../utils/media_url.dart';
 
 class EventModel extends Equatable {
   final String id;
@@ -15,6 +16,9 @@ class EventModel extends Equatable {
   final double price;
   final bool isFree;
   final bool isPrivate;
+  final bool hideDates;
+  final bool isPermanent;
+  final String? modality;
   final String? urlWeb;
   final String? urlEntrades;
   final String? ticketButtonLabel;
@@ -36,6 +40,9 @@ class EventModel extends Equatable {
     this.price = 0.0,
     this.isFree = false,
     this.isPrivate = false,
+    this.hideDates = false,
+    this.isPermanent = false,
+    this.modality,
     this.urlWeb,
     this.urlEntrades,
     this.ticketButtonLabel,
@@ -53,7 +60,9 @@ class EventModel extends Equatable {
       date: (json['date'] ?? json['fecha_inicio'] ?? '').toString(),
       endDate: json['fecha_fin']?.toString(),
       schedule: json['horario'] as String?,
-      imageUrl: json['imageUrl'] ?? json['imagen_url'] ?? '',
+      imageUrl: resolveMediaUrl(
+        json['imageUrl'] as String? ?? json['imagen_url'] as String?,
+      ),
       location:
           json['location'] ??
           (ubicacion != null ? ubicacion['ciudad'] ?? '' : ''),
@@ -70,6 +79,9 @@ class EventModel extends Equatable {
           0.0,
       isFree: json['es_gratuito'] == true,
       isPrivate: json['es_privado'] == true,
+      hideDates: json['ocultar_fechas'] == true,
+      isPermanent: json['es_permanente'] == true,
+      modality: json['modalidad'] as String?,
       urlWeb: json['url_web'] as String?,
       urlEntrades: json['url_entrades'] as String?,
       ticketButtonLabel: json['nom_boto_entrades'] as String?,
@@ -116,6 +128,9 @@ class EventModel extends Equatable {
     price,
     isFree,
     isPrivate,
+    hideDates,
+    isPermanent,
+    modality,
     urlWeb,
     urlEntrades,
     ticketButtonLabel,

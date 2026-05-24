@@ -1,7 +1,9 @@
 import base64
 import hashlib
 import json
-from datetime import date
+import logging
+import uuid
+from datetime import date, datetime, timedelta
 
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
@@ -11,7 +13,10 @@ from googleapiclient.errors import HttpError
 from requests_oauthlib import OAuth2Session
 
 from django.conf import settings
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
+from django.db import transaction
+from django.db.models import Prefetch, Q
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -20,14 +25,17 @@ from django.views.decorators.csrf import csrf_exempt
 from rest_framework import filters, generics, status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.exceptions import PermissionDenied
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from feed.models import SwipeEvent
 from notifications.services import send_push_notification
 
 from .filters import EventoFilter
 from .models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoGuardado,
@@ -37,6 +45,8 @@ from .models import (
 )
 from .permissions import IsEventOwner, IsOwnerPermission
 from .serializers import (
+    AsistenciaProximoSerializer,
+    AsistenciaSerializer,
     CategoriaSerializer,
     EventoDetailSerializer,
     EventoGuardadoSerializer,
@@ -47,9 +57,16 @@ from .serializers import (
     MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
+    SolicitudParticipanteSerializer,
 )
+from .utils.comarcas import es_comarca_valida, resolve_comarca
+from .utils.geo import haversine_distance
+
+logger = logging.getLogger(__name__)
 
 GOOGLE_SCOPES = ["https://www.googleapis.com/auth/calendar.events"]
+EVENTO_NO_ENCONTRADO_ERROR = {"error": "Evento no encontrado"}
+FUERA_DE_VENTANA_HORARIA_ERROR = {"error": "Fuera de la ventana horaria del evento."}
 
 
 def _calendar_oauth_configured():
@@ -58,6 +75,80 @@ def _calendar_oauth_configured():
         and settings.GOOGLE_CALENDAR_CLIENT_SECRET
         and settings.GOOGLE_CALENDAR_REDIRECT_URI
     )
+
+
+class ComarcaCoordenadasView(APIView):
+    """
+    GET /api/geo/comarca/?lat=&lon=
+    Resuelve la comarca catalana (una de las 43 oficiales) para unas coordenadas WGS84.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        lat_str = request.query_params.get("lat")
+        lon_str = request.query_params.get("lon")
+
+        if lat_str is None or lon_str is None:
+            return Response(
+                {"error": "Los parámetros 'lat' y 'lon' son obligatorios."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            lat = float(lat_str)
+            lon = float(lon_str)
+        except ValueError:
+            return Response(
+                {"error": "Los parámetros 'lat' y 'lon' deben ser números."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+            return Response(
+                {"error": "Coordenadas fuera de rango."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        comarca = resolve_comarca(lat, lon)
+        return Response(
+            {
+                "lat": lat,
+                "lon": lon,
+                "comarca": comarca,
+                "es_comarca_valida": es_comarca_valida(lat, lon),
+            }
+        )
+
+
+class EventoComarcaView(APIView):
+    """
+    GET /api/eventos/<id>/comarca/
+    Devuelve la comarca inferida a partir de las coordenadas del evento.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, id):
+        evento = get_object_or_404(
+            Evento.objects.select_related("ubicacion"),
+            id=id,
+            activo=True,
+        )
+        ubicacion = evento.ubicacion
+        if not ubicacion or ubicacion.latitud is None or ubicacion.longitud is None:
+            return Response(
+                {"error": "El evento no tiene coordenadas."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+        return Response(
+            {
+                "evento_id": evento.id,
+                "comarca": ubicacion.comarca_desde_coordenadas(),
+                "es_comarca_valida": ubicacion.es_comarca_valida(),
+            }
+        )
 
 
 class CategoriaListView(generics.ListAPIView):
@@ -276,9 +367,22 @@ class SolicitudAccesoCreateView(generics.CreateAPIView):
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
     def perform_create(self, serializer, evento_usuario):
+        solicitante = self.request.user
+        serializer.save(solicitante=solicitante, evento_usuario=evento_usuario)
 
-        # Asignamos el evento y el solicitante a la hora de guardar
-        serializer.save(solicitante=self.request.user, evento_usuario=evento_usuario)
+        try:
+            evento = evento_usuario.evento
+            nombre = solicitante.username or solicitante.email
+            send_push_notification(
+                user=evento_usuario.creador,
+                title="L'Aplec",
+                body=f"{nombre} vol unir-se a '{evento.titulo}'.",
+                n_type="solicitud",
+                data={"type": "nova_solicitud", "evento_id": str(evento.id)},
+                event=evento,
+            )
+        except Exception as e:
+            print(f"Error enviando notificación al creador: {e}")
 
 
 class SolicitudesRecibidasListView(generics.ListAPIView):
@@ -287,7 +391,7 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
     solo si eres el dueño de ese evento.
     """
 
-    serializer_class = SolicitudAccesoSerializer
+    serializer_class = SolicitudParticipanteSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
@@ -297,7 +401,75 @@ class SolicitudesRecibidasListView(generics.ListAPIView):
         if evento_usuario.creador != self.request.user:
             raise PermissionDenied("No tienes permiso para ver solicitudes de este evento.")
 
-        return SolicitudAcceso.objects.filter(evento_usuario=evento_usuario, estado="pendiente")
+        return SolicitudAcceso.objects.filter(
+            evento_usuario=evento_usuario, estado="pendiente"
+        ).select_related("solicitante")
+
+
+class SolicitudParticipantesView(generics.ListAPIView):
+    """
+    GET /api/eventos-privados/{pk}/solicitudes/participantes/
+    Lista todas las solicitudes (de cualquier estado) del evento, solo para el creador.
+    """
+
+    serializer_class = SolicitudParticipanteSerializer
+    permission_classes = [IsAuthenticated]
+    pagination_class = None
+
+    def get_queryset(self):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=self.kwargs["pk"])
+        if evento_usuario.creador != self.request.user:
+            raise PermissionDenied("No tienes permiso para ver los participantes de este evento.")
+        return (
+            SolicitudAcceso.objects.filter(evento_usuario=evento_usuario)
+            .select_related("solicitante")
+            .order_by("estado", "-created_at")
+        )
+
+
+class ValidarQrPrivadoView(APIView):
+    """
+    POST /api/eventos-privados/{pk}/validar-qr/
+    Valida un token QR de solicitud de acceso. Solo accesible por el creador del evento.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        token = request.data.get("token")
+        if not token:
+            return Response(
+                {"error": "Se requiere el campo token."}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        evento_usuario = get_object_or_404(EventoUsuario, pk=pk)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        try:
+            solicitud = SolicitudAcceso.objects.select_related("solicitante").get(
+                evento_usuario=evento_usuario, token_qr=token
+            )
+        except (SolicitudAcceso.DoesNotExist, ValueError):
+            return Response({"valid": False, "reason": "invalid"}, status=status.HTTP_200_OK)
+
+        if solicitud.token_qr_usado:
+            return Response({"valid": False, "reason": "already_used"}, status=status.HTTP_200_OK)
+
+        solicitud.token_qr_usado = True
+        solicitud.save(update_fields=["token_qr_usado"])
+
+        # Update Asistencia record if it exists (REQ-A1-1, REQ-A1-3)
+        try:
+            Asistencia.objects.filter(
+                user=solicitud.solicitante,
+                evento=solicitud.evento_usuario.evento,
+            ).update(status="completada", validated_at=timezone.now(), validation_method="qr")
+        except Exception as e:
+            print(f"Warning: could not update Asistencia after QR scan: {e}")
+
+        nombre = solicitud.solicitante.username or solicitud.solicitante.email
+        return Response({"valid": True, "nombre": nombre}, status=status.HTTP_200_OK)
 
 
 class SolicitudAccesoUpdateView(generics.UpdateAPIView):
@@ -331,15 +503,39 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
         solicitud.responded_at = timezone.now()
         solicitud.save()
 
+        # Si se acepta, creamos automáticamente el registro de Asistencia (registrada)
+        if nuevo_estado == "aceptada":
+            Asistencia.objects.get_or_create(
+                user=solicitud.solicitante, evento=solicitud.evento_usuario.evento
+            )
+            # Generar token QR si aún no existe
+            if not solicitud.token_qr:
+                solicitud.token_qr = uuid.uuid4()
+                solicitud.save(update_fields=["token_qr"])
+
         # Notificar al solicitante
         try:
             evento = solicitud.evento_usuario.evento
-            estado_texto = "Aceptada" if nuevo_estado == "aceptada" else "Rechazada"
+            tipo_notificacion = (
+                "solicitud_aceptada" if nuevo_estado == "aceptada" else "solicitud_rechazada"
+            )
+            if nuevo_estado == "aceptada":
+                body = (
+                    f"Has sido aceptado/a en {evento.titulo}. "
+                    "Ya puedes ver tu entrada en Próximos."
+                )
+            else:
+                body = f"Tu solicitud para {evento.titulo} no fue aceptada."
             send_push_notification(
                 user=solicitud.solicitante,
-                title="Decisión sobre tu solicitud",
-                body=f"Tu solicitud para {evento.titulo} ha sido {estado_texto}",
+                title="L'Aplec",
+                body=body,
                 n_type="decision",
+                data={
+                    "type": tipo_notificacion,
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
                 event=evento,
             )
         except Exception as e:
@@ -351,12 +547,12 @@ class SolicitudAccesoUpdateView(generics.UpdateAPIView):
                 solicitud, context={"request": request, "evento_usuario": solicitud.evento_usuario}
             ).data
         )
-        return Response(self.get_serializer(solicitud).data)
 
 
 class EventoPrivadoCreateView(generics.CreateAPIView):
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
@@ -375,6 +571,7 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
     serializer_class = EventoPrivadoCreateSerializer
     permission_classes = [IsAuthenticated, IsOwnerPermission]
     lookup_field = "id"
+    parser_classes = [MultiPartParser, FormParser, JSONParser]
 
     def get_queryset(self):
         return Evento.objects.filter(tipo="usuario")
@@ -389,6 +586,24 @@ class EventoPrivadoUpdateView(generics.UpdateAPIView):
         self.perform_update(serializer)
 
         return Response({"status": "Evento actualizado correctamente"}, status=status.HTTP_200_OK)
+
+
+class EventoPrivadoDeleteView(generics.DestroyAPIView):
+    """
+    DELETE /api/eventos-privados/{id}/eliminar/
+    """
+
+    permission_classes = [IsAuthenticated, IsOwnerPermission]
+    lookup_field = "id"
+
+    def get_queryset(self):
+        return Evento.objects.filter(tipo="usuario")
+
+    def perform_destroy(self, instance):
+        ubicacion = instance.ubicacion
+        instance.delete()
+        if ubicacion is not None:
+            ubicacion.delete()
 
 
 class EventoGuardadoListView(generics.ListAPIView):
@@ -461,6 +676,40 @@ class HistorialEventosView(generics.ListAPIView):
         )
 
 
+class ProximosEventosView(generics.ListAPIView):
+    """
+    GET /api/eventos/proximos/
+    Devuelve los eventos futuros en los que el usuario está registrado (status='registrada').
+    """
+
+    serializer_class = AsistenciaProximoSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return (
+            Asistencia.objects.filter(
+                user=self.request.user,
+                status="registrada",
+            )
+            .filter(
+                Q(evento__fecha_inicio__gte=timezone.now().date())
+                | Q(evento__fecha_inicio__isnull=True)
+            )
+            .select_related("evento", "evento__ubicacion", "evento__evento_usuario")
+            .prefetch_related(
+                "evento__categorias",
+                Prefetch(
+                    "evento__evento_usuario__solicitudes",
+                    queryset=SolicitudAcceso.objects.filter(
+                        estado="aceptada", solicitante=self.request.user
+                    ),
+                    to_attr="solicitudes_aceptadas_usuario",
+                ),
+            )
+            .order_by("evento__fecha_inicio")
+        )
+
+
 class EventoAceptarView(generics.GenericAPIView):
     """
     POST /api/eventos/{id}/aceptar/
@@ -482,7 +731,9 @@ class EventoAceptarView(generics.GenericAPIView):
         guardado, created = EventoGuardado.objects.get_or_create(usuario=user, evento=evento)
 
         serializer = EventoGuardadoSerializer(guardado)
-        return Response(serializer.data, status=status.HTTP_201_CREATED)
+        return Response(
+            serializer.data, status=status.HTTP_201_CREATED if created else status.HTTP_200_OK
+        )
 
 
 class EventoRechazarView(generics.GenericAPIView):
@@ -543,7 +794,7 @@ def _get_valid_credentials(user):
     return creds
 
 
-@csrf_exempt
+@csrf_exempt  # NOSONAR — endpoint GET protegido por JWT, no modifica estado
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def google_oauth_start(request):
@@ -574,10 +825,12 @@ def google_oauth_start(request):
         prompt="consent",
         state=state_data,
     )
+    request.session["oauth_state"] = state
+
     return redirect(auth_url)
 
 
-@csrf_exempt
+@csrf_exempt  # NOSONAR
 @api_view(["GET"])
 @permission_classes([AllowAny])
 def google_oauth_callback(request):
@@ -594,12 +847,8 @@ def google_oauth_callback(request):
     except Exception:
         return JsonResponse({"error": "Invalid state."}, status=400)
 
-    from datetime import datetime, timezone
-
-    from django.contrib.auth import get_user_model
-
-    User = get_user_model()
-    user = get_object_or_404(User, id=user_id)
+    user_model = get_user_model()
+    user = get_object_or_404(user_model, id=user_id)
 
     oauth = OAuth2Session(
         client_id=settings.GOOGLE_CALENDAR_CLIENT_ID,
@@ -641,13 +890,163 @@ def _is_fecha_valida(fecha):
     return True
 
 
+def _build_event_location(evento):
+    if not evento.ubicacion:
+        return ""
+
+    parts = filter(
+        None, [evento.ubicacion.venue, evento.ubicacion.direccion, evento.ubicacion.ciudad]
+    )
+    return ", ".join(parts)
+
+
+def _build_google_event_body(evento):
+    return {
+        "summary": evento.titulo,
+        "description": evento.descripcion or "",
+        "location": _build_event_location(evento),
+        "start": {"date": str(evento.fecha_inicio)},
+        "end": {"date": str(evento.fecha_fin or evento.fecha_inicio)},
+        "reminders": {"useDefault": True},
+    }
+
+
+def _insert_google_calendar_event(creds, event_body):
+    service = build("calendar", "v3", credentials=creds)
+    return service.events().insert(calendarId="primary", body=event_body).execute()
+
+
+def _handle_calendar_http_error(request, exc, event_body, creds):
+    print(f"HttpError status: {exc.resp.status}")
+    print(f"HttpError content: {exc.content}")
+
+    if exc.resp.status == 401:
+        try:
+            creds.refresh(Request())
+            _save_credentials(request.user, creds)
+            return _insert_google_calendar_event(creds, event_body), None
+        except Exception as e:
+            print(f"Refresh error: {e}")
+            GoogleCalendarToken.objects.filter(user=request.user).delete()
+            return None, JsonResponse(
+                {"error": "Token revocado.", "auth_url": "/api/google/auth/"}, status=401
+            )
+
+    if exc.resp.status == 403:
+        return None, JsonResponse(
+            {"error": "Sin permisos para acceder al calendario."}, status=403
+        )
+
+    return None, JsonResponse({"error": f"Error de la API de Google: {exc}"}, status=502)
+
+
+def _parse_user_coordinates(request):
+    user_lat = request.data.get("latitude")
+    user_lon = request.data.get("longitude")
+
+    if user_lat is None or user_lon is None:
+        return (
+            None,
+            None,
+            Response(
+                {"error": "Se requieren las coordenadas 'latitude' y 'longitude' en el body"},
+                status=status.HTTP_400_BAD_REQUEST,
+            ),
+        )
+
+    try:
+        return float(user_lat), float(user_lon), None
+    except ValueError:
+        return (
+            None,
+            None,
+            Response(
+                {"error": "Las coordenadas tienen que ser números válidos"},
+                status=status.HTTP_400_BAD_REQUEST,
+            ),
+        )
+
+
+def _validate_public_event(evento):
+    if hasattr(evento, "evento_usuario"):
+        return Response(
+            {"error": "Este evento requiere validación QR."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return None
+
+
+def _validate_event_location(evento):
+    if (
+        not evento.ubicacion
+        or evento.ubicacion.latitud is None
+        or evento.ubicacion.longitud is None
+    ):
+        return Response(
+            {"error": "El evento no tiene ubicación registrada."},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+    return None
+
+
+def _validate_event_time_window(evento, today):
+    if evento.es_permanente:
+        return None
+
+    margin_days = timedelta(days=1)
+
+    if evento.fecha_inicio and today < (evento.fecha_inicio - margin_days):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if evento.fecha_fin and today > (evento.fecha_fin + margin_days):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    if (
+        evento.fecha_inicio
+        and not evento.fecha_fin
+        and today > (evento.fecha_inicio + margin_days)
+    ):
+        return Response(
+            FUERA_DE_VENTANA_HORARIA_ERROR,
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    return None
+
+
+def _validate_event_distance(evento, user_lat, user_lon):
+    distancia = haversine_distance(
+        float(evento.ubicacion.latitud),
+        float(evento.ubicacion.longitud),
+        user_lat,
+        user_lon,
+    )
+
+    if distancia > settings.GEOLOCATION_MAX_DISTANCE_METERS:
+        return Response(
+            {
+                "error": f"Demasiado lejos ({int(distancia)}m). Debes estar a menos de "
+                f"{settings.GEOLOCATION_MAX_DISTANCE_METERS}m."
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    return None
+
+
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def add_event_to_calendar(request, evento_id):
     try:
         evento = Evento.objects.get(pk=evento_id)
     except Evento.DoesNotExist:
-        return JsonResponse({"error": "Evento no encontrado."}, status=404)
+        return JsonResponse(EVENTO_NO_ENCONTRADO_ERROR, status=404)
 
     if not _is_fecha_valida(evento.fecha_inicio):
         return JsonResponse(
@@ -661,44 +1060,14 @@ def add_event_to_calendar(request, evento_id):
             status=401,
         )
 
-    ubicacion = ""
-    if evento.ubicacion:
-        parts = filter(
-            None, [evento.ubicacion.venue, evento.ubicacion.direccion, evento.ubicacion.ciudad]
-        )
-        ubicacion = ", ".join(parts)
-
-    event_body = {
-        "summary": evento.titulo,
-        "description": evento.descripcion or "",
-        "location": ubicacion,
-        "start": {"date": str(evento.fecha_inicio)},
-        "end": {"date": str(evento.fecha_fin or evento.fecha_inicio)},
-        "reminders": {"useDefault": True},
-    }
+    event_body = _build_google_event_body(evento)
 
     try:
-        service = build("calendar", "v3", credentials=creds)
-        created = service.events().insert(calendarId="primary", body=event_body).execute()
+        created = _insert_google_calendar_event(creds, event_body)
     except HttpError as exc:
-        print(f"HttpError status: {exc.resp.status}")
-        print(f"HttpError content: {exc.content}")
-        if exc.resp.status == 401:
-            try:
-                creds.refresh(Request())
-                _save_credentials(request.user, creds)
-                service = build("calendar", "v3", credentials=creds)
-                created = service.events().insert(calendarId="primary", body=event_body).execute()
-            except Exception as e:
-                print(f"Refresh error: {e}")
-                GoogleCalendarToken.objects.filter(user=request.user).delete()
-                return JsonResponse(
-                    {"error": "Token revocado.", "auth_url": "/api/google/auth/"}, status=401
-                )
-        elif exc.resp.status == 403:
-            return JsonResponse({"error": "Sin permisos para acceder al calendario."}, status=403)
-        else:
-            return JsonResponse({"error": f"Error de la API de Google: {exc}"}, status=502)
+        created, error_response = _handle_calendar_http_error(request, exc, event_body, creds)
+        if error_response is not None:
+            return error_response
     except Exception as e:
         print(f"Error inesperado: {type(e).__name__}: {e}")
         return JsonResponse({"error": str(e)}, status=500)
@@ -711,3 +1080,292 @@ def add_event_to_calendar(request, evento_id):
         },
         status=201,
     )
+
+
+# --- NUEVAS VISTAS PARA EL FLUJO HÍBRIDO DE ASISTENCIA ---
+
+
+class PaseEntradaView(APIView):
+    """
+    Genera y devuelve el token QR temporal para eventos privados.
+    POST /eventos/<id>/pase/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        try:
+            evento = Evento.objects.get(pk=pk)
+
+            # Verificar que el evento es privado
+            if not hasattr(evento, "evento_usuario"):
+                return Response(
+                    {
+                        "error": "Este evento no es privado. "
+                        "Utiliza la validación por geolocalización."
+                    },
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Verificar que el usuario esté apuntado
+            asistencia = Asistencia.objects.get(user=request.user, evento=evento)
+
+            if asistencia.status == "completada":
+                return Response(
+                    {"message": "Asistencia ya completada"}, status=status.HTTP_400_BAD_REQUEST
+                )
+
+            if asistencia.status != "registrada":
+                return Response(
+                    {"error": "No estás registrado para asistir a este evento"},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Generar UUID y calcular expiración
+            nuevo_token = uuid.uuid4()
+            expira_en = timezone.now() + timedelta(minutes=10)
+
+            # Guardar en BD
+            asistencia.qr_token = nuevo_token
+            asistencia.qr_token_expires_at = expira_en
+            asistencia.save()
+
+            # Devolver el token al frontend
+            return Response(
+                {"qr_token": str(nuevo_token), "expires_at": expira_en.isoformat()},
+                status=status.HTTP_200_OK,
+            )
+
+        except Evento.DoesNotExist:
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
+        except Asistencia.DoesNotExist:
+            return Response(
+                {"error": "No estás apuntado a este evento"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class ValidarAsistenciaView(APIView):
+    """
+    Validación de eventos privados vía QR. Solo el organizador puede validar.
+    POST /eventos/<id>/validar-asistencia/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        qr_token = request.data.get("qr_token")
+        if not qr_token:
+            return Response(
+                {"error": "Se requiere el qr_token en el body"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            evento = Evento.objects.get(pk=pk)
+
+            # Verificación: ¿es este evento privado y el usuario actual es el creador?
+            if (
+                not hasattr(evento, "evento_usuario")
+                or evento.evento_usuario.creador != request.user
+            ):
+                return Response(
+                    {"error": "No tienes permiso para validar asistencia en este evento"},
+                    status=status.HTTP_403_FORBIDDEN,
+                )
+
+            asistencia = Asistencia.objects.get(evento=evento, qr_token=qr_token)
+
+            if asistencia.status == "completada":
+                return Response(
+                    {"message": "La asistencia ya fue validada anteriormente"},
+                    status=status.HTTP_200_OK,
+                )
+
+            # Verificar expiración
+            if asistencia.qr_token_expires_at and timezone.now() > asistencia.qr_token_expires_at:
+                return Response(
+                    {"error": "El token QR ha caducado. El usuario debe generar uno nuevo."},
+                    status=status.HTTP_400_BAD_REQUEST,
+                )
+
+            # Validamos
+            asistencia.status = "completada"
+            asistencia.validation_method = "qr"
+            asistencia.validated_at = timezone.now()
+            asistencia.save()
+
+            ubicacion = evento.ubicacion
+            return Response(
+                {
+                    "message": "Asistencia validada correctamente vía QR",
+                    "asistente": asistencia.user.email,
+                    "comarca": ubicacion.comarca if ubicacion else None,
+                    "es_comarca_valida": ubicacion.es_comarca_valida() if ubicacion else False,
+                },
+                status=status.HTTP_200_OK,
+            )
+
+        except Evento.DoesNotExist:
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
+        except Asistencia.DoesNotExist:
+            return Response(
+                {"error": "Token QR inválido o no pertenece a un asistente de este evento"},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+
+
+class CheckInGPSView(APIView):
+    """
+    Validación de eventos públicos vía Geolocalización.
+    POST /eventos/<id>/attendance/checkin/
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, pk):
+        user_lat, user_lon, error_response = _parse_user_coordinates(request)
+        if error_response is not None:
+            return error_response
+
+        try:
+            evento = Evento.objects.get(pk=pk)
+        except Evento.DoesNotExist:
+            return Response(EVENTO_NO_ENCONTRADO_ERROR, status=status.HTTP_404_NOT_FOUND)
+
+        error_response = _validate_public_event(evento)
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_location(evento)
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_time_window(evento, timezone.now().date())
+        if error_response is not None:
+            return error_response
+
+        error_response = _validate_event_distance(evento, user_lat, user_lon)
+        if error_response is not None:
+            return error_response
+
+        asistencia, _ = Asistencia.objects.get_or_create(user=request.user, evento=evento)
+        if asistencia.status == "completada":
+            return Response(
+                {"error": "Ya has validado tu asistencia."}, status=status.HTTP_409_CONFLICT
+            )
+
+        asistencia.status = "completada"
+        asistencia.validation_method = "geolocation"
+        asistencia.validated_at = timezone.now()
+        asistencia.save()
+
+        ubicacion = evento.ubicacion
+        comarca = ubicacion.comarca if ubicacion else None
+
+        return Response(
+            {
+                "message": "Asistencia confirmada.",
+                "comarca": comarca,
+                "es_comarca_valida": ubicacion.es_comarca_valida() if ubicacion else False,
+            },
+            status=status.HTTP_200_OK,
+        )
+
+
+class AsistenciaListCreateView(generics.ListCreateAPIView):
+    """
+    POST /api/eventos/asistencias/
+    GET /api/eventos/asistencias/
+    Permite registrarse en un evento o listar las asistencias del usuario.
+    """
+
+    serializer_class = AsistenciaSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+        return Asistencia.objects.filter(user=self.request.user).select_related("evento")
+
+    def perform_create(self, serializer):
+        evento_id = self.request.data.get("evento")
+        evento = get_object_or_404(Evento, pk=evento_id)
+
+        # Si el evento es privado, verificar si tiene solicitud aceptada
+        if hasattr(evento, "evento_usuario") and evento.evento_usuario.visibilidad == "privado":
+            solicitud = SolicitudAcceso.objects.filter(
+                evento_usuario=evento.evento_usuario,
+                solicitante=self.request.user,
+                estado="aceptada",
+            ).first()
+            if not solicitud:
+                raise PermissionDenied(
+                    "Debes solicitar acceso y ser aceptado antes de "
+                    "registrarte en este evento privado."
+                )
+
+        serializer.save(user=self.request.user, status="registrada")
+
+
+class AsistenciaDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """
+    GET /api/eventos/asistencias/<evento_id>/
+    PATCH /api/eventos/asistencias/<evento_id>/
+    DELETE /api/eventos/asistencias/<evento_id>/
+    Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+    """
+
+    serializer_class = AsistenciaSerializer
+    permission_classes = [IsAuthenticated]
+    lookup_field = "evento_id"
+
+    def get_queryset(self):
+        return Asistencia.objects.filter(user=self.request.user)
+
+
+class CancelParticipanteView(APIView):
+    """
+    DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/
+    Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push
+    notification.
+    Only the event organizer (creador) may call this endpoint.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request, eu_id, solicitud_id):
+        evento_usuario = get_object_or_404(EventoUsuario, pk=eu_id)
+        if evento_usuario.creador != request.user:
+            return Response({"error": "Sin permiso."}, status=status.HTTP_403_FORBIDDEN)
+
+        solicitud = get_object_or_404(
+            SolicitudAcceso, pk=solicitud_id, evento_usuario=evento_usuario
+        )
+        if solicitud.estado != "aceptada":
+            return Response(
+                {"error": "Solo se pueden cancelar participantes aceptados."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        solicitante = solicitud.solicitante
+        evento = evento_usuario.evento
+
+        with transaction.atomic():
+            Asistencia.objects.filter(user=solicitante, evento=evento).delete()
+            solicitud.delete()
+
+        # Notify participant (fire-and-forget)
+        try:
+            send_push_notification(
+                user=solicitante,
+                title="L'Aplec",
+                body=f"Has sido eliminado del evento {evento.titulo}",
+                n_type="decision",
+                data={
+                    "type": "participante_cancelado",
+                    "evento_titulo": evento.titulo,
+                    "evento_id": str(evento.id),
+                },
+                event=evento,
+            )
+        except Exception as e:
+            logger.warning("Error enviando notificación de cancelación: %s", e)
+
+        return Response(status=status.HTTP_204_NO_CONTENT)

@@ -39,7 +39,7 @@ def evaluate_racha_fines_semana(user, badge):
         return False
 
     # Comprobar racha consecutiva
-    sorted_weeks = sorted(list(fines_semana_asistidos), reverse=True)
+    sorted_weeks = sorted(fines_semana_asistidos, reverse=True)
     current_streak = 1
     for i in range(len(sorted_weeks) - 1):
         if sorted_weeks[i] - sorted_weeks[i + 1] == timedelta(weeks=1):
@@ -52,12 +52,12 @@ def evaluate_racha_fines_semana(user, badge):
     return False
 
 
-def evaluate_evento_madrugada(user, badge):
+def evaluate_evento_madrugada(user, _badge):
     """
     Evalúa si el usuario ha asistido a un evento que ocurre de madrugada.
     """
     # Buscamos en la última asistencia si el evento es de madrugada
-    ultima_asistencia = Asistencia.objects.filter(user=user).latest("confirmed_at")
+    ultima_asistencia = Asistencia.objects.filter(user=user).latest("created_at")
     horario = ultima_asistencia.evento.horario or ""
 
     # Lógica simple de búsqueda de texto ya que horario es TextField
@@ -69,20 +69,26 @@ def evaluate_n_comarcas(user, badge):
     """
     Evalúa si el usuario ha visitado N comarcas distintas.
     """
+    from events.constants import COMARCAS_CATALUNYA_SET
+    from events.utils.comarcas import comarca_canonica_de_ubicacion
+
     required_comarcas = badge.condition_value.get("n", 5)
-    comarcas_visitadas = (
-        Asistencia.objects.filter(user=user)
-        .values_list("evento__ubicacion__comarca", flat=True)
-        .distinct()
+    comarcas_visitadas = set()
+    asistencias = Asistencia.objects.filter(user=user, status="completada").select_related(
+        "evento__ubicacion"
     )
-    # Filtrar None y contar
-    valid_comarcas = [c for c in comarcas_visitadas if c]
-    return len(valid_comarcas) >= required_comarcas
+    for asistencia in asistencias:
+        comarca = comarca_canonica_de_ubicacion(asistencia.evento.ubicacion)
+        if comarca and comarca in COMARCAS_CATALUNYA_SET:
+            comarcas_visitadas.add(comarca)
+
+    return len(comarcas_visitadas) >= required_comarcas
 
 
 @receiver(post_save, sender=Asistencia)
-def evaluate_special_badges(sender, instance, created, **kwargs):
-    if not created:
+def evaluate_special_badges(sender, instance, **kwargs):
+    # Solo evaluamos si la asistencia ha sido completada (validada por QR o GPS)
+    if instance.status != "completada":
         return
 
     user = instance.user

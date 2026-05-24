@@ -11,9 +11,18 @@ logger = logging.getLogger(__name__)
 def send_push_notification(user, title, body, data=None, n_type="recordatorio", event=None):
     """
     Envía una notificación push a todos los dispositivos activos de un usuario.
-    También registra la notificación en la base de datos interna.
+    También registra la notificación en la base de datos interna si no está silenciada.
     """
-    # 1. Registrar en la base de datos interna
+    # 1. Obtener preferencias del usuario
+    from .models import UserNotificationSetting
+
+    settings_obj, _ = UserNotificationSetting.objects.get_or_create(user=user)
+    # Si la preferencia para este tipo está desactivada, bloqueamos el envío (y el registro)
+    if not getattr(settings_obj, n_type, True):
+        logger.info(f"Notification type {n_type} is muted for user {user.email}")
+        return
+
+    # 2. Registrar en la base de datos interna
     Notification.objects.create(
         user=user,
         type=n_type,
@@ -21,7 +30,7 @@ def send_push_notification(user, title, body, data=None, n_type="recordatorio", 
         event=event,
     )
 
-    # 2. Obtener tokens de dispositivos
+    # 3. Obtener tokens de dispositivos
     devices = FCMDevice.objects.filter(user=user, active=True)
     if not devices.exists():
         logger.info(f"No active devices found for user {user.email}")

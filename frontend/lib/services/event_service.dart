@@ -53,16 +53,129 @@ class EventService {
       final data = jsonDecode(body);
       if (data is Map) {
         if (data.containsKey('detail')) {
-          return data['detail'] ?? 'Error desconocido';
+          return data['detail']?.toString() ?? 'Error desconocido';
         }
         if (data.containsKey('error')) {
-          return data['error'] ?? 'Error desconocido';
+          return data['error']?.toString() ?? 'Error desconocido';
         }
+        final errors = <String>[];
+        data.forEach((key, val) {
+          if (val is List) {
+            errors.add(val.join(', '));
+          } else {
+            errors.add(val.toString());
+          }
+        });
+        if (errors.isNotEmpty) {
+          return errors.join('\n');
+        }
+      } else if (data is List) {
+        return data.join(', ');
+      } else if (data is String) {
+        return data;
       }
     } catch (e) {
       // Silently fail and use fallback
     }
     return 'No se pudo enviar la solicitud.';
+  }
+
+  /// Check if user is attending an event.
+  /// GET /eventos/asistencias/{eventId}/
+  Future<bool> isAttending(int eventId) async {
+    try {
+      final response = await _apiService.get(
+        '/eventos/asistencias/$eventId/',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200) {
+        return true;
+      }
+      return false;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /// Register attendance for a public event.
+  /// POST /eventos/asistencias/
+  Future<Map<String, dynamic>> registerAttendance(int eventId) async {
+    try {
+      final response = await _apiService.post('/eventos/asistencias/', {
+        'evento': eventId,
+      }, requiresAuth: true);
+
+      if (response.statusCode == 201) {
+        return {'success': true};
+      }
+
+      // 409 = ya registrado
+      if (response.statusCode == 409) {
+        return {
+          'success': false,
+          'message': 'Ya asistirás a este evento',
+          'already_registered': true,
+        };
+      }
+
+      if (response.statusCode == 400) {
+        final errorMsg = _extractError(response.body);
+        if (errorMsg.contains('unique') ||
+            errorMsg.contains('conjunto único') ||
+            errorMsg.contains('ya asistirás') ||
+            errorMsg.contains('asistencia')) {
+          return {
+            'success': false,
+            'message': 'Ya asistirás a este evento',
+            'already_registered': true,
+          };
+        }
+        return {'success': false, 'message': errorMsg};
+      }
+
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin conexión a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La solicitud tardó demasiado. Intenta nuevamente.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error desconocido: ${e.toString()}',
+      };
+    }
+  }
+
+  /// Unregister attendance for a public event.
+  /// DELETE /eventos/asistencias/{eventoId}/
+  Future<Map<String, dynamic>> unregisterAttendance(int eventoId) async {
+    try {
+      final response = await _apiService.delete(
+        '/eventos/asistencias/$eventoId/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 204) {
+        return {'success': true};
+      }
+
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin conexión a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La solicitud tardó demasiado. Intenta nuevamente.',
+      };
+    } catch (e) {
+      return {
+        'success': false,
+        'message': 'Error desconocido: ${e.toString()}',
+      };
+    }
   }
 
   /// Add event to Google Calendar.

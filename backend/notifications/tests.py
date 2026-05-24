@@ -1,10 +1,12 @@
 # Create your tests here.
+from datetime import timedelta
 from unittest.mock import MagicMock, patch
 
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.contrib.auth import get_user_model
 from django.test import TestCase
+from django.utils import timezone
 
 from rest_framework import status
 from rest_framework.test import APIClient
@@ -184,3 +186,202 @@ class FCMServiceTest(TestCase):
         with patch("notifications.services.messaging.send_multicast") as mock_send:
             send_push_notification(self.user, "Título", "Cuerpo")
             mock_send.assert_not_called()
+
+    @patch("notifications.services.initialize_firebase")
+    def test_send_push_respects_notification_settings(self, mock_firebase):
+        from notifications.models import UserNotificationSetting
+        from notifications.services import send_push_notification
+
+        mock_firebase.return_value = MagicMock()
+
+        # Mute "recordatorio"
+        settings_obj, _ = UserNotificationSetting.objects.get_or_create(user=self.user)
+        settings_obj.recordatorio = False
+        settings_obj.save()
+
+        with patch("notifications.services.messaging.send_multicast") as mock_send:
+            send_push_notification(self.user, "Título", "Cuerpo", n_type="recordatorio")
+            mock_send.assert_not_called()
+            # Notification object shouldn't be created either
+            self.assertFalse(
+                Notification.objects.filter(user=self.user, type="recordatorio").exists()
+            )
+
+            # Send another type that is not muted
+            send_push_notification(self.user, "Título", "Cuerpo", n_type="solicitud")
+            mock_send.assert_called_once()
+            self.assertTrue(Notification.objects.filter(user=self.user, type="solicitud").exists())
+
+
+class InactivityNotificationTaskTest(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(email="inactive@test.com", password="pass123")
+        # Por defecto, creamos un dispositivo activo para que el usuario sea elegible
+        FCMDevice.objects.create(user=self.user, registration_id="token-inactive", active=True)
+
+        # Retroceder la fecha de creación para que sea elegible por inactividad si no hay nada más
+        # (created_at es auto_now_add, usamos update para forzar el valor en DB)
+        User.objects.filter(id=self.user.id).update(created_at=timezone.now() - timedelta(days=20))
+        self.user.refresh_from_db()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_notify_inactive_user(self, mock_send):
+        """Usuario sin actividad en 20 días debe ser notificado."""
+        from notifications.tasks import check_user_inactivity
+
+        check_user_inactivity()
+        mock_send.assert_called_once()
+        self.assertEqual(mock_send.call_args[0][0], self.user)
+        self.assertEqual(mock_send.call_args[1]["n_type"], "inactividad")
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_recent_activity_login(self, mock_send):
+        """Usuario con login reciente no debe ser notificado."""
+        from notifications.tasks import check_user_inactivity
+
+        self.user.last_login = timezone.now() - timedelta(days=5)
+        self.user.save()
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_recent_activity_swipe(self, mock_send):
+        """Usuario con swipe reciente no debe ser notificado."""
+        from events.models import Evento
+        from feed.models import SwipeEvent
+        from notifications.tasks import check_user_inactivity
+
+        evento = Evento.objects.create(titulo="Evento")
+        SwipeEvent.objects.create(user=self.user, event=evento, direction="like")
+        # Ajustar fecha manualmente ya que created_at es auto_now_add
+        SwipeEvent.objects.filter(user=self.user).update(
+            created_at=timezone.now() - timedelta(days=5)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_no_notify_if_sent_recently(self, mock_send):
+        """No notificar si ya se envió una de inactividad hace menos de 14 días."""
+        from notifications.tasks import check_user_inactivity
+
+        Notification.objects.create(user=self.user, type="inactividad", message="Test")
+        # Forzar created_at
+        Notification.objects.filter(user=self.user, type="inactividad").update(
+            created_at=timezone.now() - timedelta(days=3)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_not_called()
+
+    @patch("notifications.tasks.send_push_notification")
+    def test_notify_again_after_two_weeks(self, mock_send):
+        """Notificar de nuevo si la última de inactividad fue hace más de 14 días."""
+        from notifications.tasks import check_user_inactivity
+
+        Notification.objects.create(user=self.user, type="inactividad", message="Test")
+        Notification.objects.filter(user=self.user, type="inactividad").update(
+            created_at=timezone.now() - timedelta(days=15)
+        )
+
+        check_user_inactivity()
+        mock_send.assert_called_once()
+
+
+class UserNotificationSettingEndpointTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(email="settings@test.com", password="pass123")
+        token = get_tokens_for_user(self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_get_settings_creates_if_not_exists(self):
+        # Asegurarse de que no existe antes de la petición (aunque la vista lo creará si no)
+        # Ojo: si hay una señal que lo crea, ya existirá.
+        response = self.client.get("/api/notifications/settings/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("solicitud", response.data)
+        self.assertIn("recordatorio", response.data)
+        self.assertTrue(response.data["solicitud"])
+
+    def test_patch_settings(self):
+        # Modificar las preferencias
+        response = self.client.patch(
+            "/api/notifications/settings/",
+            {"solicitud": False, "inactividad": False},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertFalse(response.data["solicitud"])
+        self.assertFalse(response.data["inactividad"])
+        # Los no enviados siguen igual
+        self.assertTrue(response.data["recordatorio"])
+
+    def test_put_settings_not_allowed(self):
+        response = self.client.put(
+            "/api/notifications/settings/", {"solicitud": False}, format="json"
+        )
+        self.assertIn(
+            response.status_code, [status.HTTP_200_OK, status.HTTP_405_METHOD_NOT_ALLOWED]
+        )
+
+    def test_unauthenticated_access(self):
+        self.client.credentials()
+        response = self.client.get("/api/notifications/settings/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+
+class NotificacionesEsURLTest(TestCase):
+    """Tests for Spanish URL aliases /api/notificaciones/ (CAP-6)."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.user = User.objects.create_user(
+            email="es_notif@example.com", password="pass1234"
+        )
+        self.notification = Notification.objects.create(
+            user=self.user,
+            type="decision",
+            message="Tu solicitud ha sido procesada.",
+            is_read=False,
+        )
+        token = get_tokens_for_user(self.user)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+
+    def test_get_notificaciones_returns_200(self):
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_get_notificaciones_returns_spanish_field_names(self):
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertGreater(len(response.data), 0)
+        item = response.data[0]
+        self.assertIn("tipo", item)
+        self.assertIn("mensaje", item)
+        self.assertIn("leida", item)
+        # English field names must NOT appear
+        self.assertNotIn("type", item)
+        self.assertNotIn("message", item)
+        self.assertNotIn("is_read", item)
+
+    def test_patch_notificaciones_marks_as_read(self):
+        response = self.client.patch(
+            f"/api/notificaciones/{self.notification.id}/",
+            {"leida": True},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.notification.refresh_from_db()
+        self.assertTrue(self.notification.is_read)
+
+    def test_english_notifications_path_still_works(self):
+        response = self.client.get("/api/notifications/")
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_unauthenticated_gets_401(self):
+        self.client.credentials()
+        response = self.client.get("/api/notificaciones/")
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

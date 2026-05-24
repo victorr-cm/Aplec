@@ -7,6 +7,7 @@ from rest_framework import serializers
 from events.models import Categoria
 
 from .models import User
+from .password_reset import normalize_reset_code
 
 
 class RegisterSerializer(serializers.Serializer):
@@ -21,7 +22,7 @@ class RegisterSerializer(serializers.Serializer):
         return value
 
     def validate_username(self, value):
-        if not re.match(r"^[a-zA-Z0-9_]+$", value):
+        if not re.match(r"^[\w]+$", value):
             raise serializers.ValidationError(
                 "Solo se permiten letras, números y guiones bajos.",
             )
@@ -34,7 +35,7 @@ class RegisterSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs["password"] != attrs["password_confirm"]:
             raise serializers.ValidationError(
-                {"password_confirm": "Las contraseñas no coinciden."},
+                {"password_confirm": "Las contraseñas no coinciden."},  # NOSONAR
             )
         password_validation.validate_password(attrs["password"])
         return attrs
@@ -53,7 +54,8 @@ class GoogleAuthSerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    # Acepta email o nombre de usuario (el cliente envía el campo "email").
+    email = serializers.CharField()
     password = serializers.CharField(write_only=True)
 
 
@@ -113,6 +115,32 @@ class UserLocationUpdateSerializer(serializers.ModelSerializer):
         fields = ["location_lat", "location_lon", "location_text"]
 
 
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.CharField(min_length=1, max_length=12)
+    new_password = serializers.CharField(write_only=True, min_length=8)
+    new_password_confirm = serializers.CharField(write_only=True)
+
+    def validate_code(self, value):
+        normalized = normalize_reset_code(value)
+        if len(normalized) != 6 or not normalized.isdigit():
+            raise serializers.ValidationError(
+                "El código debe tener 6 dígitos.",
+            )
+        return normalized
+
+    def validate(self, attrs):
+        if attrs["new_password"] != attrs["new_password_confirm"]:
+            raise serializers.ValidationError(
+                {"new_password_confirm": "Las contraseñas no coinciden."},  # NOSONAR
+            )
+        return attrs
+
+
 class ChangePasswordSerializer(serializers.Serializer):
     old_password = serializers.CharField(write_only=True)
     new_password = serializers.CharField(write_only=True, min_length=8)
@@ -129,7 +157,7 @@ class ChangePasswordSerializer(serializers.Serializer):
     def validate(self, attrs):
         if attrs["new_password"] != attrs["new_password_confirm"]:
             raise serializers.ValidationError(
-                {"new_password_confirm": "Las contraseñas no coinciden."},
+                {"new_password_confirm": "Las contraseñas no coinciden."},  # NOSONAR
             )
         password_validation.validate_password(
             attrs["new_password"],

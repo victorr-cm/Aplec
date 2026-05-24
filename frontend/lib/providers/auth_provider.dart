@@ -147,6 +147,30 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<Map<String, dynamic>> changeAvatar(File imageFile) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final result = await _authService.uploadAvatar(imageFile);
+      if (result['success'] == true) {
+        await refreshCurrentUser();
+        return {'success': true};
+      } else {
+        _setError(result['message']);
+        return {'success': false, 'message': result['message']};
+      }
+    } catch (e) {
+      _setError('Error de conexión con el servidor.');
+      return {
+        'success': false,
+        'message': 'Error de conexión con el servidor.',
+      };
+    } finally {
+      _setLoading(false);
+    }
+  }
+
   Future<void> _syncFCMToken() async {
     try {
       final token = await FirebaseMessaging.instance.getToken();
@@ -160,6 +184,45 @@ class AuthProvider extends ChangeNotifier {
     } catch (e) {
       // ignore: avoid_print
       print('Error obteniendo FCM Token: $e');
+    }
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    String? username,
+    String? bio,
+    String? birthDate,
+    String? locationText,
+    double? locationLat,
+    double? locationLon,
+  }) async {
+    _setLoading(true);
+    _setError(null);
+
+    try {
+      final Map<String, dynamic> data = {};
+      if (username != null) data['username'] = username;
+      if (bio != null) data['bio'] = bio;
+      if (birthDate != null) data['birth_date'] = birthDate;
+      if (locationText != null) data['location_text'] = locationText;
+      if (locationLat != null) data['location_lat'] = locationLat;
+      if (locationLon != null) data['location_lon'] = locationLon;
+
+      final result = await _authService.updateProfile(data);
+      if (result['success'] == true) {
+        await refreshCurrentUser();
+        return {'success': true};
+      } else {
+        _setError(result['message']);
+        return {'success': false, 'message': result['message']};
+      }
+    } catch (e) {
+      _setError('Error de conexión con el servidor.');
+      return {
+        'success': false,
+        'message': 'Error de conexión con el servidor.',
+      };
+    } finally {
+      _setLoading(false);
     }
   }
 

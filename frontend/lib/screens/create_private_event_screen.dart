@@ -1,7 +1,15 @@
-import 'package:flutter/material.dart';
+import 'dart:io';
 
+import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+
+import '../gen_l10n/app_localizations.dart';
+import '../services/api_service_filtros.dart';
+import '../services/geocoding_service.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
+import '../widgets/address_picker_widget.dart';
+import '../widgets/category_picker_widget.dart';
 
 class CreatePrivateEventScreen extends StatefulWidget {
   final PrivateEventService service;
@@ -19,22 +27,52 @@ class CreatePrivateEventScreen extends StatefulWidget {
 class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   final _titleController = TextEditingController();
   final _descriptionController = TextEditingController();
-  final _latController = TextEditingController(text: '41.3851');
-  final _lonController = TextEditingController(text: '2.1734');
   final _maxParticipantsController = TextEditingController(text: '10');
+
+  GeocodingResult? _selectedLocation;
+
+  List<Map<String, dynamic>> _categories = [];
+  List<int> _selectedCategoryIds = [];
 
   DateTime _fechaInicio = DateTime.now().add(const Duration(days: 1));
   DateTime? _fechaFin;
   bool _isSubmitting = false;
+  String? _imagePath;
+
+  static final _emojiRe = RegExp(
+    r'[\u{1F300}-\u{1F9FF}'
+    r'\u{2600}-\u{27BF}'
+    r'\u{FE00}-\u{FE0F}'
+    r'\u{1FA00}-\u{1FAFF}'
+    r'\u{2300}-\u{23FF}'
+    r'\u{2B50}-\u{2B55}'
+    r'\u{200D}'
+    r'\u{FE0F}]',
+    unicode: true,
+  );
+
+  bool _containsEmoji(String text) => _emojiRe.hasMatch(text);
+
+  @override
+  void initState() {
+    super.initState();
+    ApiServiceFiltros().getCategorias().then((cats) {
+      if (mounted) setState(() => _categories = cats);
+    });
+  }
 
   @override
   void dispose() {
     _titleController.dispose();
     _descriptionController.dispose();
-    _latController.dispose();
-    _lonController.dispose();
     _maxParticipantsController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final picked = await picker.pickImage(source: ImageSource.gallery);
+    if (picked != null) setState(() => _imagePath = picked.path);
   }
 
   Future<void> _pickFechaInicio() async {
@@ -70,23 +108,26 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context)!;
     final titulo = _titleController.text.trim();
     final descripcion = _descriptionController.text.trim();
-    final lat = double.tryParse(_latController.text.trim());
-    final lon = double.tryParse(_lonController.text.trim());
     final maxParticipantes =
         int.tryParse(_maxParticipantsController.text.trim()) ?? 1;
 
     if (titulo.isEmpty) {
-      _showMessage('El titulo es obligatorio.', isError: true);
+      _showMessage(l10n.titolObligatori, isError: true);
       return;
     }
-    if (lat == null || lon == null) {
-      _showMessage('Latitud y longitud deben ser numericas.', isError: true);
+    if (_containsEmoji(titulo)) {
+      _showMessage(l10n.titolNoEmojis, isError: true);
       return;
     }
     if (maxParticipantes <= 0) {
-      _showMessage('Max participantes debe ser mayor que 0.', isError: true);
+      _showMessage(l10n.maxParticipantsMajorQue0, isError: true);
+      return;
+    }
+    if (_selectedLocation == null) {
+      _showMessage(l10n.seleccionaUnaDireccio, isError: true);
       return;
     }
 
@@ -98,29 +139,31 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
         descripcion: descripcion,
         fechaInicio: _fechaInicio,
         fechaFin: _fechaFin,
-        lat: lat,
-        lon: lon,
+        direccion: _selectedLocation!.streetAddress,
+        municipio: _selectedLocation!.city ?? '',
+        codigoPostal: _selectedLocation!.postcode ?? '',
+        provincia: _selectedLocation!.provinceFromPostcode,
+        lat: _selectedLocation!.location.latitude,
+        lon: _selectedLocation!.location.longitude,
         maxParticipantes: maxParticipantes,
+        imagePath: _imagePath,
+        categoriaIds: _selectedCategoryIds,
       );
 
       if (!mounted) return;
 
       if (result['success'] == true) {
-        _showMessage('Evento privado creado correctamente.');
-        _titleController.clear();
-        _descriptionController.clear();
-        setState(() {
-          _fechaFin = null;
-        });
+        _showMessage(l10n.esdevenimentPrivatCreat);
+        if (mounted) Navigator.pop(context);
       } else {
         _showMessage(
-          result['message']?.toString() ?? 'Error al crear evento.',
+          result['message']?.toString() ?? l10n.errorCrearEsdeveniment,
           isError: true,
         );
       }
     } catch (_) {
       if (mounted) {
-        _showMessage('Error de conexion con el servidor.', isError: true);
+        _showMessage(l10n.errorConnexioServidor, isError: true);
       }
     } finally {
       if (mounted) {
@@ -147,10 +190,12 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('Crear evento privado'),
+        title: Text(l10n.crearEsdevenimentPrivat),
         backgroundColor: Colors.transparent,
         elevation: 0,
       ),
@@ -162,9 +207,9 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
             children: [
               TextField(
                 controller: _titleController,
-                decoration: const InputDecoration(
-                  labelText: 'Titulo *',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.titolLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
@@ -172,16 +217,25 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 controller: _descriptionController,
                 minLines: 3,
                 maxLines: 5,
-                decoration: const InputDecoration(
-                  labelText: 'Descripcion',
-                  border: OutlineInputBorder(),
+                decoration: InputDecoration(
+                  labelText: l10n.descripcioLabel,
+                  border: const OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _maxParticipantsController,
+                keyboardType: TextInputType.number,
+                decoration: InputDecoration(
+                  labelText: l10n.maxParticipantsLabel,
+                  border: const OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _pickFechaInicio,
                 icon: const Icon(Icons.event),
-                label: Text('Inicio: ${_dateLabel(_fechaInicio)}'),
+                label: Text('${l10n.iniciColon} ${_dateLabel(_fechaInicio)}'),
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
@@ -189,48 +243,68 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                 icon: const Icon(Icons.event_available),
                 label: Text(
                   _fechaFin == null
-                      ? 'Fin (opcional)'
-                      : 'Fin: ${_dateLabel(_fechaFin!)}',
+                      ? l10n.fiOpcional
+                      : '${l10n.fiColon} ${_dateLabel(_fechaFin!)}',
                 ),
               ),
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _latController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Latitud *',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
+              GestureDetector(
+                onTap: _pickImage,
+                child: Container(
+                  height: 150,
+                  decoration: BoxDecoration(
+                    color: Colors.grey[200],
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(color: Colors.grey),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextField(
-                      controller: _lonController,
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: const InputDecoration(
-                        labelText: 'Longitud *',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-                ],
+                  child: _imagePath == null
+                      ? Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            const Icon(
+                              Icons.add_a_photo,
+                              size: 40,
+                              color: Colors.grey,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              l10n.afegirFoto,
+                              style: const TextStyle(color: Colors.grey),
+                            ),
+                          ],
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: Image.file(
+                            File(_imagePath!),
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                          ),
+                        ),
+                ),
               ),
               const SizedBox(height: 12),
-              TextField(
-                controller: _maxParticipantsController,
-                keyboardType: TextInputType.number,
-                decoration: const InputDecoration(
-                  labelText: 'Max participantes',
-                  border: OutlineInputBorder(),
+              if (_categories.isNotEmpty) ...[
+                Text(
+                  l10n.categoriaLabel,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
                 ),
+                const SizedBox(height: 8),
+                CategoryPickerWidget(
+                  categories: _categories,
+                  selectedCategoryIds: _selectedCategoryIds,
+                  onChanged: (ids) =>
+                      setState(() => _selectedCategoryIds = ids),
+                ),
+                const SizedBox(height: 12),
+              ],
+              AddressPickerWidget(
+                onLocationSelected: (result) {
+                  setState(() => _selectedLocation = result);
+                },
               ),
               const SizedBox(height: 24),
               ElevatedButton.icon(
@@ -246,7 +320,7 @@ class _CreatePrivateEventScreenState extends State<CreatePrivateEventScreen> {
                       )
                     : const Icon(Icons.add_circle_outline),
                 label: Text(
-                  _isSubmitting ? 'Creando...' : 'Crear evento privado',
+                  _isSubmitting ? l10n.creant : l10n.crearEsdevenimentPrivat,
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,

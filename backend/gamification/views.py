@@ -1,10 +1,18 @@
+from django.contrib.auth import get_user_model
+from django.db.models import Count, Q
+
+from rest_framework.pagination import PageNumberPagination
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from events.models import SolicitudAcceso
+from events.constants import COMARCAS_CATALUNYA, COMARCAS_CATALUNYA_SET
+from events.models import Asistencia, Categoria
+from events.utils.comarcas import comarca_canonica_de_ubicacion
 
 from .models import Badge, UserBadge
+
+User = get_user_model()
 
 
 class UserBadgeProgressView(APIView):
@@ -18,11 +26,10 @@ class UserBadgeProgressView(APIView):
     def get(self, request):
         user = request.user
 
-        # Obtenemos las asistencias del usuario (SolicitudAcceso aceptada)
-        # Esto sirve como base para el conteo de eventos por categoría.
-        attendances = SolicitudAcceso.objects.filter(
-            solicitante=user, estado="aceptada"
-        ).select_related("evento_usuario__evento")
+        # Obtenemos las asistencias completadas del usuario
+        attendances = Asistencia.objects.filter(user=user, status="completada").select_related(
+            "evento"
+        )
 
         import unicodedata
 
@@ -34,7 +41,7 @@ class UserBadgeProgressView(APIView):
         # Contamos cuántos eventos ha asistido por cada categoría
         category_counts = {}
         for attendance in attendances:
-            for cat in attendance.evento_usuario.evento.categorias.all():
+            for cat in attendance.evento.categorias.all():
                 cat_name = normalize_cat(cat.nombre)
                 category_counts[cat_name] = category_counts.get(cat_name, 0) + 1
 
@@ -69,6 +76,7 @@ class UserBadgeProgressView(APIView):
                     "level": badge.level,
                     "icon_url": badge.icon_url,
                     "icon_locked_url": badge.icon_locked_url,
+                    "is_special": badge.is_special,
                     "earned": is_earned,
                     "earned_at": earned_at,
                     "progress": {
@@ -126,102 +134,362 @@ class UserComarcasProgressView(APIView):
     """
     GET /api/usuarios/me/comarcas/
     Devuelve el estado de las 43 comarcas de Cataluña para el usuario.
-    Cruza el historial de asistencias aceptadas con la comarca del evento.
+    Cruza asistencias completadas con la comarca del evento (coordenadas GPS
+    y, en su defecto, el texto almacenado en ubicacion.comarca).
     """
 
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
-        user = request.user
+        visited = self._get_visited_comarcas(request.user)
+        data = [self._build_comarca_entry(name, visited) for name in COMARCAS_CATALUNYA]
+        return Response({"comarcas": data})
 
-        # 1. Obtener todas las asistencias aceptadas del usuario (historial de eventos completados)
-        # Traemos la comarca de la ubicación para evitar múltiples queries
+    def _get_visited_comarcas(self, user):
         attendances = (
-            SolicitudAcceso.objects.filter(solicitante=user, estado="aceptada")
-            .select_related("evento_usuario__evento__ubicacion")
+            Asistencia.objects.filter(user=user, status="completada")
+            .select_related("evento__ubicacion")
             .order_by("created_at")
         )
-
-        # 2. Registrar la primera vez que se visitó cada comarca
-        # Usamos un diccionario para guardar {nombre_comarca: primera_fecha}
-        visited_comarcas = {}
+        visited = {}
         for att in attendances:
-            comarca = att.evento_usuario.evento.ubicacion.comarca
-            if comarca:
-                # Normalización básica para matching (quitar espacios laterales)
-                c_name = comarca.strip()
-                if c_name not in visited_comarcas:
-                    visited_comarcas[c_name] = att.created_at
+            ubicacion = att.evento.ubicacion
+            if not ubicacion:
+                continue
 
-        # 3. Lista oficial de las 43 comarcas de Cataluña (incluyendo Aran)
-        # Basada en la división territorial actual utilizada en el frontend.
-        COMARCAS_CATALUNYA = [
-            "Alt Camp",
-            "Alt Empordà",
-            "Alt Penedès",
-            "Alt Urgell",
-            "Alta Ribagorça",
-            "Anoia",
-            "Bages",
-            "Baix Camp",
-            "Baix Ebre",
-            "Baix Empordà",
-            "Baix Llobregat",
-            "Baix Penedès",
-            "Barcelonès",
-            "Berguedà",
-            "Cerdanya",
-            "Conca de Barberà",
-            "Garraf",
-            "Garrigues",
-            "Garrotxa",
-            "Gironès",
-            "Lluçanès",
-            "Maresme",
-            "Moianès",
-            "Montsià",
-            "Noguera",
-            "Osona",
-            "Pallars Jussà",
-            "Pallars Sobirà",
-            "Pla de l'Estany",
-            "Pla d'Urgell",
-            "Priorat",
-            "Ribera d'Ebre",
-            "Ripollès",
-            "Segarra",
-            "Segrià",
-            "Selva",
-            "Solsonès",
-            "Tarragonès",
-            "Terra Alta",
-            "Urgell",
-            "Val d'Aran",
-            "Vallès Occidental",
-            "Vallès Oriental",
-        ]
+            comarca = comarca_canonica_de_ubicacion(ubicacion)
+            if comarca and comarca in COMARCAS_CATALUNYA_SET and comarca not in visited:
+                visited[comarca] = att.created_at
+        return visited
 
-        # 4. Construir la respuesta
-        # Para cada comarca oficial, verificamos si está en las visitadas
-        data = []
-        for name in COMARCAS_CATALUNYA:
-            # Intentamos matching exacto
-            first_visit = visited_comarcas.get(name)
+    def _build_comarca_entry(self, name, visited_comarcas):
+        first_visit = visited_comarcas.get(name) or self._fuzzy_match(name, visited_comarcas)
+        return {
+            "nombre": name,
+            "desbloqueada": first_visit is not None,
+            "fecha_descubrimiento": first_visit,
+        }
 
-            # Si no hay match exacto, intentamos matching ignorando mayúsculas/minúsculas
-            # o variaciones comunes (ej: "Aran" vs "Val d'Aran")
-            if not first_visit:
-                for v_name, v_date in visited_comarcas.items():
-                    if v_name.lower() == name.lower():
-                        first_visit = v_date
-                        break
+    def _fuzzy_match(self, name, visited_comarcas):
+        for v_name, v_date in visited_comarcas.items():
+            if v_name.lower() == name.lower():
+                return v_date
+        return None
 
-            data.append(
-                {
-                    "nombre": name,
-                    "desbloqueada": first_visit is not None,
-                    "fecha_descubrimiento": first_visit if first_visit else None,
-                }
+
+class RankingPagination(PageNumberPagination):
+    page_size = 10
+    page_query_param = "page"
+
+
+class GlobalRankingView(APIView):
+    """
+    GET /api/rankings/global/?page=1
+    Devuelve el ranking global de usuarios basado en asistencias completadas, paginado de 10 en 10.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        users_qs = (
+            User.objects.filter(is_active=True)
+            .annotate(
+                asistencias_count=Count("asistencias", filter=Q(asistencias__status="completada"))
+            )
+            .order_by("-asistencias_count", "username")
+        )
+
+        paginator = RankingPagination()
+        paginated_users = paginator.paginate_queryset(users_qs, request)
+
+        ranking_data = []
+        user_id = request.user.id
+
+        # Calcular el offset inicial de la página actual
+        page_num = int(request.query_params.get("page", 1))
+        offset = (page_num - 1) * paginator.page_size
+
+        for i, user in enumerate(paginated_users):
+            pos = offset + i + 1
+            is_me = user.id == user_id
+
+            avatar_url = None
+            if user.avatar:
+                avatar_url = request.build_absolute_uri(user.avatar.url)
+
+            data = {
+                "posicion": pos,
+                "user_id": user.id,
+                "username": user.username or user.email.split("@")[0],
+                "avatar": avatar_url,
+                "puntuacion": user.asistencias_count,
+                "es_usuario_actual": is_me,
+            }
+            ranking_data.append(data)
+
+        # Siempre calcular la posición del usuario actual para mostrarla fuera del ranking paginado
+        my_stats = (
+            User.objects.filter(id=user_id)
+            .annotate(count=Count("asistencias", filter=Q(asistencias__status="completada")))
+            .first()
+        )
+        my_count = my_stats.count if my_stats else 0
+
+        pos = (
+            User.objects.filter(is_active=True)
+            .annotate(count=Count("asistencias", filter=Q(asistencias__status="completada")))
+            .filter(count__gt=my_count)
+            .count()
+            + 1
+        )
+
+        avatar_url = None
+        if request.user.avatar:
+            avatar_url = request.build_absolute_uri(request.user.avatar.url)
+
+        user_rank_info = {
+            "posicion": pos,
+            "user_id": user_id,
+            "username": request.user.username or request.user.email.split("@")[0],
+            "avatar": avatar_url,
+            "puntuacion": my_count,
+            "es_usuario_actual": True,
+        }
+
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "ranking": ranking_data,
+                "user_ranking": user_rank_info,
+            }
+        )
+
+
+class ComarcaRankingView(APIView):
+    """
+    GET /api/rankings/comarca/?comarca=Baix+Llobregat&page=1
+    Devuelve el ranking de usuarios para una comarca específica, paginado de 10 en 10.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        comarca = request.query_params.get("comarca")
+        if not comarca:
+            return Response({"error": "Se requiere el parámetro 'comarca'"}, status=400)
+
+        users_qs = (
+            User.objects.filter(is_active=True)
+            .annotate(
+                asistencias_count=Count(
+                    "asistencias",
+                    filter=Q(
+                        asistencias__status="completada",
+                        asistencias__evento__ubicacion__comarca=comarca,
+                    ),
+                )
+            )
+            .order_by("-asistencias_count", "username")
+        )
+
+        paginator = RankingPagination()
+        paginated_users = paginator.paginate_queryset(users_qs, request)
+
+        ranking_data = []
+        user_id = request.user.id
+
+        page_num = int(request.query_params.get("page", 1))
+        offset = (page_num - 1) * paginator.page_size
+
+        for i, user in enumerate(paginated_users):
+            pos = offset + i + 1
+            is_me = user.id == user_id
+
+            avatar_url = None
+            if user.avatar:
+                avatar_url = request.build_absolute_uri(user.avatar.url)
+
+            data = {
+                "posicion": pos,
+                "user_id": user.id,
+                "username": user.username or user.email.split("@")[0],
+                "avatar": avatar_url,
+                "puntuacion": user.asistencias_count,
+                "es_usuario_actual": is_me,
+            }
+            ranking_data.append(data)
+
+        # Posición del usuario actual en esta comarca
+        my_stats = (
+            User.objects.filter(id=user_id)
+            .annotate(
+                count=Count(
+                    "asistencias",
+                    filter=Q(
+                        asistencias__status="completada",
+                        asistencias__evento__ubicacion__comarca=comarca,
+                    ),
+                )
+            )
+            .first()
+        )
+        my_count = my_stats.count if my_stats else 0
+
+        pos = (
+            User.objects.filter(is_active=True)
+            .annotate(
+                count=Count(
+                    "asistencias",
+                    filter=Q(
+                        asistencias__status="completada",
+                        asistencias__evento__ubicacion__comarca=comarca,
+                    ),
+                )
+            )
+            .filter(count__gt=my_count)
+            .count()
+            + 1
+        )
+
+        avatar_url = None
+        if request.user.avatar:
+            avatar_url = request.build_absolute_uri(request.user.avatar.url)
+
+        user_rank_info = {
+            "posicion": pos,
+            "user_id": user_id,
+            "username": request.user.username or request.user.email.split("@")[0],
+            "avatar": avatar_url,
+            "puntuacion": my_count,
+            "es_usuario_actual": True,
+        }
+
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "ranking": ranking_data,
+                "user_ranking": user_rank_info,
+                "comarca": comarca,
+            }
+        )
+
+
+class CategoriaRankingView(APIView):
+    """
+    GET /api/rankings/categoria/?categoria=Musica&page=1
+    Devuelve el ranking de usuarios para una categoría específica, paginado de 10 en 10.
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        categoria_id = request.query_params.get("categoria_id")
+        categoria_nombre = request.query_params.get("categoria")
+
+        if not categoria_id and not categoria_nombre:
+            return Response(
+                {"error": "Se requiere el parámetro 'categoria_id' o 'categoria'"}, status=400
             )
 
-        return Response({"comarcas": data})
+        filter_q = Q(asistencias__status="completada")
+        if categoria_id:
+            filter_q &= Q(asistencias__evento__categorias__id=categoria_id)
+        else:
+            filter_q &= Q(asistencias__evento__categorias__nombre=categoria_nombre)
+
+        users_qs = (
+            User.objects.filter(is_active=True)
+            .annotate(asistencias_count=Count("asistencias", filter=filter_q))
+            .order_by("-asistencias_count", "username")
+        )
+
+        paginator = RankingPagination()
+        paginated_users = paginator.paginate_queryset(users_qs, request)
+
+        ranking_data = []
+        user_id = request.user.id
+
+        page_num = int(request.query_params.get("page", 1))
+        offset = (page_num - 1) * paginator.page_size
+
+        for i, user in enumerate(paginated_users):
+            pos = offset + i + 1
+            is_me = user.id == user_id
+
+            avatar_url = None
+            if user.avatar:
+                avatar_url = request.build_absolute_uri(user.avatar.url)
+
+            data = {
+                "posicion": pos,
+                "user_id": user.id,
+                "username": user.username or user.email.split("@")[0],
+                "avatar": avatar_url,
+                "puntuacion": user.asistencias_count,
+                "es_usuario_actual": is_me,
+            }
+            ranking_data.append(data)
+
+        # Posición del usuario actual en esta categoría
+        my_stats = (
+            User.objects.filter(id=user_id)
+            .annotate(count=Count("asistencias", filter=filter_q))
+            .first()
+        )
+        my_count = my_stats.count if my_stats else 0
+
+        pos = (
+            User.objects.filter(is_active=True)
+            .annotate(count=Count("asistencias", filter=filter_q))
+            .filter(count__gt=my_count)
+            .count()
+            + 1
+        )
+
+        avatar_url = None
+        if request.user.avatar:
+            avatar_url = request.build_absolute_uri(request.user.avatar.url)
+
+        user_rank_info = {
+            "posicion": pos,
+            "user_id": user_id,
+            "username": request.user.username or request.user.email.split("@")[0],
+            "avatar": avatar_url,
+            "puntuacion": my_count,
+            "es_usuario_actual": True,
+        }
+
+        return Response(
+            {
+                "count": paginator.page.paginator.count,
+                "next": paginator.get_next_link(),
+                "previous": paginator.get_previous_link(),
+                "ranking": ranking_data,
+                "user_ranking": user_rank_info,
+                "categoria": categoria_nombre or categoria_id,
+            }
+        )
+
+
+class RankingOptionsView(APIView):
+    """
+    GET /api/rankings/options/
+    Devuelve las opciones disponibles para filtrar rankings (comarcas y categorías).
+    """
+
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        # Categorías (desde la base de datos)
+        categorias = Categoria.objects.filter(activa=True).values("id", "nombre")
+
+        return Response(
+            {
+                "comarcas": sorted(COMARCAS_CATALUNYA),
+                "categorias": list(categorias),
+            }
+        )

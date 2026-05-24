@@ -1,5 +1,6 @@
 import logging
 import re
+import threading
 import uuid
 
 from google.auth.transport import requests as google_requests
@@ -8,8 +9,8 @@ from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from django.conf import settings
-from django.contrib.auth import authenticate
 from django.core.files.storage import default_storage
+from django.utils import timezone
 
 from rest_framework import generics, status
 from rest_framework.parsers import FormParser, MultiPartParser
@@ -18,12 +19,19 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from .models import User
+from .password_reset import (
+    create_password_reset_token,
+    send_password_reset_email,
+    verify_reset_code,
+)
 from .serializers import (
     AvatarSerializer,
     CategoriaBaseSerializer,
     ChangePasswordSerializer,
     GoogleAuthSerializer,
     LoginSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     ProfileSerializer,
     RegisterSerializer,
     UserGustosSerializer,
@@ -31,6 +39,27 @@ from .serializers import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def _send_password_reset_email_task(user_id: int, code: str) -> None:
+    """Envía el email en segundo plano para no bloquear la respuesta HTTP."""
+    user = User.objects.filter(pk=user_id).first()
+    if user is None:
+        return
+    if not send_password_reset_email(user, code):
+        logger.warning(
+            "No se pudo enviar el email de recuperación a %s. " "Código (solo desarrollo): %s",
+            user.email,
+            code,
+        )
+
+
+def _get_user_by_login_identifier(identifier: str) -> User | None:
+    """Busca usuario por email o nombre de usuario."""
+    identifier = identifier.strip()
+    if "@" in identifier:
+        return User.objects.filter(email__iexact=identifier).first()
+    return User.objects.filter(username__iexact=identifier).first()
 
 
 class RegisterView(APIView):
@@ -57,13 +86,11 @@ class LoginView(APIView):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        user = authenticate(
-            request,
-            email=serializer.validated_data["email"],
-            password=serializer.validated_data["password"],
-        )
+        identifier = serializer.validated_data["email"]
+        password = serializer.validated_data["password"]
+        user = _get_user_by_login_identifier(identifier)
 
-        if user is None:
+        if user is None or not user.check_password(password) or not user.is_active:
             return Response(
                 {"detail": "Credenciales incorrectas."},
                 status=status.HTTP_401_UNAUTHORIZED,
@@ -80,6 +107,103 @@ class LoginView(APIView):
                     "username": user.username,
                 },
             },
+            status=status.HTTP_200_OK,
+        )
+
+
+PASSWORD_RESET_SUCCESS_MSG = (
+    "Si el correo está registrado, recibirás un código para restablecer la contraseña."
+)
+
+
+class PasswordResetRequestView(APIView):
+    """Envía un código de recuperación al email del usuario."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user is not None:
+            code = create_password_reset_token(user)
+            threading.Thread(
+                target=_send_password_reset_email_task,
+                args=(user.pk, code),
+                daemon=True,
+            ).start()
+
+        return Response(
+            {"detail": PASSWORD_RESET_SUCCESS_MSG},
+            status=status.HTTP_200_OK,
+        )
+
+
+class PasswordResetConfirmView(APIView):
+    """Restablece la contraseña con el código recibido por email."""
+
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        email = serializer.validated_data["email"]
+        user = User.objects.filter(email__iexact=email, is_active=True).first()
+
+        if user is None:
+            return Response(
+                {"detail": "Código inválido o expirado."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        token = verify_reset_code(user, serializer.validated_data["code"])
+        if token is None:
+            has_active = user.password_reset_tokens.filter(
+                is_used=False,
+                expires_at__gt=timezone.now(),
+            ).exists()
+            if has_active:
+                detail = (
+                    "Código incorrecto. Usa el último código recibido "
+                    "(si pediste otro, el anterior ya no vale)."
+                )
+            else:
+                detail = "Código inválido o expirado. Solicita uno nuevo."
+            logger.warning(
+                "Confirmación de reset fallida para %s (token activo: %s)",
+                user.email,
+                has_active,
+            )
+            return Response(
+                {"detail": detail},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from django.contrib.auth import password_validation
+
+        try:
+            password_validation.validate_password(
+                serializer.validated_data["new_password"],
+                user=user,
+            )
+        except Exception as exc:
+            return Response(
+                {"new_password": list(exc.messages)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        user.set_password(serializer.validated_data["new_password"])
+        user.save(update_fields=["password", "updated_at"])
+
+        token.is_used = True
+        token.save(update_fields=["is_used"])
+
+        return Response(
+            {"detail": "Contraseña restablecida correctamente."},
             status=status.HTTP_200_OK,
         )
 
@@ -146,7 +270,7 @@ class AvatarUploadView(APIView):
         # Generar nombre único
         extension = file.name.split(".")[-1]
         filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
-        # TODO: en producción subir a S3 en vez de almacenar localmente.
+        # en producción subir a S3 en vez de almacenar localmente.
         path = default_storage.save(filename, file)
         url = default_storage.url(path)
 
@@ -302,7 +426,7 @@ class CheckUsernameView(APIView):
             not username
             or len(username) < 3
             or len(username) > 60
-            or not re.match(r"^[a-zA-Z0-9_]+$", username)
+            or not re.match(r"^[\w]+$", username)
         ):
             return Response(
                 {"error": "Username inválido"},

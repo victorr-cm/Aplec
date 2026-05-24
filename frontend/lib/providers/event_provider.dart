@@ -11,6 +11,13 @@ class EventProvider extends ChangeNotifier {
   final List<EventModel> _eventsToday = [];
   final List<EventModel> _eventsWeekly = [];
   final List<EventModel> _mapEvents = [];
+  final List<EventModel> _recommendedEvents = [];
+  bool _isLoadingRecommended = false;
+
+  // Categories
+  final List<Map<String, dynamic>> _categories = [];
+  final Map<int, List<EventModel>> _eventsByCategory = {};
+  bool _isLoadingCategories = false;
 
   // In-memory event cache: id -> EventModel
   final Map<String, EventModel> _cache = {};
@@ -46,6 +53,11 @@ class EventProvider extends ChangeNotifier {
   List<EventModel> get eventsToday => _eventsToday;
   List<EventModel> get eventsWeekly => _eventsWeekly;
   List<EventModel> get mapEvents => _mapEvents;
+  List<EventModel> get recommendedEvents => _recommendedEvents;
+  bool get isLoadingRecommended => _isLoadingRecommended;
+  List<Map<String, dynamic>> get categories => _categories;
+  Map<int, List<EventModel>> get eventsByCategory => _eventsByCategory;
+  bool get isLoadingCategories => _isLoadingCategories;
   bool get isLoading => _isLoading;
   bool get isLoadingMore => _isLoadingMore;
   bool get hasMore => _hasMore;
@@ -63,6 +75,130 @@ class EventProvider extends ChangeNotifier {
     _eventsWeekly
       ..clear()
       ..addAll(events);
+  }
+
+  // ── Carga de eventos recomendados (/eventos/feed/) ─────────────────
+  Future<void> loadRecommendedEvents() async {
+    if (_isLoadingRecommended) return;
+    _isLoadingRecommended = true;
+    _notify();
+
+    try {
+      if (kDebugMode) debugPrint('API REQUEST: GET /eventos/feed/');
+      final response = await _apiService.get(
+        '/eventos/feed/',
+        requiresAuth: true,
+      );
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(utf8.decode(response.bodyBytes));
+        List<dynamic> eventsJson;
+
+        if (decoded is List) {
+          eventsJson = decoded;
+        } else if (decoded is Map<String, dynamic> &&
+            decoded.containsKey('results')) {
+          eventsJson = decoded['results'] as List<dynamic>;
+        } else {
+          eventsJson = [];
+        }
+
+        final events = eventsJson
+            .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .where((e) => !e.isPrivate)
+            .toList();
+
+        for (final e in events) {
+          _cache[e.id] = e;
+        }
+
+        _recommendedEvents
+          ..clear()
+          ..addAll(events);
+
+        if (kDebugMode) {
+          debugPrint(
+            'API RESPONSE (feed): ${events.length} recommended events',
+          );
+        }
+      } else {
+        if (kDebugMode) {
+          debugPrint('API ERROR (feed): status ${response.statusCode}');
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error loading recommended events: $e');
+    } finally {
+      _isLoadingRecommended = false;
+      _notify();
+    }
+  }
+
+  // ── Carga solo de categorías (ligero, para el mapa) ────────────────
+  Future<void> fetchCategories() async {
+    if (_isLoadingCategories || _categories.isNotEmpty) return;
+    _isLoadingCategories = true;
+    _notify();
+    try {
+      final cats = await _filtrosService.getCategorias();
+      _categories
+        ..clear()
+        ..addAll(_sortCategories(cats));
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error fetching categories: $e');
+    } finally {
+      _isLoadingCategories = false;
+      _notify();
+    }
+  }
+
+  // ── Carga de categorías y eventos por categoría ──────────────────────
+  Future<void> loadCategoriesAndEvents({
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+  }) async {
+    _isLoadingCategories = true;
+    _notify();
+
+    try {
+      final cats = await _filtrosService.getCategorias();
+      _categories
+        ..clear()
+        ..addAll(_sortCategories(cats));
+
+      final today = DateTime.now();
+      final defaultFechaDesde = DateTime(today.year, today.month, today.day);
+
+      // Load events for each category in parallel
+      final futures = cats.map((cat) async {
+        final id = cat['id'] as int?;
+        if (id == null) return;
+        final events = await _filtrosService.getFilteredEvents(
+          categorias: [id],
+          ciudad: ciudad,
+          comarca: comarca,
+          fechaDesde: fechaDesde ?? defaultFechaDesde,
+          fechaHasta: fechaHasta,
+          precioMax: precioMax,
+          esGratuito: esGratuito,
+        );
+        final publicEvents = events.where((e) => !e.isPrivate).toList();
+        for (final e in publicEvents) {
+          _cache[e.id] = e;
+        }
+        _eventsByCategory[id] = publicEvents;
+      });
+      await Future.wait(futures);
+    } catch (e) {
+      if (kDebugMode) debugPrint('Error loading categories: $e');
+    } finally {
+      _isLoadingCategories = false;
+      _notify();
+    }
   }
 
   // ── Carga inicial de eventos ────────────────────────────────────────
@@ -103,24 +239,28 @@ class EventProvider extends ChangeNotifier {
         _hasMore = _nextUrl != null;
       }
 
+      final publicEvents = realEvents.where((e) => !e.isPrivate).toList();
+
       if (kDebugMode) {
-        debugPrint('API RESPONSE (Home): ${realEvents.length} events found.');
+        debugPrint(
+          'API RESPONSE (Home): ${realEvents.length} events, '
+          '${publicEvents.length} public.',
+        );
       }
 
       _eventsToday.clear();
       _eventsWeekly.clear();
 
-      // Añadir al caché local
-      for (final event in realEvents) {
+      for (final event in publicEvents) {
         _cache[event.id] = event;
       }
 
-      if (realEvents.isNotEmpty) {
-        if (realEvents.length > 3) {
-          _eventsToday.addAll(realEvents.take(3));
-          _eventsWeekly.addAll(realEvents.skip(3));
+      if (publicEvents.isNotEmpty) {
+        if (publicEvents.length > 3) {
+          _eventsToday.addAll(publicEvents.take(3));
+          _eventsWeekly.addAll(publicEvents.skip(3));
         } else {
-          _eventsToday.addAll(realEvents);
+          _eventsToday.addAll(publicEvents);
         }
       }
     } catch (e) {
@@ -164,6 +304,7 @@ class EventProvider extends ChangeNotifier {
 
         final newEvents = eventsJson
             .map((j) => EventModel.fromJson(j as Map<String, dynamic>))
+            .where((e) => !e.isPrivate)
             .toList();
         for (final event in newEvents) {
           _cache[event.id] = event;
@@ -184,10 +325,30 @@ class EventProvider extends ChangeNotifier {
     double? latMax,
     double? lonMin,
     double? lonMax,
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
   }) async {
-    final cacheKey = _buildMapCacheKey(latMin, latMax, lonMin, lonMax);
+    final cacheKey = _buildMapCacheKey(
+      latMin,
+      latMax,
+      lonMin,
+      lonMax,
+      categorias,
+      ciudad,
+      comarca,
+      fechaDesde,
+      fechaHasta,
+      precioMax,
+      esGratuito,
+      search,
+    );
 
-    // Consultar caché local del mapa
     if (_mapCache.containsKey(cacheKey)) {
       final (timestamp, cachedEvents) = _mapCache[cacheKey]!;
       if (DateTime.now().difference(timestamp) < _mapCacheTtl) {
@@ -205,59 +366,52 @@ class EventProvider extends ChangeNotifier {
     _notify();
 
     try {
-      String queryParams = '';
-      if (latMin != null &&
-          latMax != null &&
-          lonMin != null &&
-          lonMax != null) {
-        queryParams =
-            '?lat_min=$latMin&lat_max=$latMax&lon_min=$lonMin&lon_max=$lonMax';
-      }
-
-      if (kDebugMode) debugPrint('API REQUEST: GET /eventos/mapa/$queryParams');
-
-      final response = await _apiService.get('/eventos/mapa/$queryParams');
-
       if (kDebugMode) {
-        debugPrint('API RESPONSE STATUS: ${response.statusCode}');
+        debugPrint('API REQUEST: GET /eventos/mapa/ [bbox+filtros]');
       }
 
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(utf8.decode(response.bodyBytes));
-        final events = data
-            .map((e) => EventModel.fromJson(e as Map<String, dynamic>))
-            .toList();
+      final events = await _filtrosService.getMapEvents(
+        latMin: latMin,
+        latMax: latMax,
+        lonMin: lonMin,
+        lonMax: lonMax,
+        categorias: categorias,
+        ciudad: ciudad,
+        comarca: comarca,
+        fechaDesde: fechaDesde,
+        fechaHasta: fechaHasta,
+        precioMax: precioMax,
+        esGratuito: esGratuito,
+        search: search,
+      );
 
-        // Actualizar caché de eventos individuales
-        for (final event in events) {
-          _cache[event.id] = event;
-        }
+      if (kDebugMode) debugPrint('API RESPONSE: ${events.length} map events');
 
-        // Guardar en caché de mapa (LRU simple: eliminar la más antigua si lleno)
-        if (_mapCache.length >= _mapCacheMaxEntries) {
-          final oldestKey = _mapCache.entries
-              .reduce((a, b) => a.value.$1.isBefore(b.value.$1) ? a : b)
-              .key;
-          _mapCache.remove(oldestKey);
-        }
-        _mapCache[cacheKey] = (DateTime.now(), events);
-
-        _mapEvents
-          ..clear()
-          ..addAll(events);
-      } else {
-        _error = 'Error al cargar los eventos del mapa';
+      for (final event in events) {
+        _cache[event.id] = event;
       }
+
+      // LRU simple: eliminar la entrada más antigua si el caché está lleno
+      if (_mapCache.length >= _mapCacheMaxEntries) {
+        final oldestKey = _mapCache.entries
+            .reduce((a, b) => a.value.$1.isBefore(b.value.$1) ? a : b)
+            .key;
+        _mapCache.remove(oldestKey);
+      }
+      _mapCache[cacheKey] = (DateTime.now(), events);
+
+      _mapEvents
+        ..clear()
+        ..addAll(events);
     } catch (e) {
-      if (kDebugMode) debugPrint('API ERROR: $e');
-      _error = 'Error al cargar los eventos: $e';
+      if (kDebugMode) debugPrint('API ERROR (map): $e');
+      _error = 'Error al cargar los eventos del mapa';
     } finally {
       _isLoading = false;
       _notify();
     }
   }
 
-  // ── Detalle de evento (con caché) ───────────────────────────────────
   Future<EventModel?> getEventById(String id) async {
     // Consultar caché primero (solo si tiene descripcion completa)
     if (_cache.containsKey(id) && _cache[id]?.description != null) {
@@ -292,27 +446,66 @@ class EventProvider extends ChangeNotifier {
     }
   }
 
-  // ── Limpiar caché (ej. al hacer logout) ─────────────────────────────
+  // ── Limpiar caché (ej. al hacer logout) ───────────────────────────
   void clearCache() {
     _cache.clear();
     _mapCache.clear();
   }
 
-  // ── Helpers privados ────────────────────────────────────────────────
+  // ── Helpers privados ──────────────────────────────────────────
+
+  /// Ordena categorías poniendo 'altres'/'otros' al final.
+  List<Map<String, dynamic>> _sortCategories(List<Map<String, dynamic>> cats) {
+    final regular = <Map<String, dynamic>>[];
+    final altres = <Map<String, dynamic>>[];
+    for (final cat in cats) {
+      final name = (cat['nombre']?.toString() ?? cat['name']?.toString() ?? '')
+          .toLowerCase();
+      if (name == 'altres' || name == 'otros') {
+        altres.add(cat);
+      } else {
+        regular.add(cat);
+      }
+    }
+    return [...regular, ...altres];
+  }
+
   String _buildMapCacheKey(
     double? latMin,
     double? latMax,
     double? lonMin,
     double? lonMax,
+    List<int>? categorias,
+    String? ciudad,
+    String? comarca,
+    DateTime? fechaDesde,
+    DateTime? fechaHasta,
+    double? precioMax,
+    bool? esGratuito,
+    String? search,
   ) {
+    String base = '';
     if (latMin == null || latMax == null || lonMin == null || lonMax == null) {
-      return 'map_no_bbox';
+      base = 'map_no_bbox';
+    } else {
+      // Redondear a 4 decimales (precisión ~11m) para mayor granularidad al hacer zoom
+      final lat1 = latMin.toStringAsFixed(4);
+      final lat2 = latMax.toStringAsFixed(4);
+      final lon1 = lonMin.toStringAsFixed(4);
+      final lon2 = lonMax.toStringAsFixed(4);
+      base = 'map_${lat1}_${lat2}_${lon1}_$lon2';
     }
-    // Redondear a 2 decimales para agrupar bboxes casi idénticos
-    final lat1 = latMin.toStringAsFixed(2);
-    final lat2 = latMax.toStringAsFixed(2);
-    final lon1 = lonMin.toStringAsFixed(2);
-    final lon2 = lonMax.toStringAsFixed(2);
-    return 'map_${lat1}_${lat2}_${lon1}_$lon2';
+
+    if (categorias != null && categorias.isNotEmpty)
+      base += '_cat${categorias.join(',')}';
+    if (ciudad != null) base += '_c$ciudad';
+    if (comarca != null) base += '_com$comarca';
+    if (fechaDesde != null) base += '_fd${fechaDesde.toIso8601String()}';
+    if (fechaHasta != null) base += '_fh${fechaHasta.toIso8601String()}';
+    if (precioMax != null) base += '_p$precioMax';
+    if (esGratuito != null) base += '_g$esGratuito';
+    if (search != null) base += '_s$search';
+
+    return base;
   }
 }

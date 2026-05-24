@@ -321,4 +321,166 @@ void main() {
       },
     );
   });
+
+  // ─────────────────────────────────────────────────────────────────
+  // unregisterAttendance
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.unregisterAttendance', () {
+    // Equivalence Class válida: HTTP 204 → success true
+    test(
+      'TC-ES-15: devuelve success:true cuando el servidor responde 204',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isTrue);
+      },
+    );
+
+    // Equivalence Class inválida: 404 → asistencia no existe
+    test(
+      'TC-ES-16: devuelve success:false cuando la asistencia no existe (404)',
+      () async {
+        final body = jsonEncode({'detail': 'No encontrado.'});
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response(body, 404));
+
+        final result = await service.unregisterAttendance(99);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+
+    // Boundary Value: SocketException → mensaje de red
+    test(
+      'TC-ES-17: devuelve mensaje de sin conexión cuando hay SocketException',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(const SocketException('Network unreachable'));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], equals('Sin conexión a internet.'));
+      },
+    );
+
+    // Boundary Value: TimeoutException → mensaje de timeout
+    test(
+      'TC-ES-18: devuelve success:false cuando hay TimeoutException',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(TimeoutException('timeout'));
+
+        final result = await service.unregisterAttendance(42);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], contains('tardó demasiado'));
+      },
+    );
+
+    // Boundary Value: error genérico inesperado → capturado
+    test(
+      'TC-ES-19: captura errores inesperados y devuelve success:false',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenThrow(Exception('Unexpected error'));
+
+        final result = await service.unregisterAttendance(1);
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // registerAttendance
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.registerAttendance', () {
+    test('returns success: true when server returns 201', () async {
+      when(
+        () => mockApi.post(
+          any(),
+          any(),
+          requiresAuth: any(named: 'requiresAuth'),
+        ),
+      ).thenAnswer((_) async => http.Response('{}', 201));
+
+      final result = await service.registerAttendance(42);
+      expect(result['success'], isTrue);
+    });
+
+    test(
+      'returns success: false and already_registered: true on 409',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response('{}', 409));
+
+        final result = await service.registerAttendance(42);
+        expect(result['success'], isFalse);
+        expect(result['already_registered'], isTrue);
+        expect(result['message'], equals('Ya asistirás a este evento'));
+      },
+    );
+
+    test(
+      'returns success: false and already_registered: true on 400 with unique error',
+      () async {
+        final body = jsonEncode({
+          'non_field_errors': [
+            'Los campos user, evento deben formar un conjunto único.',
+          ],
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 400));
+
+        final result = await service.registerAttendance(42);
+        expect(result['success'], isFalse);
+        expect(result['already_registered'], isTrue);
+        expect(result['message'], equals('Ya asistirás a este evento'));
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // isAttending
+  // ─────────────────────────────────────────────────────────────────
+  group('EventService.isAttending', () {
+    test('returns true when server returns 200', () async {
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 200));
+
+      final result = await service.isAttending(42);
+      expect(result, isTrue);
+    });
+
+    test('returns false when server returns 404', () async {
+      when(
+        () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+      ).thenAnswer((_) async => http.Response('{}', 404));
+
+      final result = await service.isAttending(42);
+      expect(result, isFalse);
+    });
+  });
 }

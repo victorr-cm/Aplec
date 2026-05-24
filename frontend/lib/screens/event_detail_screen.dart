@@ -1,20 +1,31 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import '../gen_l10n/app_localizations.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
 import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
+import '../providers/saved_events_provider.dart';
+
+import 'chat_screen.dart';
+import 'my_entrades_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
   final bool isPrivate;
+  final bool isAttending;
+  final String? tokenQr;
+  final bool tokenQrUsat;
 
   const EventDetailScreen({
     super.key,
     required this.event,
     this.isPrivate = false,
+    this.isAttending = false,
+    this.tokenQr,
+    this.tokenQrUsat = false,
   });
 
   @override
@@ -24,18 +35,69 @@ class EventDetailScreen extends StatefulWidget {
 class _EventDetailScreenState extends State<EventDetailScreen> {
   late EventService _eventService;
   bool _isLoading = false;
-  bool _isCalendarLoading = false;
+
+  bool _isAttendLoading = false;
+  bool _isAttending = false;
   EventModel? _detailedEvent;
+
+  bool _isSaved = false;
+  bool _isSaveLoading = false;
+
+  bool _isVirtual(String? modalidad) {
+    final normalized = (modalidad ?? '').toLowerCase();
+    return normalized.contains('virtual') ||
+        normalized.contains('no presencial') ||
+        normalized.contains('en linea') ||
+        normalized.contains('en línia') ||
+        normalized.contains('online') ||
+        normalized.contains('digital');
+  }
+
+  bool _hasWildcardDate(EventModel event) {
+    final start = DateTime.tryParse(event.date);
+    final end = DateTime.tryParse(event.endDate ?? '');
+    return (start?.year == 9999) || (end?.year == 9999);
+  }
+
+  String _eventDateLabel(EventModel event) {
+    final hideDates =
+        event.hideDates || event.isPermanent || _hasWildcardDate(event);
+    if (!hideDates) return event.date;
+    return _isVirtual(event.modality) ? 'Actividad Virtual' : 'Permanent';
+  }
 
   @override
   void initState() {
     super.initState();
     _eventService = EventService();
-    _fetchDetails();
+    _isAttending = widget.isAttending;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchDetails();
+    });
   }
 
   Future<void> _fetchDetails() async {
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    await savedProvider.ensureLoaded();
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+      });
+    }
+
     final provider = Provider.of<EventProvider>(context, listen: false);
+    final eventId = int.tryParse(widget.event.id);
+    if (eventId != null) {
+      final attending = await _eventService.isAttending(eventId);
+      if (mounted) {
+        setState(() {
+          _isAttending = attending || widget.isAttending;
+        });
+      }
+    }
     final evt = await provider.getEventById(widget.event.id);
     if (mounted && evt != null) {
       setState(() {
@@ -46,6 +108,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final eventToShow = _detailedEvent ?? widget.event;
 
     return Scaffold(
@@ -55,6 +118,32 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
+            actions: [
+              _isSaveLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  : IconButton(
+                      icon: Icon(
+                        _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                        color: Colors.white,
+                      ),
+                      tooltip: _isSaved
+                          ? l10n.desguardarEsdeveniment
+                          : l10n.guardarEsdeveniment,
+                      onPressed: _handleSaveToggle,
+                    ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 widget.event.title,
@@ -118,14 +207,13 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     _buildInfoRow(
                       Icons.calendar_today,
-                      'Fecha inicio',
-                      eventToShow.date,
+                      l10n.dataInici,
+                      _eventDateLabel(eventToShow),
                     ),
-
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.location_on,
-                      'Ubicación',
+                      l10n.ubicacioLabel,
                       [
                         if (eventToShow.address != null &&
                             eventToShow.address!.isNotEmpty)
@@ -136,26 +224,26 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.category,
-                      'Categoría',
+                      l10n.categoriaLabel,
                       eventToShow.category,
                     ),
                     const SizedBox(height: 15),
                     _buildInfoRow(
                       Icons.euro,
-                      'Precio',
+                      l10n.preuLabel,
                       eventToShow.isFree
-                          ? 'Gratuito'
+                          ? l10n.gratuit
                           : eventToShow.price > 0
                           ? '${eventToShow.price}€'
-                          : 'Gratuito',
+                          : l10n.gratuit,
                     ),
 
                     if (eventToShow.description != null &&
                         eventToShow.description!.isNotEmpty) ...[
                       const SizedBox(height: 25),
-                      const Text(
-                        'Información del Evento',
-                        style: TextStyle(
+                      Text(
+                        l10n.informacioEvent,
+                        style: const TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           fontFamily: 'Outfit',
@@ -171,62 +259,184 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: 30),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading ? null : _handleButtonPress,
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                    if (widget.isPrivate && widget.tokenQr != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => showEntradaBottomSheet(
+                            context,
+                            tokenQr: widget.tokenQr!,
+                            titulo: eventToShow.title,
+                            tokenQrUsat: widget.tokenQrUsat,
+                          ),
+                          icon: const Icon(
+                            Icons.qr_code_2_rounded,
+                            color: Colors.white,
+                          ),
+                          label: Text(
+                            l10n.veureLaEntrada,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                         ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () => _handleButtonPress(l10n),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  widget.isPrivate
+                                      ? l10n.solicitarUnirse
+                                      : (eventToShow.ticketButtonLabel !=
+                                                    null &&
+                                                eventToShow
+                                                    .ticketButtonLabel!
+                                                    .isNotEmpty
+                                            ? eventToShow.ticketButtonLabel!
+                                            : l10n.reservarEntrades),
+                                  style: const TextStyle(color: Colors.white),
+                                ),
+                        ),
+                      ),
+                    if (!widget.isPrivate) ...[
+                      const SizedBox(height: 15),
+                      SizedBox(
+                        width: double.infinity,
+                        child: _isAttending
+                            ? ElevatedButton.icon(
+                                onPressed: _isAttendLoading
+                                    ? null
+                                    : () => _handleCancelAttendance(l10n),
+                                icon: _isAttendLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.cancel_outlined,
+                                        color: Colors.white,
+                                      ),
+                                label: Text(
+                                  l10n.cancelarInscripcio,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red.shade600,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
                                   ),
                                 ),
                               )
-                            : Text(
-                                widget.isPrivate
-                                    ? 'Solicitar unirse'
-                                    : (eventToShow.ticketButtonLabel != null &&
-                                              eventToShow
-                                                  .ticketButtonLabel!
-                                                  .isNotEmpty
-                                          ? eventToShow.ticketButtonLabel!
-                                          : 'Reservar / Entradas'),
-                                style: const TextStyle(color: Colors.white),
+                            : ElevatedButton.icon(
+                                onPressed: (_isAttendLoading || _isAttending)
+                                    ? null
+                                    : () => _handleAttendance(l10n),
+                                icon: _isAttendLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        _isAttending
+                                            ? Icons.check_circle
+                                            : Icons
+                                                  .check_circle_outline_rounded,
+                                        color: Colors.white,
+                                      ),
+                                label: Text(
+                                  _isAttending
+                                      ? l10n.yaAsistiras
+                                      : l10n.assistire,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  disabledBackgroundColor: _isAttending
+                                      ? Colors.green[600]
+                                      : null,
+                                  disabledForegroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
                               ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 15),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton.icon(
-                        onPressed: _isCalendarLoading ? null : _addToCalendar,
-                        icon: _isCalendarLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    AppColors.primary,
-                                  ),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.calendar_month_rounded,
-                                color: AppColors.primary,
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => ChatScreen(
+                                eventoId: int.parse(widget.event.id),
+                                eventoTitulo: widget.event.title,
                               ),
+                            ),
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.chat_bubble_outline,
+                          color: AppColors.primary,
+                        ),
                         label: Text(
-                          'Añadir a Google Calendar',
+                          l10n.chatDelEsdeveniment,
                           style: const TextStyle(color: AppColors.primary),
                         ),
                         style: OutlinedButton.styleFrom(
@@ -248,12 +458,70 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
-  Future<void> _handleButtonPress() async {
-    if (!widget.isPrivate) {
-      // Para eventos públicos, simplemente mostrar un mensaje
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Funcionalidad próximamente')),
-      );
+  Future<void> _handleSaveToggle() async {
+    if (_isSaveLoading) return;
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    setState(() => _isSaveLoading = true);
+    if (_isSaved) {
+      await savedProvider.removeSavedEvent(widget.event.id);
+    } else {
+      await savedProvider.saveEvent(widget.event.id);
+    }
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+        _isSaveLoading = false;
+      });
+      if (savedProvider.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(savedProvider.error!)));
+      }
+    }
+  }
+
+  Future<void> _handleButtonPress(AppLocalizations l10n) async {
+    final eventToShow = _detailedEvent ?? widget.event;
+    final isEventPrivate = eventToShow.isPrivate || widget.isPrivate;
+
+    if (!isEventPrivate) {
+      final urlEntrades = eventToShow.urlEntrades;
+      final urlWeb = eventToShow.urlWeb;
+
+      final String? targetUrl =
+          (urlEntrades != null && urlEntrades.trim().isNotEmpty)
+          ? urlEntrades
+          : ((urlWeb != null && urlWeb.trim().isNotEmpty) ? urlWeb : null);
+
+      if (targetUrl != null) {
+        final uri = Uri.tryParse(targetUrl);
+        if (uri != null) {
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+            }
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
+        }
+      }
       return;
     }
 
@@ -265,8 +533,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (mounted) {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Solicitud enviada correctamente'),
+            SnackBar(
+              content: Text(l10n.solicitudEnviadaAmbNotificacio),
               backgroundColor: Colors.green,
             ),
           );
@@ -274,9 +542,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(
-                'Error: ${result['message'] ?? 'Error desconocido'}',
-              ),
+              content: Text(result['message']?.toString() ?? ''),
               backgroundColor: Colors.red,
             ),
           );
@@ -298,47 +564,37 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     }
   }
 
-  Future<void> _addToCalendar() async {
-    setState(() => _isCalendarLoading = true);
+  Future<void> _handleAttendance(AppLocalizations l10n) async {
+    setState(() => _isAttendLoading = true);
     try {
       final eventId = int.parse(widget.event.id);
-      final result = await _eventService.addToGoogleCalendar(eventId);
+      final result = await _eventService.registerAttendance(eventId);
 
       if (!mounted) return;
 
       if (result['success'] == true) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(result['message'] ?? 'Añadido al calendario'),
-            backgroundColor: Colors.green,
-          ),
-        );
-        final link = result['calendar_link'];
-        if (link != null && link.isNotEmpty) {
-          final uri = Uri.tryParse(link);
-          if (uri != null && await canLaunchUrl(uri)) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          }
+        setState(() {
+          _isAttending = true;
+        });
+        final alreadyRegistered = result['already_registered'] == true;
+        if (!alreadyRegistered) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.solicitudEnviadaCorrectament),
+              backgroundColor: Colors.green,
+            ),
+          );
         }
-      } else if (result['needs_auth'] == true) {
-        final authUrl = result['auth_url'];
-        if (authUrl != null && authUrl.isNotEmpty) {
-          final uri = Uri.tryParse(authUrl);
-          if (uri != null && await canLaunchUrl(uri)) {
-            await launchUrl(uri, mode: LaunchMode.externalApplication);
-          } else {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('No se pudo abrir la página de autenticación'),
-                backgroundColor: Colors.red,
-              ),
-            );
-          }
-        }
+        await _showCalendarDialog(l10n);
       } else {
+        if (result['already_registered'] == true) {
+          setState(() {
+            _isAttending = true;
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${result['message'] ?? 'Error desconocido'}'),
+            content: Text(result['message']?.toString() ?? ''),
             backgroundColor: Colors.red,
           ),
         );
@@ -354,7 +610,190 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       }
     } finally {
       if (mounted) {
-        setState(() => _isCalendarLoading = false);
+        setState(() => _isAttendLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleCancelAttendance(AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.cancelarInscripcio,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          l10n.cancelarInscripcioMissatge,
+          style: const TextStyle(fontFamily: 'Outfit'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              l10n.cancelar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(
+              l10n.confirmar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _isAttendLoading = true);
+    try {
+      final result = await _eventService.unregisterAttendance(
+        int.parse(widget.event.id),
+      );
+      if (!mounted) return;
+      if (result['success'] == true) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ?? l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  Future<void> _showCalendarDialog(AppLocalizations l10n) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Row(
+          children: [
+            Icon(
+              Icons.calendar_month_rounded,
+              color: AppColors.primary,
+              size: 28,
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                l10n.guardarAGoogleCalendar,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(l10n.volsAfegirEsdeveniment),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.noGracies),
+          ),
+          ElevatedButton.icon(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            icon: const Icon(Icons.add, color: Colors.white),
+            label: Text(
+              l10n.siAfegir,
+              style: const TextStyle(color: Colors.white),
+            ),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirm == true && mounted) {
+      await _addToCalendar(l10n);
+    }
+  }
+
+  Future<void> _addToCalendar(AppLocalizations l10n) async {
+    try {
+      final eventId = int.parse(widget.event.id);
+      final result = await _eventService.addToGoogleCalendar(eventId);
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message'] ?? l10n.afegitAlCalendari),
+            backgroundColor: Colors.green,
+          ),
+        );
+        final link = result['calendar_link'];
+        if (link != null && link.isNotEmpty) {
+          final uri = Uri.tryParse(link);
+          if (uri != null && await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
+          }
+        }
+      } else if (result['needs_auth'] == true) {
+        final authUrl = result['auth_url'];
+        if (authUrl != null && authUrl.isNotEmpty) {
+          final uri = Uri.tryParse(authUrl);
+          if (uri != null && await canLaunchUrl(uri)) {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
+          } else {
+            if (!mounted) return;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(l10n.noPodenObrirAutenticacio),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message']?.toString() ?? ''),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }

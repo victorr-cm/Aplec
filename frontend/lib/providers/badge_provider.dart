@@ -12,6 +12,7 @@ class BadgeProvider extends ChangeNotifier {
   final BadgeService _badgeService;
 
   BadgeResponse? _badgeResponse;
+  Map<String, bool> _comarcasStatus = {};
   bool _isLoading = false;
   String? _error;
 
@@ -24,11 +25,21 @@ class BadgeProvider extends ChangeNotifier {
   List<BadgeCategory> get categories => _badgeResponse?.categories ?? [];
   int get totalBadges => _badgeResponse?.totalBadges ?? 0;
   int get earnedBadges => _badgeResponse?.earnedBadges ?? 0;
+  Map<String, bool> get comarcasStatus => _comarcasStatus;
   bool get isLoading => _isLoading;
   String? get error => _error;
 
   /// True once badges have been successfully loaded at least once.
   bool get hasData => _badgeResponse != null;
+
+  /// Returns all [BadgeItem]s across all categories where [BadgeItem.isSpecial]
+  /// is `true`. Used by [BadgesTab] to render the specials section.
+  List<BadgeItem> get specialBadges => _badgeResponse == null
+      ? []
+      : _badgeResponse!.categories
+            .expand((cat) => cat.badges)
+            .where((badge) => badge.isSpecial)
+            .toList();
 
   // ── Actions ─────────────────────────────────────────────────────────
 
@@ -57,6 +68,32 @@ class BadgeProvider extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// Fetches comarca discovery status from the API.
+  Future<void> loadComarcas() async {
+    try {
+      final list = await _badgeService.fetchComarcas();
+      final newStatus = <String, bool>{};
+      for (final item in list) {
+        if (item is Map<String, dynamic>) {
+          final name = item['nombre'] as String? ?? '';
+          final unlocked = item['desbloqueada'] as bool? ?? false;
+          if (name.isNotEmpty) {
+            newStatus[name] = unlocked;
+          }
+        }
+      }
+      _comarcasStatus = newStatus;
+      notifyListeners();
+    } catch (e) {
+      if (kDebugMode) debugPrint('BadgeProvider: Error loading comarcas – $e');
+    }
+  }
+
+  /// Refresh everything (pull-to-refresh).
+  Future<void> refreshAll() async {
+    await Future.wait([loadBadges(), loadComarcas()]);
   }
 
   /// Refresh badges (pull-to-refresh or after an event attendance).

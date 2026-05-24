@@ -6,6 +6,7 @@ from django.test import TestCase
 from rest_framework.test import APIRequestFactory
 
 from events.models import (
+    Asistencia,
     Categoria,
     Evento,
     EventoDataset,
@@ -14,6 +15,7 @@ from events.models import (
     Ubicacion,
 )
 from events.serializers import (
+    AsistenciaProximoSerializer,
     CategoriaSerializer,
     EventoDetailSerializer,
     EventoListSerializer,
@@ -56,6 +58,8 @@ class UbicacionSerializerTest(TestCase):
             "codigo_postal",
             "latitud",
             "longitud",
+            "comarca_detectada",
+            "es_comarca_valida",
         }
         self.assertEqual(set(data.keys()), expected_keys)
         self.assertEqual(data["ciudad"], "Barcelona")
@@ -282,8 +286,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
     def test_titulo_is_required(self):
         data = {
             "fecha_inicio": str(date.today()),
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -293,8 +299,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         data = {
             "titulo": "Mi Evento",
             "fecha_inicio": "2000-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -305,8 +313,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
             "titulo": "Mi Evento",
             "fecha_inicio": "2030-01-05",
             "fecha_fin": "2030-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
@@ -316,8 +326,10 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         data = {
             "titulo": "Mi Evento",
             "fecha_inicio": "2030-01-01",
-            "ubicacion_lat": "41.39",
-            "ubicacion_lon": "2.15",
+            "direccion": "Carrer Nou, 1",
+            "municipio": "Barcelona",
+            "codigo_postal": "08001",
+            "provincia": "Barcelona",
             "max_participantes": 0,
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
@@ -331,4 +343,178 @@ class EventoPrivadoCreateSerializerTest(TestCase):
         }
         serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
         self.assertFalse(serializer.is_valid())
-        self.assertTrue("non_field_errors" in serializer.errors)
+        self.assertIn("direccion", serializer.errors)
+
+    def _valid_base_data(self):
+        """Payload mínimo válido con los nuevos campos de dirección."""
+        return {
+            "titulo": "Concert de Jazz",
+            "fecha_inicio": "2030-06-01",
+            "direccion": "Carrer de la Diputació, 185",
+            "municipio": "Barcelona",
+            "codigo_postal": "08011",
+            "provincia": "Barcelona",
+        }
+
+    def test_titulo_con_emoji_rechazado(self):
+        data = self._valid_base_data()
+        data["titulo"] = "Concert 🎵"
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("titulo", serializer.errors)
+
+    def test_titulo_solo_emojis_rechazado(self):
+        data = self._valid_base_data()
+        data["titulo"] = "🎵🎶🎸"
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("titulo", serializer.errors)
+
+    def test_titulo_sin_emojis_aceptado(self):
+        data = self._valid_base_data()
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+
+    def test_direccion_requerida(self):
+        data = self._valid_base_data()
+        del data["direccion"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("direccion", serializer.errors)
+
+    def test_municipio_requerido(self):
+        data = self._valid_base_data()
+        del data["municipio"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("municipio", serializer.errors)
+
+    def test_codigo_postal_requerido(self):
+        data = self._valid_base_data()
+        del data["codigo_postal"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("codigo_postal", serializer.errors)
+
+    def test_provincia_requerida(self):
+        data = self._valid_base_data()
+        del data["provincia"]
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn("provincia", serializer.errors)
+
+    def test_create_guarda_ubicacion_y_evento(self):
+        data = self._valid_base_data()
+        serializer = EventoPrivadoCreateSerializer(data=data, context={"request": self.request})
+        self.assertTrue(serializer.is_valid(), serializer.errors)
+        evento = serializer.save()
+        self.assertEqual(evento.ubicacion.direccion, "Carrer de la Diputació, 185")
+        self.assertEqual(evento.ubicacion.municipio, "Barcelona")
+        self.assertEqual(evento.ubicacion.codigo_postal, "08011")
+        self.assertEqual(evento.ubicacion.region, "Barcelona")
+        self.assertEqual(evento.titulo, "Concert de Jazz")
+
+
+# ─────── AsistenciaProximoSerializer — imagen_url + token_qr_usado (T03) ───────
+
+
+class AsistenciaProximoSerializerTest(TestCase):
+    """
+    Tests for AsistenciaProximoSerializer.imagen_url resolution and token_qr_usado field.
+    T03: RED tests written before the serializer fix (T04).
+    Covers REQ-A2-1, REQ-A2-2, REQ-A3-1, REQ-A3-2, REQ-A3-3.
+    """
+
+    def setUp(self):
+        self.owner = User.objects.create_user(email="owner_ser@example.com", password="pass1234")
+        self.attendee = User.objects.create_user(
+            email="attendee_ser@example.com", password="pass1234"
+        )
+        # Private event (no external imagen_url; imagen FileField left empty)
+        self.evento_privado = Evento.objects.create(
+            titulo="Evento Privado Ser",
+            imagen_url="https://example.com/fallback.jpg",
+        )
+        self.ev_usuario_priv = EventoUsuario.objects.create(
+            evento=self.evento_privado,
+            creador=self.owner,
+            visibilidad="privado",
+        )
+        # Public event
+        self.evento_publico = Evento.objects.create(
+            titulo="Evento Publico Ser",
+            imagen_url="https://example.com/public.jpg",
+        )
+
+        # Build a fake request (needed for build_absolute_uri)
+        self.request = factory.get("/api/eventos/proximos/")
+
+    def _make_asistencia_with_solicitud(self, token_qr_usado=False):
+        """Asistencia + SolicitudAcceso with Prefetch attr for serializer."""
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario_priv,
+            solicitante=self.attendee,
+            estado="aceptada",
+            token_qr_usado=token_qr_usado,
+        )
+        asistencia = Asistencia.objects.create(
+            user=self.attendee,
+            evento=self.evento_privado,
+            status="registrada",
+        )
+        # Simulate the Prefetch annotation set by ProximosEventosView
+        self.ev_usuario_priv.solicitudes_aceptadas_usuario = [sol]
+        return asistencia
+
+    def _serialize(self, asistencia):
+        return AsistenciaProximoSerializer(asistencia, context={"request": self.request}).data
+
+    # ── REQ-A2-2 / Scenario A2-S2: Public event without FileField ──
+
+    def test_public_event_imagen_url_uses_external_url(self):
+        """Public event with imagen_url set — serializer returns it unchanged."""
+        asistencia = Asistencia.objects.create(
+            user=self.attendee,
+            evento=self.evento_publico,
+            status="registrada",
+        )
+        # Public event has no evento_usuario, so no Prefetch attr
+        data = self._serialize(asistencia)
+        self.assertEqual(data["imagen_url"], "https://example.com/public.jpg")
+
+    # ── REQ-A2-2: Private event without uploaded imagen FileField — fallback ──
+
+    def test_private_event_no_imagen_file_falls_back_to_imagen_url(self):
+        """Private event without uploaded imagen falls back to evento.imagen_url."""
+        asistencia = self._make_asistencia_with_solicitud(token_qr_usado=False)
+        # self.evento_privado.imagen is empty (no file uploaded)
+        data = self._serialize(asistencia)
+        self.assertEqual(data["imagen_url"], "https://example.com/fallback.jpg")
+
+    # ── REQ-A3-2 / Scenario A3-S2: QR not yet scanned ──
+
+    def test_qr_not_used_token_qr_usado_is_false(self):
+        """Private event with token_qr_usado=False — field is false in output."""
+        asistencia = self._make_asistencia_with_solicitud(token_qr_usado=False)
+        data = self._serialize(asistencia)
+        self.assertFalse(data["token_qr_usado"])
+
+    # ── REQ-A3-1 / Scenario A3-S1: QR already scanned ──
+
+    def test_qr_used_token_qr_usado_is_true(self):
+        """Private event with token_qr_usado=True — field is true in output."""
+        asistencia = self._make_asistencia_with_solicitud(token_qr_usado=True)
+        data = self._serialize(asistencia)
+        self.assertTrue(data["token_qr_usado"])
+
+    # ── REQ-A3-3 / Scenario A3-S3: Public event ──
+
+    def test_public_event_token_qr_usado_is_false(self):
+        """Public event (no evento_usuario) — token_qr_usado defaults to false."""
+        asistencia = Asistencia.objects.create(
+            user=self.attendee,
+            evento=self.evento_publico,
+            status="registrada",
+        )
+        data = self._serialize(asistencia)
+        self.assertFalse(data["token_qr_usado"])
