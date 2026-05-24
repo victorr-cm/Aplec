@@ -459,6 +459,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   }
 
   Future<void> _handleSaveToggle() async {
+    if (_isSaveLoading) return;
     final savedProvider = Provider.of<SavedEventsProvider>(
       context,
       listen: false,
@@ -474,6 +475,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         _isSaved = savedProvider.isSaved(widget.event.id);
         _isSaveLoading = false;
       });
+      if (savedProvider.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(savedProvider.error!)));
+      }
     }
   }
 
