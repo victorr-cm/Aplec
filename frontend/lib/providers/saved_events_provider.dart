@@ -49,6 +49,7 @@ class SavedEventsProvider extends ChangeNotifier {
   }
 
   Future<void> saveEvent(String eventId) async {
+    _error = null;
     _pendingSavedIds.add(eventId);
     notifyListeners();
     try {
@@ -62,20 +63,32 @@ class SavedEventsProvider extends ChangeNotifier {
   }
 
   Future<void> removeSavedEvent(String eventId) async {
+    _error = null;
     _pendingSavedIds.remove(eventId);
     final index = _savedEvents.indexWhere((e) => e.id == eventId);
-    if (index == -1) return;
 
-    final removed = _savedEvents.removeAt(index);
-    notifyListeners();
-
-    try {
-      await _service.removeSavedEvent(eventId);
-    } catch (e) {
-      _savedEvents.insert(index, removed);
-      _error = 'No se pudo eliminar el evento: $e';
-      if (kDebugMode) debugPrint('SavedEventsProvider remove error: $e');
+    if (index != -1) {
+      final removed = _savedEvents.removeAt(index);
       notifyListeners();
+      try {
+        await _service.removeSavedEvent(eventId);
+      } catch (e) {
+        _savedEvents.insert(index, removed);
+        _error = 'No se pudo eliminar el evento: $e';
+        if (kDebugMode) debugPrint('SavedEventsProvider remove error: $e');
+        notifyListeners();
+      }
+    } else {
+      // Event was saved this session (in _pendingSavedIds only) — still need DELETE
+      notifyListeners();
+      try {
+        await _service.removeSavedEvent(eventId);
+      } catch (e) {
+        _pendingSavedIds.add(eventId);
+        _error = 'No se pudo eliminar el evento: $e';
+        if (kDebugMode) debugPrint('SavedEventsProvider remove error: $e');
+        notifyListeners();
+      }
     }
   }
 }

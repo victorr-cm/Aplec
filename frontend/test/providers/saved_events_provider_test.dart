@@ -165,6 +165,37 @@ void main() {
         await provider.ensureLoaded();
         verifyNever(() => mockService.getSavedEvents());
       });
+
+      test(
+        'removeSavedEvent after saveEvent still calls service.removeSavedEvent',
+        () async {
+          when(() => mockService.saveEvent('7')).thenAnswer((_) async {});
+          when(
+            () => mockService.removeSavedEvent('7'),
+          ).thenAnswer((_) async {});
+
+          await provider.saveEvent('7');
+          await provider.removeSavedEvent('7');
+
+          verify(() => mockService.removeSavedEvent('7')).called(1);
+          expect(provider.isSaved('7'), isFalse);
+        },
+      );
+
+      test('saveEvent clears stale error before running', () async {
+        // Set a stale error via a failed load
+        when(
+          () => mockService.getSavedEvents(),
+        ).thenThrow(Exception('old error'));
+        await provider.loadSavedEvents();
+        expect(provider.error, isNotNull);
+
+        // Now saveEvent should clear it
+        when(() => mockService.saveEvent('7')).thenAnswer((_) async {});
+        await provider.saveEvent('7');
+
+        expect(provider.error, isNull);
+      });
     });
   });
 }
