@@ -38,4 +38,13 @@ class SavedEventService {
       );
     }
   }
+
+  Future<void> saveEvent(String eventId) async {
+    final response = await _apiService.post('/eventos/guardados/guardar/', {
+      'evento_id': int.parse(eventId),
+    });
+    if (response.statusCode != 201 && response.statusCode != 200) {
+      throw Exception('Error al guardar evento: ${response.statusCode}');
+    }
+  }
 }

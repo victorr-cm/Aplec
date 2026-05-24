@@ -100,5 +100,71 @@ void main() {
         throwsUnsupportedError,
       );
     });
+
+    group('saveEvent', () {
+      test('calls service.saveEvent and marks isSaved', () async {
+        when(() => mockService.getSavedEvents()).thenAnswer((_) async => []);
+        when(() => mockService.saveEvent('7')).thenAnswer((_) async {});
+
+        await provider.saveEvent('7');
+
+        verify(() => mockService.saveEvent('7')).called(1);
+        expect(provider.isSaved('7'), isTrue);
+      });
+
+      test('rolls back optimistic state if saveEvent throws', () async {
+        when(
+          () => mockService.saveEvent('7'),
+        ).thenThrow(Exception('network error'));
+
+        await provider.saveEvent('7');
+
+        expect(provider.isSaved('7'), isFalse);
+        expect(provider.error, contains('network error'));
+      });
+
+      test('isSaved returns true for event in _savedEvents list', () async {
+        final event = const EventModel(
+          id: '5',
+          title: 'Cached',
+          date: '2026-06-01',
+          imageUrl: '',
+          location: 'Girona',
+          category: 'Teatre',
+        );
+        when(
+          () => mockService.getSavedEvents(),
+        ).thenAnswer((_) async => [event]);
+        await provider.loadSavedEvents();
+
+        expect(provider.isSaved('5'), isTrue);
+        expect(provider.isSaved('99'), isFalse);
+      });
+
+      test('ensureLoaded calls loadSavedEvents when list is empty', () async {
+        when(() => mockService.getSavedEvents()).thenAnswer((_) async => []);
+        await provider.ensureLoaded();
+        verify(() => mockService.getSavedEvents()).called(1);
+      });
+
+      test('ensureLoaded does not reload when list already has data', () async {
+        final event = const EventModel(
+          id: '1',
+          title: 'A',
+          date: '',
+          imageUrl: '',
+          location: '',
+          category: '',
+        );
+        when(
+          () => mockService.getSavedEvents(),
+        ).thenAnswer((_) async => [event]);
+        await provider.loadSavedEvents();
+        reset(mockService); // reset call counts
+
+        await provider.ensureLoaded();
+        verifyNever(() => mockService.getSavedEvents());
+      });
+    });
   });
 }
