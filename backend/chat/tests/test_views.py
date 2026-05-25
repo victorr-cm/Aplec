@@ -136,14 +136,69 @@ class ChatViewSetTest(TestCase):
         self.assertTrue(message.is_deleted)
 
     def test_delete_message_without_permission(self):
-        message = ChatMessage.objects.create(
-            room=self.room, user=self.user, content="Test message"
-        )
-
+        """User who is neither author nor moderator cannot delete."""
+        other_user = User.objects.create_user(email="notowner@test.com", password="testpass123")
+        message = ChatMessage.objects.create(room=self.room, user=other_user, content="Not mine")
+        # self.user (authenticated) is neither author nor moderator
         url = reverse("chat-delete-message", kwargs={"message_id": message.id})
         response = self.client.delete(url)
-
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
         message.refresh_from_db()
         self.assertFalse(message.is_deleted)
+
+    def test_delete_own_message_success(self):
+        """Message author can delete their own message."""
+        message = ChatMessage.objects.create(room=self.room, user=self.user, content="My message")
+        url = reverse("chat-delete-message", kwargs={"message_id": message.id})
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        message.refresh_from_db()
+        self.assertTrue(message.is_deleted)
+
+    def test_delete_other_message_as_regular_user_forbidden(self):
+        """Regular user cannot delete another user's message."""
+        other_user = User.objects.create_user(email="another@test.com", password="testpass123")
+        Asistencia.objects.create(user=other_user, evento=self.evento)
+        message = ChatMessage.objects.create(
+            room=self.room, user=other_user, content="Their message"
+        )
+        url = reverse("chat-delete-message", kwargs={"message_id": message.id})
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        message.refresh_from_db()
+        self.assertFalse(message.is_deleted)
+
+    def test_delete_other_message_as_moderator_success(self):
+        """Event creator can delete any message."""
+        creator = User.objects.create_user(email="creator2@test.com", password="testpass123")
+        EventoUsuario.objects.create(evento=self.evento, creador=creator)
+        message = ChatMessage.objects.create(
+            room=self.room, user=self.user, content="User message"
+        )
+        creator_token = str(AccessToken.for_user(creator))
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {creator_token}")
+        url = reverse("chat-delete-message", kwargs={"message_id": message.id})
+        response = self.client.delete(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        message.refresh_from_db()
+        self.assertTrue(message.is_deleted)
+
+    def test_messages_response_includes_can_moderate_false(self):
+        """Regular participant gets can_moderate: false."""
+        url = reverse("chat-messages", kwargs={"evento_id": self.evento.id})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertIn("can_moderate", response.data)
+        self.assertFalse(response.data["can_moderate"])
+
+    def test_messages_response_includes_can_moderate_true(self):
+        """Event creator gets can_moderate: true."""
+        creator = User.objects.create_user(email="creator3@test.com", password="testpass123")
+        EventoUsuario.objects.create(evento=self.evento, creador=creator)
+        Asistencia.objects.create(user=creator, evento=self.evento)
+        token = str(AccessToken.for_user(creator))
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {token}")
+        url = reverse("chat-messages", kwargs={"evento_id": self.evento.id})
+        response = self.client.get(url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertTrue(response.data["can_moderate"])

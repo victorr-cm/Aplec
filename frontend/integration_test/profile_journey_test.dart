@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/screens/my_events_screen.dart';
+import 'package:aplec/screens/private_event_hub_screen.dart';
 import 'package:aplec/screens/profile_screen.dart';
 import 'package:aplec/screens/saved_events/saved_events_screen.dart';
 import 'package:flutter/material.dart';
@@ -504,6 +505,21 @@ void main() {
         );
       },
     );
+
+    testWidgets('TC-IT-PROF-20: tap en evento abre PrivateEventHubScreen', (
+      tester,
+    ) async {
+      stubMyEvents(mockPrivate, events: [testOwnedEventRaw]);
+      await tester.pumpWidget(buildMyEventsScreen(mockPrivate));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(testOwnedEvent.title));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(PrivateEventHubScreen), findsOneWidget);
+
+      print('TC-IT-PROF-20 PASSED: navegación a PrivateEventHubScreen');
+    });
   });
 
   // ══════════════════════════════════════════════════════════════════

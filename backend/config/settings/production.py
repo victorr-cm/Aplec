@@ -63,12 +63,10 @@ SECURE_HSTS_INCLUDE_SUBDOMAINS = _USE_HTTPS
 SECURE_HSTS_PRELOAD = _USE_HTTPS
 
 # Email — proveedor real (SES, SendGrid, etc.)
-EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
-EMAIL_HOST = env("EMAIL_HOST", "")
-EMAIL_PORT = int(env("EMAIL_PORT", "587"))
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
-EMAIL_USE_TLS = True
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.smtp.EmailBackend",
+)
 
 
 def _require_env_vars(*names):

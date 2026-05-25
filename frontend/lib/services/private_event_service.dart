@@ -15,10 +15,13 @@ class PrivateEventService {
     required String municipio,
     required String codigoPostal,
     required String provincia,
+    double? lat,
+    double? lon,
     String descripcion = '',
     DateTime? fechaFin,
     int maxParticipantes = 1,
     String? imagePath,
+    List<int>? categoriaIds,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -34,11 +37,22 @@ class PrivateEventService {
     if (fechaFin != null) {
       fields['fecha_fin'] = _toYmd(fechaFin);
     }
+    if (lat != null) {
+      fields['ubicacion_lat'] = lat.toStringAsFixed(6);
+    }
+    if (lon != null) {
+      fields['ubicacion_lon'] = lon.toStringAsFixed(6);
+    }
+
+    final categoriaFields = (categoriaIds ?? [])
+        .map((id) => MapEntry('categorias', id.toString()))
+        .toList();
 
     final response = await _apiService.postMultipart(
       '/eventos-privados/',
       fields,
       filePath: imagePath,
+      extraFields: categoriaFields,
     );
 
     if (response.statusCode == 201) {
@@ -97,10 +111,13 @@ class PrivateEventService {
     required String municipio,
     required String codigoPostal,
     required String provincia,
+    double? lat,
+    double? lon,
     String descripcion = '',
     DateTime? fechaFin,
     int? maxParticipantes,
     String? imagePath,
+    List<int>? categoriaIds,
   }) async {
     final fields = <String, String>{
       'titulo': titulo,
@@ -118,11 +135,22 @@ class PrivateEventService {
     if (maxParticipantes != null) {
       fields['max_participantes'] = maxParticipantes.toString();
     }
+    if (lat != null) {
+      fields['ubicacion_lat'] = lat.toStringAsFixed(6);
+    }
+    if (lon != null) {
+      fields['ubicacion_lon'] = lon.toStringAsFixed(6);
+    }
+
+    final categoriaFields = (categoriaIds ?? [])
+        .map((id) => MapEntry('categorias', id.toString()))
+        .toList();
 
     final response = await _apiService.putMultipart(
       '/eventos-privados/$eventId/',
       fields,
       filePath: imagePath,
+      extraFields: categoriaFields,
     );
 
     if (response.statusCode == 200) {
@@ -192,6 +220,62 @@ class PrivateEventService {
       'statusCode': response.statusCode,
       'message': _extractError(response.body),
     };
+  }
+
+  Future<List<Map<String, dynamic>>> getParticipants(
+    int eventoUsuarioId,
+  ) async {
+    final response = await _apiService.get(
+      '/eventos-privados/$eventoUsuarioId/solicitudes/participantes/',
+      requiresAuth: true,
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response.body));
+    }
+
+    final decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+
+    final results = _extractListFromResponse(decoded);
+    return results.map((e) => Map<String, dynamic>.from(e)).toList();
+  }
+
+  Future<Map<String, dynamic>> cancelParticipant({
+    required int eventoUsuarioId,
+    required int solicitudId,
+  }) async {
+    final response = await _apiService.delete(
+      '/eventos-privados/$eventoUsuarioId/participantes/$solicitudId/',
+      requiresAuth: true,
+    );
+    if (response.statusCode == 204) return {'success': true};
+    return {
+      'success': false,
+      'statusCode': response.statusCode,
+      'message': _extractError(response.body),
+    };
+  }
+
+  Future<Map<String, dynamic>> validateQr({
+    required int eventoId,
+    required String token,
+  }) async {
+    final response = await _apiService.post(
+      '/eventos-privados/$eventoId/validar-qr/',
+      {'token': token},
+      requiresAuth: true,
+    );
+
+    if (response.statusCode != 200) {
+      throw Exception(_extractError(response.body));
+    }
+
+    final decoded = response.body.isNotEmpty
+        ? jsonDecode(response.body)
+        : <String, dynamic>{};
+    return Map<String, dynamic>.from(decoded as Map);
   }
 
   String _toYmd(DateTime date) {

@@ -6,6 +6,8 @@ import 'package:provider/provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/screens/login_screen.dart';
 import 'package:aplec/screens/register_screen.dart';
+import 'package:aplec/screens/forgot_password_screen.dart';
+import 'package:aplec/screens/reset_password_screen.dart';
 import 'package:aplec/screens/main_screen.dart';
 import 'package:aplec/screens/location_permission_screen.dart';
 import 'package:aplec/screens/swipe_feed/swipe_feed_screen.dart';
@@ -101,12 +103,66 @@ class _AplecAppState extends State<AplecApp> {
           }
         }
       }
+
+      if (data['type'] == 'solicitud_aceptada') {
+        final titulo = data['evento_titulo']?.toString() ?? '';
+        final notifProvider = Provider.of<NotificationProvider>(
+          context,
+          listen: false,
+        );
+        notifProvider.fetchNotifications();
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Has sido aceptado/a en $titulo. Ya puedes ver tu entrada en Próximos.',
+            ),
+            backgroundColor: Colors.green.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(12),
+          ),
+        );
+      }
+
+      if (data['type'] == 'solicitud_rechazada') {
+        final titulo = data['evento_titulo']?.toString() ?? '';
+        final notifProvider = Provider.of<NotificationProvider>(
+          context,
+          listen: false,
+        );
+        notifProvider.fetchNotifications();
+        ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+          SnackBar(
+            content: Text('Tu solicitud para $titulo no fue aceptada.'),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+            margin: const EdgeInsets.all(12),
+          ),
+        );
+      }
     });
 
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
       final data = message.data;
       if (data['type'] == 'chat_message') {
         // Navigation handled elsewhere.
+      }
+      if (data['type'] == 'solicitud_aceptada') {
+        // Navigate to ProximosEventsScreen — user should see their ticket.
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/home', (route) => false);
+      }
+      if (data['type'] == 'solicitud_rechazada') {
+        // Navigate to HomeScreen.
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/home', (route) => false);
       }
     });
   }
@@ -151,6 +207,11 @@ class _AplecAppState extends State<AplecApp> {
       routes: {
         '/': (context) => const LoginScreen(),
         '/register': (context) => const RegisterScreen(),
+        '/forgot-password': (context) => const ForgotPasswordScreen(),
+        '/reset-password': (context) {
+          final email = ModalRoute.of(context)!.settings.arguments as String?;
+          return ResetPasswordScreen(email: email ?? '');
+        },
         '/location_permission': (context) => const LocationPermissionScreen(),
         '/home': (context) => const MainScreen(),
         '/swipe-feed': (context) => const SwipeFeedScreen(),

@@ -6,18 +6,26 @@ import '../utils/constants.dart';
 import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
+import '../providers/saved_events_provider.dart';
 
 import 'chat_screen.dart';
+import 'my_entrades_screen.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class EventDetailScreen extends StatefulWidget {
   final EventModel event;
   final bool isPrivate;
+  final bool isAttending;
+  final String? tokenQr;
+  final bool tokenQrUsat;
 
   const EventDetailScreen({
     super.key,
     required this.event,
     this.isPrivate = false,
+    this.isAttending = false,
+    this.tokenQr,
+    this.tokenQrUsat = false,
   });
 
   @override
@@ -29,7 +37,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   bool _isLoading = false;
 
   bool _isAttendLoading = false;
+  bool _isAttending = false;
   EventModel? _detailedEvent;
+
+  bool _isSaved = false;
+  bool _isSaveLoading = false;
 
   bool _isVirtual(String? modalidad) {
     final normalized = (modalidad ?? '').toLowerCase();
@@ -58,11 +70,34 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   void initState() {
     super.initState();
     _eventService = EventService();
-    _fetchDetails();
+    _isAttending = widget.isAttending;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _fetchDetails();
+    });
   }
 
   Future<void> _fetchDetails() async {
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    await savedProvider.ensureLoaded();
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+      });
+    }
+
     final provider = Provider.of<EventProvider>(context, listen: false);
+    final eventId = int.tryParse(widget.event.id);
+    if (eventId != null) {
+      final attending = await _eventService.isAttending(eventId);
+      if (mounted) {
+        setState(() {
+          _isAttending = attending || widget.isAttending;
+        });
+      }
+    }
     final evt = await provider.getEventById(widget.event.id);
     if (mounted && evt != null) {
       setState(() {
@@ -83,6 +118,32 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           SliverAppBar(
             expandedHeight: 300,
             pinned: true,
+            actions: [
+              _isSaveLoading
+                  ? const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
+                        ),
+                      ),
+                    )
+                  : IconButton(
+                      icon: Icon(
+                        _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                        color: Colors.white,
+                      ),
+                      tooltip: _isSaved
+                          ? l10n.desguardarEsdeveniment
+                          : l10n.guardarEsdeveniment,
+                      onPressed: _handleSaveToggle,
+                    ),
+            ],
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 widget.event.title,
@@ -198,84 +259,166 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                       ),
                     ],
                     const SizedBox(height: 30),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        onPressed: _isLoading
-                            ? null
-                            : () => _handleButtonPress(l10n),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                    if (widget.isPrivate && widget.tokenQr != null)
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () => showEntradaBottomSheet(
+                            context,
+                            tokenQr: widget.tokenQr!,
+                            titulo: eventToShow.title,
+                            tokenQrUsat: widget.tokenQrUsat,
                           ),
-                        ),
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : Text(
-                                widget.isPrivate
-                                    ? l10n.solicitarUnirse
-                                    : (eventToShow.ticketButtonLabel != null &&
-                                              eventToShow
-                                                  .ticketButtonLabel!
-                                                  .isNotEmpty
-                                          ? eventToShow.ticketButtonLabel!
-                                          : l10n.reservarEntrades),
-                                style: const TextStyle(color: Colors.white),
-                                overflow: TextOverflow.ellipsis,
-                                maxLines: 2,
-                                textAlign: TextAlign.center,
-                              ),
-                      ),
-                    ),
-                    const SizedBox(height: 15),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed: _isAttendLoading
-                            ? null
-                            : () => _handleAttendance(l10n),
-                        icon: _isAttendLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor: AlwaysStoppedAnimation<Color>(
-                                    Colors.white,
-                                  ),
-                                ),
-                              )
-                            : const Icon(
-                                Icons.check_circle_outline_rounded,
-                                color: Colors.white,
-                              ),
-                        label: Text(
-                          l10n.assistire,
-                          style: const TextStyle(
+                          icon: const Icon(
+                            Icons.qr_code_2_rounded,
                             color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
+                          ),
+                          label: Text(
+                            l10n.veureLaEntrada,
+                            style: const TextStyle(color: Colors.white),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
                         ),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          padding: const EdgeInsets.symmetric(vertical: 15),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10),
+                      )
+                    else
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          onPressed: _isLoading
+                              ? null
+                              : () => _handleButtonPress(l10n),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            padding: const EdgeInsets.symmetric(vertical: 15),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
                           ),
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    valueColor: AlwaysStoppedAnimation<Color>(
+                                      Colors.white,
+                                    ),
+                                  ),
+                                )
+                              : Text(
+                                  widget.isPrivate
+                                      ? l10n.solicitarUnirse
+                                      : (eventToShow.ticketButtonLabel !=
+                                                    null &&
+                                                eventToShow
+                                                    .ticketButtonLabel!
+                                                    .isNotEmpty
+                                            ? eventToShow.ticketButtonLabel!
+                                            : l10n.reservarEntrades),
+                                  style: const TextStyle(color: Colors.white),
+                                  overflow: TextOverflow.ellipsis,
+                                  maxLines: 2,
+                                  textAlign: TextAlign.center,
+                                ),
                         ),
                       ),
-                    ),
+                    if (!widget.isPrivate) ...[
+                      const SizedBox(height: 15),
+                      SizedBox(
+                        width: double.infinity,
+                        child: _isAttending
+                            ? ElevatedButton.icon(
+                                onPressed: _isAttendLoading
+                                    ? null
+                                    : () => _handleCancelAttendance(l10n),
+                                icon: _isAttendLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      )
+                                    : const Icon(
+                                        Icons.cancel_outlined,
+                                        color: Colors.white,
+                                      ),
+                                label: Text(
+                                  l10n.cancelarInscripcio,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.red.shade600,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              )
+                            : ElevatedButton.icon(
+                                onPressed: (_isAttendLoading || _isAttending)
+                                    ? null
+                                    : () => _handleAttendance(l10n),
+                                icon: _isAttendLoading
+                                    ? const SizedBox(
+                                        height: 20,
+                                        width: 20,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          valueColor:
+                                              AlwaysStoppedAnimation<Color>(
+                                                Colors.white,
+                                              ),
+                                        ),
+                                      )
+                                    : Icon(
+                                        _isAttending
+                                            ? Icons.check_circle
+                                            : Icons
+                                                  .check_circle_outline_rounded,
+                                        color: Colors.white,
+                                      ),
+                                label: Text(
+                                  _isAttending
+                                      ? l10n.yaAsistiras
+                                      : l10n.assistire,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  disabledBackgroundColor: _isAttending
+                                      ? Colors.green[600]
+                                      : null,
+                                  disabledForegroundColor: Colors.white,
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 15,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                              ),
+                      ),
+                    ],
                     const SizedBox(height: 15),
                     SizedBox(
                       width: double.infinity,
@@ -318,11 +461,70 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     );
   }
 
+  Future<void> _handleSaveToggle() async {
+    if (_isSaveLoading) return;
+    final savedProvider = Provider.of<SavedEventsProvider>(
+      context,
+      listen: false,
+    );
+    setState(() => _isSaveLoading = true);
+    if (_isSaved) {
+      await savedProvider.removeSavedEvent(widget.event.id);
+    } else {
+      await savedProvider.saveEvent(widget.event.id);
+    }
+    if (mounted) {
+      setState(() {
+        _isSaved = savedProvider.isSaved(widget.event.id);
+        _isSaveLoading = false;
+      });
+      if (savedProvider.error != null) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(savedProvider.error!)));
+      }
+    }
+  }
+
   Future<void> _handleButtonPress(AppLocalizations l10n) async {
-    if (!widget.isPrivate) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.proxIamentDisponible)));
+    final eventToShow = _detailedEvent ?? widget.event;
+    final isEventPrivate = eventToShow.isPrivate || widget.isPrivate;
+
+    if (!isEventPrivate) {
+      final urlEntrades = eventToShow.urlEntrades;
+      final urlWeb = eventToShow.urlWeb;
+
+      final String? targetUrl =
+          (urlEntrades != null && urlEntrades.trim().isNotEmpty)
+          ? urlEntrades
+          : ((urlWeb != null && urlWeb.trim().isNotEmpty) ? urlWeb : null);
+
+      if (targetUrl != null) {
+        final uri = Uri.tryParse(targetUrl);
+        if (uri != null) {
+          try {
+            await launchUrl(uri, mode: LaunchMode.externalApplication);
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+            }
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
+          }
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.noWebAssociada)));
+        }
+      }
       return;
     }
 
@@ -335,7 +537,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         if (result['success'] == true) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text(l10n.solicitudEnviadaCorrectament),
+              content: Text(l10n.solicitudEnviadaAmbNotificacio),
               backgroundColor: Colors.green,
             ),
           );
@@ -374,6 +576,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
       if (!mounted) return;
 
       if (result['success'] == true) {
+        setState(() {
+          _isAttending = true;
+        });
         final alreadyRegistered = result['already_registered'] == true;
         if (!alreadyRegistered) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -385,6 +590,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         }
         await _showCalendarDialog(l10n);
       } else {
+        if (result['already_registered'] == true) {
+          setState(() {
+            _isAttending = true;
+          });
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(result['message']?.toString() ?? ''),
@@ -404,6 +614,77 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     } finally {
       if (mounted) {
         setState(() => _isAttendLoading = false);
+      }
+    }
+  }
+
+  Future<void> _handleCancelAttendance(AppLocalizations l10n) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          l10n.cancelarInscripcio,
+          style: const TextStyle(
+            fontFamily: 'Outfit',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        content: Text(
+          l10n.cancelarInscripcioMissatge,
+          style: const TextStyle(fontFamily: 'Outfit'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(
+              l10n.cancelar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: Text(
+              l10n.confirmar,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    setState(() => _isAttendLoading = true);
+    try {
+      final result = await _eventService.unregisterAttendance(
+        int.parse(widget.event.id),
+      );
+      if (!mounted) return;
+      if (result['success'] == true) {
+        Navigator.of(context).pop(true);
+      } else {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              result['message']?.toString() ?? l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isAttendLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              l10n.errorCancellarInscripcio,
+              style: const TextStyle(fontFamily: 'Outfit'),
+            ),
+          ),
+        );
       }
     }
   }
@@ -480,6 +761,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(link);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           }
         }
       } else if (result['needs_auth'] == true) {
@@ -488,7 +770,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
           final uri = Uri.tryParse(authUrl);
           if (uri != null && await canLaunchUrl(uri)) {
             await launchUrl(uri, mode: LaunchMode.externalApplication);
+            if (!mounted) return;
           } else {
+            if (!mounted) return;
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(l10n.noPodenObrirAutenticacio),

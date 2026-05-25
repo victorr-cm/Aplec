@@ -8,8 +8,8 @@ import '../utils/constants.dart';
 import '../models/event_model.dart';
 import '../widgets/notification_bell.dart';
 import '../gen_l10n/app_localizations.dart';
+import '../utils/category_utils.dart';
 import 'event_detail_screen.dart';
-import 'create_private_event_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -219,23 +219,6 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => CreatePrivateEventScreen()),
-          );
-        },
-        backgroundColor: AppColors.primary,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text(
-          AppLocalizations.of(context)!.crearEsdeveniment,
-          style: const TextStyle(
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-      ),
       body: SafeArea(
         child: Consumer<EventProvider>(
           builder: (context, provider, _) {
@@ -283,11 +266,15 @@ class _HomeScreenState extends State<HomeScreen> {
             else
               ...provider.categories.map((cat) {
                 final id = cat['id'] as int?;
-                final name =
+                final rawName =
                     cat['nombre'] as String? ?? cat['name'] as String? ?? '';
                 if (id == null) return const SizedBox.shrink();
                 final events = provider.eventsByCategory[id] ?? [];
                 if (events.isEmpty) return const SizedBox.shrink();
+                final name = translateCategoryName(
+                  rawName,
+                  Localizations.localeOf(context).languageCode,
+                );
                 return _buildCategorySection(name, events);
               }),
             const SizedBox(height: 80),

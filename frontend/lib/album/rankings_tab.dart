@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
+import 'package:aplec/gen_l10n/app_localizations.dart';
+import 'package:aplec/utils/category_utils.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/ranking_provider.dart';
 import 'ranking_model.dart';
@@ -53,10 +55,10 @@ class _RankingsTabState extends State<RankingsTab> {
             unselectedLabelStyle: GoogleFonts.outfit(
               fontWeight: FontWeight.w400,
             ),
-            tabs: const [
-              Tab(text: 'Global'),
-              Tab(text: 'Categoria'),
-              Tab(text: 'Comarca'),
+            tabs: [
+              Tab(text: AppLocalizations.of(context)!.rankingGlobal),
+              Tab(text: AppLocalizations.of(context)!.rankingCategoria),
+              Tab(text: AppLocalizations.of(context)!.rankingComarca),
             ],
           ),
           const Expanded(
@@ -133,7 +135,13 @@ class _CategoriaSubTab extends StatelessWidget {
                   ),
                   children: options.categories.map((cat) {
                     final id = cat['id'] as int;
-                    final name = cat['nombre'] as String? ?? 'Categoria';
+                    final rawName = (cat['nombre'] as String?) ?? '';
+                    final name = rawName.isNotEmpty
+                        ? translateCategoryName(
+                            rawName,
+                            Localizations.localeOf(context).languageCode,
+                          )
+                        : AppLocalizations.of(context)!.rankingCategoria;
                     final isSelected = id == selected;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
@@ -154,7 +162,7 @@ class _CategoriaSubTab extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Selecciona una categoria',
+                    AppLocalizations.of(context)!.seleccionaCategoria,
                     style: GoogleFonts.outfit(color: Colors.grey[500]),
                   ),
                 ),
@@ -236,7 +244,7 @@ class _ComarcaSubTab extends StatelessWidget {
                     ),
                   ),
                   hint: Text(
-                    'Selecciona una comarca',
+                    AppLocalizations.of(context)!.seleccionaComarca,
                     style: GoogleFonts.outfit(
                       color: Colors.grey[500],
                       fontSize: 14,
@@ -263,7 +271,7 @@ class _ComarcaSubTab extends StatelessWidget {
               Expanded(
                 child: Center(
                   child: Text(
-                    'Selecciona una comarca',
+                    AppLocalizations.of(context)!.seleccionaComarca,
                     style: GoogleFonts.outfit(color: Colors.grey[500]),
                   ),
                 ),
@@ -355,7 +363,7 @@ class _RankingLayout extends StatelessWidget {
                               ),
                             )
                           : Text(
-                              'Carrega més',
+                              AppLocalizations.of(context)!.carregaMes,
                               style: GoogleFonts.outfit(
                                 color: AppColors.primary,
                               ),
@@ -402,7 +410,7 @@ class _PodiumWidget extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         child: Center(
           child: Text(
-            'Sense dades de rànquing',
+            AppLocalizations.of(context)!.senseDadesRanquing,
             style: GoogleFonts.outfit(color: Colors.grey[500]),
           ),
         ),
@@ -449,7 +457,7 @@ class _PodiumWidget extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
                 Text(
-                  '${entry.score} esdeveniments',
+                  AppLocalizations.of(context)!.scoreEsdeveniments(entry.score),
                   style: GoogleFonts.outfit(
                     fontSize: 10,
                     color: Colors.grey[500],
@@ -531,7 +539,7 @@ class _RankingListTile extends StatelessWidget {
             ),
           ),
           trailing: Text(
-            '${entry.score} esdeveniments',
+            AppLocalizations.of(context)!.scoreEsdeveniments(entry.score),
             style: GoogleFonts.outfit(
               fontSize: 12,
               color: AppColors.primary,
@@ -591,7 +599,9 @@ class _UserPositionCard extends StatelessWidget {
               ),
             ),
             Text(
-              '${userRanking.score} esdeveniments',
+              AppLocalizations.of(
+                context,
+              )!.scoreEsdeveniments(userRanking.score),
               style: GoogleFonts.outfit(
                 fontSize: 13,
                 color: AppColors.primary,
@@ -655,7 +665,7 @@ class _ErrorView extends StatelessWidget {
           TextButton(
             onPressed: onRetry,
             child: Text(
-              'Reintenta',
+              AppLocalizations.of(context)!.reintenta,
               style: GoogleFonts.outfit(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,

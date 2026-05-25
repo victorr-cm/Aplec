@@ -86,8 +86,13 @@ class ChatMessage {
 class ChatHistoryResponse {
   final List<ChatMessage> messages;
   final bool hasMore;
+  final bool canModerate;
 
-  ChatHistoryResponse({required this.messages, required this.hasMore});
+  ChatHistoryResponse({
+    required this.messages,
+    required this.hasMore,
+    required this.canModerate,
+  });
 
   factory ChatHistoryResponse.fromJson(Map<String, dynamic> json) {
     return ChatHistoryResponse(
@@ -95,6 +100,7 @@ class ChatHistoryResponse {
           .map((m) => ChatMessage.fromJson(m))
           .toList(),
       hasMore: json['has_more'] ?? false,
+      canModerate: json['can_moderate'] ?? false,
     );
   }
 }

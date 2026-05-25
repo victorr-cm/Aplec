@@ -202,6 +202,20 @@ SPECTACULAR_SETTINGS = {
 }
 
 
+# ---------- Email ----------
+
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "no-reply@aplec.local")
+EMAIL_BACKEND = env(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend",
+)
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true").lower() in ("1", "true", "yes")
+
+
 # ---------- Google OAuth ----------
 
 # Login con Google (ID token verification)

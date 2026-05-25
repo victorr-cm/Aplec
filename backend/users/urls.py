@@ -19,6 +19,8 @@ from .views import (
     GoogleAuthView,
     LoginView,
     LogoutView,
+    PasswordResetConfirmView,
+    PasswordResetRequestView,
     ProfileView,
     RegisterView,
     UserGustosView,
@@ -34,6 +36,16 @@ auth_urlpatterns = [
         "auth/check-username/",
         CheckUsernameView.as_view(),
         name="check-username",
+    ),
+    path(
+        "auth/password-reset/",
+        PasswordResetRequestView.as_view(),
+        name="password-reset",
+    ),
+    path(
+        "auth/password-reset/confirm/",
+        PasswordResetConfirmView.as_view(),
+        name="password-reset-confirm",
     ),
     path(
         "auth/token/refresh/",

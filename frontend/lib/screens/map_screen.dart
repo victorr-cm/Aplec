@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import '../gen_l10n/app_localizations.dart';
+import '../utils/category_utils.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_map_marker_cluster/flutter_map_marker_cluster.dart';
 import 'package:latlong2/latlong.dart';
@@ -1132,8 +1133,12 @@ class _FilterDrawerState extends State<_FilterDrawer> {
             children: cats.map((catMap) {
               final catName = (catMap['nombre'] ?? '').toString();
               final selected = _categories.contains(catName);
+              final displayName = translateCategoryName(
+                catName,
+                Localizations.localeOf(context).languageCode,
+              );
               return FilterChip(
-                label: Text(catName),
+                label: Text(displayName),
                 selected: selected,
                 onSelected: (val) {
                   setState(() {

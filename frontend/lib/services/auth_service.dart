@@ -286,15 +286,13 @@ class AuthService {
     return null;
   }
 
-  Future<Map<String, dynamic>> updateProfile({String? username}) async {
-    final body = <String, dynamic>{};
-    if (username != null) body['username'] = username;
-    if (body.isEmpty) return {'success': true};
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
+    if (data.isEmpty) return {'success': true};
 
     try {
       final response = await _apiService.patch(
         '/perfil/me/',
-        body,
+        data,
         requiresAuth: true,
       );
 
@@ -323,6 +321,162 @@ class AuthService {
       return {
         'success': false,
         'message': 'Error inesperado al actualizar el perfil.',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> requestPasswordReset(String email) async {
+    try {
+      final response = await _apiService.post('/auth/password-reset/', {
+        'email': email.trim(),
+      }, requiresAuth: false);
+
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          response.body,
+          fallback: 'No se pudo enviar el código de recuperación.',
+        ),
+      };
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado. Inténtalo de nuevo.',
+      };
+    }
+  }
+
+  Future<Map<String, dynamic>> confirmPasswordReset({
+    required String email,
+    required String code,
+    required String newPassword,
+    required String confirmPassword,
+  }) async {
+    try {
+      final response = await _apiService.post('/auth/password-reset/confirm/', {
+        'email': email.trim(),
+        'code': code.trim(),
+        'new_password': newPassword,
+        'new_password_confirm': confirmPassword,
+      }, requiresAuth: false);
+
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+
+      return {'success': false, 'message': _parsePasswordResetError(response)};
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado. Inténtalo de nuevo.',
+      };
+    }
+  }
+
+  String _parsePasswordResetError(dynamic response) {
+    try {
+      final body = jsonDecode(response.body);
+      final detail = body['detail']?.toString() ?? '';
+      if (detail.contains('incorrecto') ||
+          detail.contains('inválido') ||
+          detail.contains('expirado')) {
+        return detail;
+      }
+
+      const fieldMessages = {
+        'new_password': {
+          'This password is too short. It must contain at least 8 characters.':
+              'La contraseña debe tener al menos 8 caracteres.',
+          'This password is too common.': 'La contraseña es demasiado común.',
+          'This password is entirely numeric.':
+              'La contraseña no puede ser completamente numérica.',
+        },
+      };
+
+      for (final field in ['new_password', 'new_password_confirm', 'code']) {
+        if (!body.containsKey(field)) continue;
+        final raw = body[field];
+        final msg = raw is List ? raw.first.toString() : raw.toString();
+        final translations = fieldMessages[field];
+        if (translations != null) {
+          for (final entry in translations.entries) {
+            if (msg.contains(entry.key)) return entry.value;
+          }
+        }
+        if (field == 'new_password_confirm' && msg.contains('coinciden')) {
+          return 'Las contraseñas no coinciden.';
+        }
+        return msg;
+      }
+
+      if (detail.isNotEmpty) return detail;
+    } catch (_) {
+      return 'No se pudo restablecer la contraseña.';
+    }
+    return 'No se pudo restablecer la contraseña.';
+  }
+
+  Future<Map<String, dynamic>> changePassword(
+    String oldPassword,
+    String newPassword,
+    String confirmPassword,
+  ) async {
+    try {
+      final response = await _apiService.post('/perfil/me/change-password/', {
+        'old_password': oldPassword,
+        'new_password': newPassword,
+        'new_password_confirm': confirmPassword,
+      }, requiresAuth: true);
+
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+
+      return {
+        'success': false,
+        'message': _extractErrorMessage(
+          response.body,
+          fallback: 'No se pudo cambiar la contraseña.',
+        ),
+      };
+    } on SocketException {
+      return {
+        'success': false,
+        'message': 'Sin conexión a internet. Comprueba tu red.',
+      };
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'El servidor no responde. Inténtalo más tarde.',
+      };
+    } catch (_) {
+      return {
+        'success': false,
+        'message': 'Error inesperado al cambiar la contraseña.',
       };
     }
   }

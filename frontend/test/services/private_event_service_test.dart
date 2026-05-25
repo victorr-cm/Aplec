@@ -395,6 +395,207 @@ void main() {
   });
 
   // ─────────────────────────────────────────────────────────────────
+  // getParticipants
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.getParticipants', () {
+    // Equivalence Class válida: HTTP 200 → lista de participantes
+    test(
+      'TC-PE-GP-01: devuelve lista de participantes cuando el servidor responde 200',
+      () async {
+        final body = jsonEncode([
+          {'id': 1, 'username': 'alice', 'estado': 'aceptado'},
+          {'id': 2, 'username': 'bob', 'estado': 'pendiente'},
+        ]);
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.getParticipants(42);
+
+        expect(result, hasLength(2));
+        expect(result.first['username'], equals('alice'));
+        expect(result.first['estado'], equals('aceptado'));
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 403 → lanza excepción
+    test(
+      'TC-PE-GP-02: lanza excepción cuando el servidor responde 403',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('{"detail":"Forbidden"}', 403));
+
+        expect(service.getParticipants(42), throwsException);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // getParticipants URL (T07)
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.getParticipants URL', () {
+    test(
+      'TC-PE-GP-URL: llama a /eventos-privados/7/solicitudes/participantes/',
+      () async {
+        when(
+          () => mockApi.get(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('[]', 200));
+
+        await service.getParticipants(7);
+
+        verify(
+          () => mockApi.get(
+            '/eventos-privados/7/solicitudes/participantes/',
+            requiresAuth: true,
+          ),
+        ).called(1);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // cancelParticipant (T31)
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.cancelParticipant', () {
+    // TC-PE-CP-1: 204 → success true
+    test(
+      'TC-PE-CP-1: devuelve success:true cuando el servidor responde 204',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        final result = await service.cancelParticipant(
+          eventoUsuarioId: 5,
+          solicitudId: 3,
+        );
+
+        expect(result['success'], isTrue);
+      },
+    );
+
+    // TC-PE-CP-2: non-204 → success false
+    test(
+      'TC-PE-CP-2: devuelve success:false cuando el servidor responde 403',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('{"detail":"Forbidden"}', 403));
+
+        final result = await service.cancelParticipant(
+          eventoUsuarioId: 5,
+          solicitudId: 3,
+        );
+
+        expect(result['success'], isFalse);
+        expect(result['message'], isA<String>());
+      },
+    );
+
+    // TC-PE-CP-3: verifica URL DELETE /eventos-privados/5/participantes/3/
+    test(
+      'TC-PE-CP-3: llama a DELETE /eventos-privados/5/participantes/3/',
+      () async {
+        when(
+          () => mockApi.delete(any(), requiresAuth: any(named: 'requiresAuth')),
+        ).thenAnswer((_) async => http.Response('', 204));
+
+        await service.cancelParticipant(eventoUsuarioId: 5, solicitudId: 3);
+
+        verify(
+          () => mockApi.delete(
+            '/eventos-privados/5/participantes/3/',
+            requiresAuth: true,
+          ),
+        ).called(1);
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
+  // validateQr
+  // ─────────────────────────────────────────────────────────────────
+  group('PrivateEventService.validateQr', () {
+    // Equivalence Class válida: token válido primera vez
+    test(
+      'TC-PE-VQ-01: devuelve success:true, valid:true con nombre cuando el token es válido',
+      () async {
+        final body = jsonEncode({
+          'success': true,
+          'valid': true,
+          'nombre': 'Alice',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.validateQr(
+          eventoId: 10,
+          token: 'uuid-123',
+        );
+
+        expect(result['success'], isTrue);
+        expect(result['valid'], isTrue);
+        expect(result['nombre'], equals('Alice'));
+      },
+    );
+
+    // Equivalence Class: token ya usado
+    test(
+      'TC-PE-VQ-02: devuelve success:true, valid:false con reason:already_used cuando el token ya fue usado',
+      () async {
+        final body = jsonEncode({
+          'success': true,
+          'valid': false,
+          'reason': 'already_used',
+        });
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        final result = await service.validateQr(
+          eventoId: 10,
+          token: 'uuid-used',
+        );
+
+        expect(result['success'], isTrue);
+        expect(result['valid'], isFalse);
+        expect(result['reason'], equals('already_used'));
+      },
+    );
+
+    // Equivalence Class inválida: HTTP 401 → lanza excepción
+    test(
+      'TC-PE-VQ-03: lanza excepción cuando el servidor responde 401',
+      () async {
+        when(
+          () => mockApi.post(
+            any(),
+            any(),
+            requiresAuth: any(named: 'requiresAuth'),
+          ),
+        ).thenAnswer(
+          (_) async => http.Response('{"detail":"No autenticado."}', 401),
+        );
+
+        expect(
+          service.validateQr(eventoId: 10, token: 'uuid-invalid'),
+          throwsException,
+        );
+      },
+    );
+  });
+
+  // ─────────────────────────────────────────────────────────────────
   // _extractError (indirectamente a través de llamadas con error)
   // ─────────────────────────────────────────────────────────────────
   group('PrivateEventService._extractError (via responses de error)', () {

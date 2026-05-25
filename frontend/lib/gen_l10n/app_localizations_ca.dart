@@ -45,6 +45,56 @@ class AppLocalizationsCa extends AppLocalizations {
   String get proxIamentDisponible => 'Pròximament disponible';
 
   @override
+  String get recuperarContrasenya => 'Recuperar contrasenya';
+
+  @override
+  String get recuperarContrasenyaDescripcio =>
+      'Introdueix el correu del teu compte i t\'enviarem un codi de 6 dígits.';
+
+  @override
+  String get enviarCodi => 'Enviar codi';
+
+  @override
+  String get codiRecuperacio => 'Codi de verificació';
+
+  @override
+  String get codiRecuperacioHint => '000000';
+
+  @override
+  String get restablirContrasenya => 'Restablir contrasenya';
+
+  @override
+  String get restablirContrasenyaDescripcio =>
+      'Introdueix el codi que has rebut i la nova contrasenya.';
+
+  @override
+  String get emailRecuperacioEnviat =>
+      'Si el correu està registrat, rebràs un codi aviat.';
+
+  @override
+  String get ultimCodiRecuperacio =>
+      'Si demanes el codi diverses vegades, només val el de l\'últim correu.';
+
+  @override
+  String get reenviarCodi => 'Reenviar codi';
+
+  @override
+  String get codiReenviat => 'Hem enviat un codi nou al teu correu.';
+
+  @override
+  String get contrasenyaRestablerta =>
+      'Contrasenya restablerta. Ja pots iniciar sessió.';
+
+  @override
+  String get codiInvalidOExpirat => 'Codi invàlid o caducat.';
+
+  @override
+  String get introdueixEmailValid => 'Introdueix un correu electrònic vàlid.';
+
+  @override
+  String get tornarAlLogin => 'Tornar a l\'inici de sessió';
+
+  @override
   String get entrar => 'Entrar';
 
   @override
@@ -330,10 +380,22 @@ class AppLocalizationsCa extends AppLocalizations {
   String get reservarEntrades => 'Reservar / Entrades';
 
   @override
-  String get assistire => 'Assistiré';
+  String get noWebAssociada => 'Aquest esdeveniment no té cap web associada.';
+
+  @override
+  String get assistire => 'Apuntar-me';
+
+  @override
+  String get yaAsistiras => 'Ja estàs apuntat a aquest esdeveniment';
 
   @override
   String get chatDelEsdeveniment => 'Xat de l\'esdeveniment';
+
+  @override
+  String get guardarEsdeveniment => 'Guardar';
+
+  @override
+  String get desguardarEsdeveniment => 'Eliminar dels guardats';
 
   @override
   String get solicitudEnviadaCorrectament => 'Sol·licitud enviada correctament';
@@ -421,6 +483,12 @@ class AppLocalizationsCa extends AppLocalizations {
 
   @override
   String get missatgeEliminat => '[Missatge eliminat]';
+
+  @override
+  String get reconnecting => 'Reconnectant...';
+
+  @override
+  String get connectionLost => 'Connexió perduda';
 
   @override
   String get proximsEsdeveniments => 'Pròxims esdeveniments';
@@ -694,4 +762,297 @@ class AppLocalizationsCa extends AppLocalizations {
   @override
   String get errorCancellarInscripcio =>
       'No s\'ha pogut cancel·lar la inscripció.';
+
+  @override
+  String get inscripcioCancelada => 'Inscripció cancel·lada correctament';
+
+  @override
+  String get solicitudEnviadaAmbNotificacio =>
+      'T\'avisarem quan l\'organitzador respongui. Si t\'accepten, ho veuràs a Pròxims.';
+
+  @override
+  String get participants => 'Participants';
+
+  @override
+  String get tots => 'Tots';
+
+  @override
+  String get acceptats => 'Acceptats';
+
+  @override
+  String get pendents => 'Pendents';
+
+  @override
+  String get rebutjats => 'Rebutjats';
+
+  @override
+  String get noHiHaParticipants => 'No hi ha participants en aquest filtre';
+
+  @override
+  String get escanejar => 'Escanejar';
+
+  @override
+  String get mostrarEntrada => 'Mostrar entrada';
+
+  @override
+  String get entradaValida => 'Entrada vàlida';
+
+  @override
+  String get entradaJaEscanejada => 'Ja escanejada';
+
+  @override
+  String get entradaInvalida => 'Entrada invàlida';
+
+  @override
+  String get continuar => 'Continuar';
+
+  @override
+  String get escanejarEntrades => 'Escanejar entrades';
+
+  @override
+  String get esperantCodiQR => 'Esperant codi QR...';
+
+  @override
+  String solicitudAcceptadaNotificacio(String eventTitle) {
+    return 'Has estat acceptat/da a $eventTitle. Ja pots veure la teva entrada a Pròxims.';
+  }
+
+  @override
+  String solicitudRebutjadaNotificacio(String eventTitle) {
+    return 'La teva sol·licitud per a $eventTitle no ha estat acceptada.';
+  }
+
+  @override
+  String get noHiHaNotificacions => 'No tens notificacions';
+
+  @override
+  String get marcadaComLlegida => 'Marcada com a llegida';
+
+  @override
+  String get ubicacioEsdeveniment => 'Ubicació de l\'esdeveniment';
+
+  @override
+  String get tocaElMapa => 'Pots tocar el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get entradaValidada => 'Entrada validada ✓';
+
+  @override
+  String get apuntaAlCodiQR => 'Apunta al codi QR';
+
+  @override
+  String get codiEsdeveniment => 'Codi de l\'esdeveniment';
+
+  @override
+  String get unirsPerCodi => 'Unir-se per codi';
+
+  @override
+  String get cercaEsdevenimentPrivat => 'Cerca esdeveniment privat';
+
+  @override
+  String get buscar => 'Buscar';
+
+  @override
+  String get configuracioNotificacions => 'Configuració de notificacions';
+
+  @override
+  String get solicitudsAcceso => 'Sol·licituds d\'accés';
+
+  @override
+  String get recordatoris => 'Recordatoris';
+
+  @override
+  String get decisions => 'Decisions';
+
+  @override
+  String get missatgesChat => 'Missatges de xat';
+
+  @override
+  String get alertesInactivitat => 'Alertes d\'inactivitat';
+
+  @override
+  String get sinNotificaciones => 'Sense notificacions';
+
+  @override
+  String get aquiApareixeranNotificacions =>
+      'Aquí apareixeran les teves notificacions.';
+
+  @override
+  String get araMateix => 'Ara mateix';
+
+  @override
+  String faMinuts(int min) {
+    return 'Fa $min min';
+  }
+
+  @override
+  String faHores(int h) {
+    return 'Fa $h h';
+  }
+
+  @override
+  String faDies(int d) {
+    return 'Fa $d dies';
+  }
+
+  @override
+  String get buscarDireccio => 'Cerca adreça...';
+
+  @override
+  String get seleccionaUnaDireccio => 'Selecciona una adreça de la llista.';
+
+  @override
+  String get esdevenimentsPrivats => 'Esdeveniments privats';
+
+  @override
+  String get lesMevesEntrades => 'Les meves entrades';
+
+  @override
+  String get veureLaEntrada => 'Veure entrada';
+
+  @override
+  String get noTensEntrades => 'No tens cap entrada privada pendent.';
+
+  @override
+  String get gestionarElMeuEvent => 'Gestionar el meu esdeveniment';
+
+  @override
+  String get compartirCodiAcces => 'Compartir codi d\'accés';
+
+  @override
+  String get compartirCodiDescripcio =>
+      'Comparteix aquest codi perquè altres usuaris puguin sol·licitar unir-se a l\'esdeveniment.';
+
+  @override
+  String get codiCopiat => 'Codi copiat al porta-retalls';
+
+  @override
+  String get copiarCodi => 'Copiar codi';
+
+  @override
+  String solicitudsPendents(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sol·licituds pendents',
+      one: '1 sol·licitud pendent',
+      zero: 'Cap sol·licitud pendent',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String participantsAcceptats(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count participants',
+      one: '1 participant',
+      zero: 'Cap participant',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get seccioGeneral => 'General';
+
+  @override
+  String get seccioUbicacio => 'Ubicació';
+
+  @override
+  String get seccioSeguretat => 'Seguretat';
+
+  @override
+  String get seccioInteressos => 'Interessos';
+
+  @override
+  String get biografiaLabel => 'Biografia';
+
+  @override
+  String get biografiaHint => 'Escriu alguna cosa sobre tu...';
+
+  @override
+  String get dataNaixementLabel => 'Data de naixement';
+
+  @override
+  String get ubicacioPerfilLabel => 'Ubicació';
+
+  @override
+  String get contrasenyaActualLabel => 'Contrasenya actual';
+
+  @override
+  String get novaContrasenyaLabel => 'Nova contrasenya';
+
+  @override
+  String get confirmarNovaContrasenyaLabel => 'Confirmar nova contrasenya';
+
+  @override
+  String get descartarCanvisTitol => 'Descartar canvis?';
+
+  @override
+  String get descartarCanvisMissatge =>
+      'Tens canvis sense desar. Segur que vols sortir?';
+
+  @override
+  String get surt => 'Sortir';
+
+  @override
+  String get continuaEditant => 'Seguir editant';
+
+  @override
+  String get cercaAdrecaHint => 'Cerca una adreça...';
+
+  @override
+  String get toqueuMapaUbicacio =>
+      'Toca el mapa per ajustar la ubicació exacta.';
+
+  @override
+  String get senseBio => 'Encara no té una bio.';
+
+  @override
+  String get albumTabInsignies => 'Insígnies';
+
+  @override
+  String get albumTabRankings => 'Rankings';
+
+  @override
+  String get encaraNoInsignies => 'Encara no hi ha insígnies disponibles.';
+
+  @override
+  String get insigniesEspecials => 'Especials';
+
+  @override
+  String get insigniesEspecDesc =>
+      'Insígnies úniques d\'esdeveniments especials';
+
+  @override
+  String badgesProgress(int earned, int total) {
+    return 'Has aconseguit $earned de $total insígnies';
+  }
+
+  @override
+  String get rankingGlobal => 'Global';
+
+  @override
+  String get rankingCategoria => 'Categoria';
+
+  @override
+  String get rankingComarca => 'Comarca';
+
+  @override
+  String get seleccionaCategoria => 'Selecciona una categoria';
+
+  @override
+  String get seleccionaComarca => 'Selecciona una comarca';
+
+  @override
+  String get carregaMes => 'Carrega més';
+
+  @override
+  String get senseDadesRanquing => 'Sense dades de rànquing';
+
+  @override
+  String scoreEsdeveniments(int score) {
+    return '$score esdeveniments';
+  }
 }

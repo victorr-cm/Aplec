@@ -1,11 +1,14 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../gen_l10n/app_localizations.dart';
 import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
-import 'edit_private_event_screen.dart';
-import 'manage_requests_screen.dart';
+import '../utils/media_url.dart';
+import '../utils/owned_event_labels.dart';
+import 'create_private_event_screen.dart';
+import 'private_event_hub_screen.dart';
 
 class MyEventsScreen extends StatefulWidget {
   final PrivateEventService service;
@@ -38,7 +41,7 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
 
     try {
       final rawItems = await widget.service.getMyEvents();
-      final events = rawItems.map(_buildOwnedEvent).toList();
+      final events = rawItems.map(OwnedEventModel.fromMisEventosJson).toList();
 
       if (!mounted) return;
       setState(() {
@@ -58,107 +61,15 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
     }
   }
 
-  OwnedEventModel _buildOwnedEvent(Map<String, dynamic> raw) {
-    final eventoUsuarioId = _toInt(raw['id']);
-    final eventoId = _toInt(raw['evento_id']);
-    final maxParticipantes = _toInt(raw['max_participantes']);
-    final visibilidad = (raw['visibilidad'] ?? '').toString();
-    final title = (raw['titulo'] ?? 'Evento #$eventoId').toString();
-    final description = (raw['descripcion'] ?? '').toString();
-    final fechaInicio = _parseDate(raw['fecha_inicio']);
-    final fechaFin = _parseDate(raw['fecha_fin']);
-    final imagenUrl = raw['imagen_url']?.toString();
-    final ocultarFechas = raw['ocultar_fechas'] == true;
-    final esPermanente = raw['es_permanente'] == true;
-    final modalidad = raw['modalidad']?.toString();
-
-    final ubicacion = raw['ubicacion'] as Map<String, dynamic>? ?? {};
-    final direccion = (ubicacion['direccion'] ?? '').toString();
-    final municipio = (ubicacion['municipio'] ?? '').toString();
-    final codigoPostal = (ubicacion['codigo_postal'] ?? '').toString();
-    final provincia = (ubicacion['region'] ?? '').toString();
-
-    return OwnedEventModel(
-      eventoUsuarioId: eventoUsuarioId,
-      eventoId: eventoId,
-      title: title,
-      description: description,
-      fechaInicio: fechaInicio,
-      fechaFin: fechaFin,
-      maxParticipantes: maxParticipantes,
-      visibilidad: visibilidad,
-      direccion: direccion,
-      municipio: municipio,
-      codigoPostal: codigoPostal,
-      provincia: provincia,
-      imagenUrl: imagenUrl,
-      ocultarFechas: ocultarFechas,
-      esPermanente: esPermanente,
-      modalidad: modalidad,
-    );
-  }
-
-  DateTime? _parseDate(dynamic value) {
-    if (value == null) return null;
-    return DateTime.tryParse(value.toString());
-  }
-
-  int _toInt(dynamic value) {
-    if (value is int) return value;
-    return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  String _formatDate(DateTime? date) {
-    if (date == null) return '-';
-    final d = date.day.toString().padLeft(2, '0');
-    final m = date.month.toString().padLeft(2, '0');
-    final y = date.year.toString();
-    return '$d/$m/$y';
-  }
-
-  bool _isVirtual(String? modalidad) {
-    final normalized = (modalidad ?? '').toLowerCase();
-    return normalized.contains('virtual') ||
-        normalized.contains('no presencial') ||
-        normalized.contains('en linea') ||
-        normalized.contains('en línia') ||
-        normalized.contains('online') ||
-        normalized.contains('digital');
-  }
-
-  bool _hasWildcardDate(DateTime? fechaInicio, DateTime? fechaFin) {
-    return (fechaInicio?.year == 9999) || (fechaFin?.year == 9999);
-  }
-
-  String _formatEventDateLabel(OwnedEventModel event) {
-    final hideDates =
-        event.ocultarFechas ||
-        event.esPermanente ||
-        _hasWildcardDate(event.fechaInicio, event.fechaFin);
-    if (hideDates) {
-      return _isVirtual(event.modalidad) ? 'Actividad Virtual' : 'Permanent';
-    }
-    return _formatDate(event.fechaInicio);
-  }
-
-  Future<void> _openEdit(OwnedEventModel event) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (_) => EditPrivateEventScreen(event: event)),
-    );
-
-    if (!mounted) return;
-    await _loadData();
-  }
-
-  Future<void> _openRequests(OwnedEventModel event) async {
-    await Navigator.of(context).push(
+  Future<void> _openHub(OwnedEventModel event) async {
+    await Navigator.of(context).push<bool>(
       MaterialPageRoute(
-        builder: (_) => ManageRequestsScreen(
-          eventoUsuarioId: event.eventoUsuarioId,
-          eventTitle: event.title,
-        ),
+        builder: (_) =>
+            PrivateEventHubScreen(event: event, service: widget.service),
       ),
     );
+    if (!mounted) return;
+    await _loadData();
   }
 
   @override
@@ -169,6 +80,24 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
         title: Text(AppLocalizations.of(context)!.elsmeusEsdeveniments),
         backgroundColor: Colors.transparent,
         elevation: 0,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          await Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => CreatePrivateEventScreen()));
+          if (!mounted) return;
+          await _loadData();
+        },
+        backgroundColor: AppColors.primary,
+        icon: const Icon(Icons.add, color: Colors.white),
+        label: Text(
+          AppLocalizations.of(context)!.crearEsdevenimentPrivat,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
       ),
       body: RefreshIndicator(onRefresh: _loadData, child: _buildBody()),
     );
@@ -207,88 +136,171 @@ class _MyEventsScreenState extends State<MyEventsScreen> {
       itemCount: _events.length,
       separatorBuilder: (_, index) => const SizedBox(height: 12),
       itemBuilder: (context, index) {
-        final l10n = AppLocalizations.of(context)!;
-        final event = _events[index];
-        final isPrivate = event.visibilidad == 'privado';
+        return _OwnedEventCard(
+          event: _events[index],
+          onTap: () => _openHub(_events[index]),
+        );
+      },
+    );
+  }
+}
 
-        return Container(
+class _OwnedEventCard extends StatelessWidget {
+  final OwnedEventModel event;
+  final VoidCallback onTap;
+
+  const _OwnedEventCard({required this.event, required this.onTap});
+
+  Widget _imageFallback() {
+    return Container(
+      color: Colors.grey.shade200,
+      child: Icon(Icons.event_rounded, size: 36, color: Colors.grey.shade400),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final imageUrl = resolveMediaUrl(event.imagenUrl);
+    final hasImage = imageUrl.isNotEmpty;
+
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.05),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
               ),
             ],
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        event.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                    Chip(
-                      label: Text(isPrivate ? l10n.privat : l10n.publicLabel),
-                      visualDensity: VisualDensity.compact,
-                    ),
-                  ],
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  '${l10n.iniciColon} ${_formatEventDateLabel(event)}',
-                  style: TextStyle(color: Colors.grey.shade700),
+                child: SizedBox(
+                  width: 90,
+                  height: 110,
+                  child: hasImage
+                      ? CachedNetworkImage(
+                          imageUrl: imageUrl,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, url, error) => _imageFallback(),
+                        )
+                      : _imageFallback(),
                 ),
-                Text(
-                  '${l10n.fiColon} ${_formatDate(event.fechaFin)}',
-                  style: TextStyle(color: Colors.grey.shade700),
-                ),
-                Text(
-                  '${l10n.maxParticipantsColon} ${event.maxParticipantes}',
-                  style: TextStyle(color: Colors.grey.shade700),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => _openEdit(event),
-                        icon: const Icon(Icons.edit_outlined),
-                        label: Text(l10n.editar),
-                      ),
-                    ),
-                    if (isPrivate) ...[
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: ElevatedButton.icon(
-                          onPressed: () => _openRequests(event),
-                          icon: const Icon(Icons.how_to_reg_outlined),
-                          label: Text(l10n.solicituds),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            foregroundColor: Colors.white,
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 12, 8, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              event.title,
+                              style: const TextStyle(
+                                fontFamily: 'Outfit',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15,
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                           ),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            color: Colors.grey.shade400,
+                            size: 22,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 4,
+                        children: [
+                          _smallChip(
+                            event.isPrivate ? l10n.privat : l10n.publicLabel,
+                            event.isPrivate
+                                ? AppColors.primary.withValues(alpha: 0.12)
+                                : Colors.grey.shade200,
+                          ),
+                          if (event.categoriaNombre != null)
+                            _smallChip(
+                              event.categoriaNombre!,
+                              Colors.grey.shade100,
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        formatOwnedEventStartLabel(event),
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 13,
+                          color: Colors.grey.shade600,
                         ),
                       ),
+                      Text(
+                        '${l10n.maxParticipantsColon} ${event.maxParticipantes}',
+                        style: TextStyle(
+                          fontFamily: 'Outfit',
+                          fontSize: 12,
+                          color: Colors.grey.shade500,
+                        ),
+                      ),
+                      if (event.ciudad != null && event.ciudad!.isNotEmpty)
+                        Text(
+                          event.ciudad!,
+                          style: TextStyle(
+                            fontFamily: 'Outfit',
+                            fontSize: 12,
+                            color: Colors.grey.shade500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                     ],
-                  ],
+                  ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
+    );
+  }
+
+  Widget _smallChip(String label, Color bg) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Outfit',
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+        ),
+      ),
     );
   }
 }

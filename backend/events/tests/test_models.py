@@ -219,3 +219,68 @@ class EventoImagenFieldTest(TestCase):
         self.assertTrue(field.null)
         self.assertTrue(field.blank)
         self.assertEqual(field.upload_to, "eventos/privados/")
+
+
+class SolicitudAccesoTokenQrTests(TestCase):
+    """Tests for token_qr and token_qr_usado fields on SolicitudAcceso (CAP-1)."""
+
+    def setUp(self):
+        import uuid as _uuid
+        self._uuid = _uuid
+        self.user = User.objects.create_user(
+            email="owner_qr@example.com",
+            password="pass1234",
+        )
+        self.solicitante = User.objects.create_user(
+            email="guest_qr@example.com",
+            password="pass1234",
+        )
+        self.solicitante2 = User.objects.create_user(
+            email="guest_qr2@example.com",
+            password="pass1234",
+        )
+        self.evento = Evento.objects.create(titulo="Evento QR Test")
+        self.ev_usuario = EventoUsuario.objects.create(
+            evento=self.evento,
+            creador=self.user,
+            visibilidad="privado",
+        )
+
+    def test_token_qr_defaults_to_none(self):
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        self.assertIsNone(sol.token_qr)
+
+    def test_token_qr_usado_defaults_to_false(self):
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+        )
+        self.assertFalse(sol.token_qr_usado)
+
+    def test_token_qr_can_be_set_and_retrieved(self):
+        token = self._uuid.uuid4()
+        sol = SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+            token_qr=token,
+        )
+        sol.refresh_from_db()
+        self.assertEqual(sol.token_qr, token)
+
+    def test_token_qr_is_unique(self):
+        from django.db import IntegrityError as _IntegrityError
+        token = self._uuid.uuid4()
+        SolicitudAcceso.objects.create(
+            evento_usuario=self.ev_usuario,
+            solicitante=self.solicitante,
+            token_qr=token,
+        )
+        with self.assertRaises(_IntegrityError):
+            SolicitudAcceso.objects.create(
+                evento_usuario=self.ev_usuario,
+                solicitante=self.solicitante2,
+                token_qr=token,
+            )
