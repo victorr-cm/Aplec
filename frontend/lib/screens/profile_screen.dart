@@ -242,12 +242,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 l10n.idioma,
                 () => _showLanguagePicker(context),
               ),
-              _buildDivider(),
-              _buildTile(
-                Icons.help_outline,
-                l10n.ajudaSuport,
-                () => _showComingSoon(context),
-              ),
             ]),
             const SizedBox(height: 28),
             _buildLogoutButton(context, l10n),
