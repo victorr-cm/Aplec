@@ -10,15 +10,19 @@ import 'package:provider/provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/gen_l10n/app_localizations_es.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/screens/event_detail_screen.dart';
 import 'package:aplec/screens/proximos_events_screen.dart';
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/proximos_events_service.dart';
+import 'package:aplec/services/saved_event_service.dart';
 
 class MockApiService extends Mock implements ApiService {}
 
 class MockApiServiceFiltros extends Mock implements ApiServiceFiltros {}
+
+class MockSavedEventService extends Mock implements SavedEventService {}
 
 class _QrMockApiService extends Mock implements ApiService {}
 
@@ -51,8 +55,14 @@ Widget _buildScreen(
   ProximosEventsService proximosService,
   EventProvider eventProvider,
 ) {
-  return ChangeNotifierProvider<EventProvider>.value(
-    value: eventProvider,
+  final mockSavedService = MockSavedEventService();
+  when(() => mockSavedService.getSavedEvents()).thenAnswer((_) async => []);
+  final savedProvider = SavedEventsProvider(service: mockSavedService);
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<EventProvider>.value(value: eventProvider),
+      ChangeNotifierProvider<SavedEventsProvider>.value(value: savedProvider),
+    ],
     child: MaterialApp(
       locale: const Locale('es'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -71,8 +81,14 @@ Widget _buildQrScreen(
     apiService: eventApi,
     filtrosService: mockFiltros,
   );
-  return ChangeNotifierProvider<EventProvider>.value(
-    value: eventProvider,
+  final mockSavedService = MockSavedEventService();
+  when(() => mockSavedService.getSavedEvents()).thenAnswer((_) async => []);
+  final savedProvider = SavedEventsProvider(service: mockSavedService);
+  return MultiProvider(
+    providers: [
+      ChangeNotifierProvider<EventProvider>.value(value: eventProvider),
+      ChangeNotifierProvider<SavedEventsProvider>.value(value: savedProvider),
+    ],
     child: MaterialApp(
       locale: const Locale('es'),
       localizationsDelegates: AppLocalizations.localizationsDelegates,
