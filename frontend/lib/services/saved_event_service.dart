@@ -9,7 +9,10 @@ class SavedEventService {
     : _apiService = apiService ?? ApiService();
 
   Future<List<EventModel>> getSavedEvents() async {
-    final response = await _apiService.get('/eventos/guardados/');
+    // page_size=1000 evita el tall de paginació per defecte de DRF (20 items)
+    final response = await _apiService.get(
+      '/eventos/guardados/?page_size=1000',
+    );
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
