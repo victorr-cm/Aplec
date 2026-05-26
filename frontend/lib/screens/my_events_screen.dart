@@ -192,7 +192,7 @@ class _OwnedEventCard extends StatelessWidget {
                 ),
                 child: SizedBox(
                   width: 90,
-                  height: 110,
+                  height: 100,
                   child: hasImage
                       ? CachedNetworkImage(
                           imageUrl: imageUrl,
@@ -229,7 +229,7 @@ class _OwnedEventCard extends StatelessWidget {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Wrap(
                         spacing: 6,
                         runSpacing: 4,
@@ -247,21 +247,13 @@ class _OwnedEventCard extends StatelessWidget {
                             ),
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         formatOwnedEventStartLabel(event),
                         style: TextStyle(
                           fontFamily: 'Outfit',
                           fontSize: 13,
                           color: Colors.grey.shade600,
-                        ),
-                      ),
-                      Text(
-                        '${l10n.maxParticipantsColon} ${event.maxParticipantes}',
-                        style: TextStyle(
-                          fontFamily: 'Outfit',
-                          fontSize: 12,
-                          color: Colors.grey.shade500,
                         ),
                       ),
                       if (event.ciudad != null && event.ciudad!.isNotEmpty)
