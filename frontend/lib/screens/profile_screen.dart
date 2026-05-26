@@ -5,6 +5,7 @@ import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
+import '../providers/chat_provider.dart';
 import '../services/proximos_events_service.dart';
 import 'join_by_code_dialog.dart';
 import 'my_entrades_screen.dart';
@@ -469,6 +470,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       onPressed: () async {
         context.read<EventProvider>().clearCache();
         context.read<NotificationProvider>().stop();
+        await context.read<ChatProvider>().leaveChat();
         await context.read<AuthProvider>().logout();
         if (context.mounted) {
           Navigator.of(context, rootNavigator: true).pushReplacementNamed('/');

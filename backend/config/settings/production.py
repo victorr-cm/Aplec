@@ -63,6 +63,13 @@ SECURE_HSTS_SECONDS = 31536000 if _USE_HTTPS else 0
 SECURE_HSTS_INCLUDE_SUBDOMAINS = _USE_HTTPS
 SECURE_HSTS_PRELOAD = _USE_HTTPS
 
+# Trust the X-Forwarded-Proto header set by the upstream HTTPS-terminating proxy
+# (host nginx → docker nginx → Daphne). Required so request.is_secure() is True
+# and request.build_absolute_uri() returns https://, which oauthlib needs for
+# the Google Calendar OAuth callback.
+if _USE_HTTPS:
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
 # Email — proveedor real (SES, SendGrid, etc.)
 EMAIL_BACKEND = env(
     "EMAIL_BACKEND",
