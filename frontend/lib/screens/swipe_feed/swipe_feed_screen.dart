@@ -16,7 +16,10 @@ class SwipeFeedScreen extends StatefulWidget {
   State<SwipeFeedScreen> createState() => _SwipeFeedScreenState();
 }
 
-class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
+class _SwipeFeedScreenState extends State<SwipeFeedScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   OverlayEntry? _detailOverlay;
   final GlobalKey _topCardKey = GlobalKey();
   final GlobalKey<SwipeCardStackState> _stackKey =
@@ -74,6 +77,7 @@ class _SwipeFeedScreenState extends State<SwipeFeedScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // required by AutomaticKeepAliveClientMixin
     return Scaffold(
       appBar: AppBar(
         title: Text(

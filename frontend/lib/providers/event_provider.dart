@@ -27,6 +27,23 @@ class EventProvider extends ChangeNotifier {
   static const int _mapCacheMaxEntries = 10;
   static const Duration _mapCacheTtl = Duration(minutes: 2);
 
+  // TTL cache timestamps for home-screen loads (default, no-filter calls)
+  DateTime? _lastRecommendedAt;
+  DateTime? _lastCategoriesAt;
+  DateTime? _lastEventsAt;
+  static const Duration _tabCacheTtl = Duration(minutes: 5);
+
+  /// Returns true if [lastLoad] is recent enough to skip a network call.
+  bool _isFresh(DateTime? lastLoad) =>
+      lastLoad != null && DateTime.now().difference(lastLoad) < _tabCacheTtl;
+
+  /// Force the next home-screen loads to refetch (e.g. pull-to-refresh).
+  void invalidateHomeCache() {
+    _lastRecommendedAt = null;
+    _lastCategoriesAt = null;
+    _lastEventsAt = null;
+  }
+
   // Pagination state
   String? _nextUrl;
   bool _hasMore = false;
@@ -80,6 +97,8 @@ class EventProvider extends ChangeNotifier {
   // ── Carga de eventos recomendados (/eventos/feed/) ─────────────────
   Future<void> loadRecommendedEvents() async {
     if (_isLoadingRecommended) return;
+    // Skip if data is still fresh (e.g. tab switch without state disposal)
+    if (_isFresh(_lastRecommendedAt) && _recommendedEvents.isNotEmpty) return;
     _isLoadingRecommended = true;
     _notify();
 
@@ -115,6 +134,8 @@ class EventProvider extends ChangeNotifier {
         _recommendedEvents
           ..clear()
           ..addAll(events);
+
+        _lastRecommendedAt = DateTime.now();
 
         if (kDebugMode) {
           debugPrint(
@@ -161,6 +182,19 @@ class EventProvider extends ChangeNotifier {
     double? precioMax,
     bool? esGratuito,
   }) async {
+    // Skip default (no-filter) load if data is still fresh
+    final isDefaultCall =
+        ciudad == null &&
+        comarca == null &&
+        fechaDesde == null &&
+        fechaHasta == null &&
+        precioMax == null &&
+        esGratuito == null;
+    if (isDefaultCall &&
+        _isFresh(_lastCategoriesAt) &&
+        _categories.isNotEmpty) {
+      return;
+    }
     _isLoadingCategories = true;
     _notify();
 
@@ -193,6 +227,7 @@ class EventProvider extends ChangeNotifier {
         _eventsByCategory[id] = publicEvents;
       });
       await Future.wait(futures);
+      if (isDefaultCall) _lastCategoriesAt = DateTime.now();
     } catch (e) {
       if (kDebugMode) debugPrint('Error loading categories: $e');
     } finally {
@@ -212,6 +247,19 @@ class EventProvider extends ChangeNotifier {
     bool? esGratuito,
     String? search,
   }) async {
+    // Skip default (no-filter) load if data is still fresh
+    final isDefaultCall =
+        categorias == null &&
+        ciudad == null &&
+        comarca == null &&
+        fechaDesde == null &&
+        fechaHasta == null &&
+        precioMax == null &&
+        esGratuito == null &&
+        search == null;
+    if (isDefaultCall && _isFresh(_lastEventsAt) && _eventsToday.isNotEmpty) {
+      return;
+    }
     _isLoading = true;
     _error = null;
     _nextUrl = null;
@@ -263,6 +311,7 @@ class EventProvider extends ChangeNotifier {
           _eventsToday.addAll(publicEvents);
         }
       }
+      if (isDefaultCall) _lastEventsAt = DateTime.now();
     } catch (e) {
       _error = 'Error al cargar los eventos: $e';
     } finally {
@@ -450,6 +499,9 @@ class EventProvider extends ChangeNotifier {
   void clearCache() {
     _cache.clear();
     _mapCache.clear();
+    _lastRecommendedAt = null;
+    _lastCategoriesAt = null;
+    _lastEventsAt = null;
   }
 
   // ── Helpers privados ──────────────────────────────────────────
