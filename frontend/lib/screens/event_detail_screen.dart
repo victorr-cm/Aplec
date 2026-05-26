@@ -63,6 +63,29 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
     return (start?.year == 9999) || (end?.year == 9999);
   }
 
+  /// Returns true if today falls within the check-in window for [event].
+  /// Mirrors the backend's _validate_event_time_window() logic: ±1 day margin.
+  bool _isWithinCheckInWindow(EventModel event) {
+    if (event.isPermanent || _hasWildcardDate(event)) return true;
+
+    final now = DateTime.now();
+    const margin = Duration(days: 1);
+
+    final start = DateTime.tryParse(event.date);
+    final end = event.endDate != null
+        ? DateTime.tryParse(event.endDate!)
+        : null;
+
+    if (start == null) return true; // unparseable → let backend decide
+
+    if (now.isBefore(start.subtract(margin))) return false; // too early
+    if (end != null && now.isAfter(end.add(margin))) return false; // too late
+    if (end == null && now.isAfter(start.add(margin)))
+      return false; // single-day, too late
+
+    return true;
+  }
+
   String _eventDateLabel(EventModel event) {
     final hideDates =
         event.hideDates || event.isPermanent || _hasWildcardDate(event);
@@ -432,7 +455,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                               ),
                       ),
                       // ── GPS check-in section (public events only) ──────────
-                      if (_isAttending && !_isCheckInDone) ...[
+                      if (_isAttending &&
+                          !_isCheckInDone &&
+                          _isWithinCheckInWindow(eventToShow)) ...[
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.all(12),
