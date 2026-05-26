@@ -292,7 +292,7 @@ class ChatConsumer(AsyncWebsocketConsumer):
             .prefetch_related(
                 Prefetch(
                     "user__user_badges",
-                    queryset=UserBadge.objects.select_related("badge").order_by("-earned_at")[:1],
+                    queryset=UserBadge.objects.select_related("badge").order_by("-earned_at"),
                 )
             )
             .order_by("-created_at")[:limit]
@@ -301,8 +301,9 @@ class ChatConsumer(AsyncWebsocketConsumer):
         serialized = []
         for msg in reversed(list(messages)):
             user_badge = None
-            if msg.user.user_badges.all():
-                latest_badge = msg.user.user_badges.all()[0]
+            badges = list(msg.user.user_badges.all())
+            if badges:
+                latest_badge = badges[0]
                 user_badge = {
                     "name": latest_badge.badge.name,
                     "icon_url": latest_badge.badge.icon_url,
