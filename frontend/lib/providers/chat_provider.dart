@@ -99,8 +99,18 @@ class ChatProvider extends ChangeNotifier {
 
       _chatService.sendReadUpdate();
       _unreadCounts[eventoId] = 0;
-      _reconnectAttempts = 0;
       _state = ChatState.connected;
+      // Reset the reconnect counter only after the connection has been stable
+      // for a few seconds. Resetting immediately on handshake success caused
+      // an infinite loop: if the server closes right after accepting, onDone
+      // fires, the counter was already 0, and the cycle repeats forever.
+      Future.delayed(const Duration(seconds: 5), () {
+        if (!_disposed &&
+            _state == ChatState.connected &&
+            _currentEventoId == eventoId) {
+          _reconnectAttempts = 0;
+        }
+      });
     } catch (e) {
       final errorStr = e.toString();
       if (errorStr.contains('403')) {
