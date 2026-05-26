@@ -160,7 +160,7 @@ class FCMServiceTest(TestCase):
         FCMDevice.objects.create(user=self.user, registration_id="valid-token")
 
     @patch("notifications.services.initialize_firebase")
-    @patch("notifications.services.messaging.send_multicast")
+    @patch("notifications.services.messaging.send_each_for_multicast")
     def test_send_push_creates_notification(self, mock_send, mock_firebase):
         mock_firebase.return_value = MagicMock()
         mock_response = MagicMock()
@@ -183,7 +183,7 @@ class FCMServiceTest(TestCase):
 
         from notifications.services import send_push_notification
 
-        with patch("notifications.services.messaging.send_multicast") as mock_send:
+        with patch("notifications.services.messaging.send_each_for_multicast") as mock_send:
             send_push_notification(self.user, "Título", "Cuerpo")
             mock_send.assert_not_called()
 
@@ -199,7 +199,7 @@ class FCMServiceTest(TestCase):
         settings_obj.recordatorio = False
         settings_obj.save()
 
-        with patch("notifications.services.messaging.send_multicast") as mock_send:
+        with patch("notifications.services.messaging.send_each_for_multicast") as mock_send:
             send_push_notification(self.user, "Título", "Cuerpo", n_type="recordatorio")
             mock_send.assert_not_called()
             # Notification object shouldn't be created either
@@ -338,9 +338,7 @@ class NotificacionesEsURLTest(TestCase):
 
     def setUp(self):
         self.client = APIClient()
-        self.user = User.objects.create_user(
-            email="es_notif@example.com", password="pass1234"
-        )
+        self.user = User.objects.create_user(email="es_notif@example.com", password="pass1234")
         self.notification = Notification.objects.create(
             user=self.user,
             type="decision",
