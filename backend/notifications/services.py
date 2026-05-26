@@ -58,7 +58,7 @@ def send_push_notification(user, title, body, data=None, n_type="recordatorio", 
             data=fcm_data,
             tokens=tokens,
         )
-        response = messaging.send_multicast(message)
+        response = messaging.send_each_for_multicast(message)
         logger.info(f"Successfully sent {response.success_count} messages to user {user.email}")
 
         # Manejar tokens inválidos
