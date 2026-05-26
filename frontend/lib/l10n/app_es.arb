@@ -395,5 +395,24 @@
   "scoreEsdeveniments": "{score} eventos",
   "@scoreEsdeveniments": {
     "placeholders": { "score": { "type": "int" } }
-  }
+  },
+  "historialComarca": "Historial de {comarca}",
+  "@historialComarca": {
+    "placeholders": { "comarca": { "type": "String" } }
+  },
+  "validaAssistencia": "Validar asistencia",
+  "assistenciaConfirmada": "¡Asistencia confirmada! 🎉",
+  "assistenciaJaValidada": "Asistencia validada ✓",
+  "bannerValidaAssistencia": "Valida tu asistencia al llegar al evento para conseguir insignias y subir en el ranking.",
+  "errorUbicacioPermis": "Se necesita permiso de ubicación para validar la asistencia.",
+  "errorUbicacioPermisDefinitiu": "Activa la ubicación desde la configuración del dispositivo.",
+  "errorUbicacioTimeout": "No se pudo obtener la ubicación. Inténtalo de nuevo.",
+  "noHistorialComarca": "Todavía no has asistido a ningún evento de {comarca}.",
+  "@noHistorialComarca": {
+    "placeholders": {
+      "comarca": { "type": "String" }
+    }
+  },
+  "filtrarPerComarca": "Filtrar por comarca",
+  "totesLesComarques": "Todas las comarcas"
 }

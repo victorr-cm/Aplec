@@ -13,11 +13,21 @@ import 'rankings_tab.dart';
 /// - [RankingsTab] — Global / Categoria / Comarca sub-tabs
 ///
 /// All per-tab data loading is handled inside each tab widget.
-class AlbumScreen extends StatelessWidget {
+class AlbumScreen extends StatefulWidget {
   const AlbumScreen({super.key});
 
   @override
+  State<AlbumScreen> createState() => _AlbumScreenState();
+}
+
+class _AlbumScreenState extends State<AlbumScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
   Widget build(BuildContext context) {
+    super.build(context); // required by AutomaticKeepAliveClientMixin
     final l10n = AppLocalizations.of(context)!;
     return DefaultTabController(
       length: 3,

@@ -1055,4 +1055,45 @@ class AppLocalizationsCa extends AppLocalizations {
   String scoreEsdeveniments(int score) {
     return '$score esdeveniments';
   }
+
+  @override
+  String historialComarca(String comarca) {
+    return 'Historial de $comarca';
+  }
+
+  @override
+  String get validaAssistencia => 'Valida assistència';
+
+  @override
+  String get assistenciaConfirmada => 'Assistència confirmada! 🎉';
+
+  @override
+  String get assistenciaJaValidada => 'Assistència validada ✓';
+
+  @override
+  String get bannerValidaAssistencia =>
+      'Valida la teva assistència en arribar a l\'esdeveniment per aconseguir insígnies i pujar al rànquing.';
+
+  @override
+  String get errorUbicacioPermis =>
+      'Cal permís d\'ubicació per validar l\'assistència.';
+
+  @override
+  String get errorUbicacioPermisDefinitiu =>
+      'Habilita la ubicació des de la configuració del dispositiu.';
+
+  @override
+  String get errorUbicacioTimeout =>
+      'No s\'ha pogut obtenir la ubicació. Intenta-ho de nou.';
+
+  @override
+  String noHistorialComarca(String comarca) {
+    return 'Encara no has assistit a cap event de $comarca.';
+  }
+
+  @override
+  String get filtrarPerComarca => 'Filtra per comarca';
+
+  @override
+  String get totesLesComarques => 'Totes les comarques';
 }

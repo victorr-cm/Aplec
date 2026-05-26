@@ -520,6 +520,54 @@ class EventoGuardadoSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "created_at"]
 
 
+class HistorialAsistenciaSerializer(serializers.ModelSerializer):
+    """Serializer para HistorialEventosView — basado en Asistencia con status='completada'."""
+
+    evento_id = serializers.IntegerField(source="evento.id")
+    titulo = serializers.CharField(source="evento.titulo")
+    descripcion = serializers.CharField(source="evento.descripcion")
+    fecha_inicio = serializers.DateField(source="evento.fecha_inicio")
+    fecha_fin = serializers.DateField(source="evento.fecha_fin")
+    imagen_url = serializers.SerializerMethodField()
+    ubicacion = UbicacionSerializer(source="evento.ubicacion", read_only=True)
+    categorias = CategoriaSerializer(source="evento.categorias", many=True, read_only=True)
+    visibilidad = serializers.SerializerMethodField()
+    ocultar_fechas = serializers.BooleanField(source="evento.ocultar_fechas")
+    es_permanente = serializers.BooleanField(source="evento.es_permanente")
+    modalidad = serializers.CharField(source="evento.modalidad")
+
+    def get_imagen_url(self, obj):
+        evento = obj.evento
+        if evento.imagen:
+            request = self.context.get("request")
+            if request:
+                return request.build_absolute_uri(evento.imagen.url)
+            return evento.imagen.url
+        return evento.imagen_url
+
+    def get_visibilidad(self, obj):
+        eu = getattr(obj.evento, "evento_usuario", None)
+        return eu.visibilidad if eu else "publico"
+
+    class Meta:
+        model = Asistencia
+        fields = [
+            "id",
+            "evento_id",
+            "titulo",
+            "descripcion",
+            "fecha_inicio",
+            "fecha_fin",
+            "imagen_url",
+            "ubicacion",
+            "categorias",
+            "visibilidad",
+            "ocultar_fechas",
+            "es_permanente",
+            "modalidad",
+        ]
+
+
 class MisEventosSerializer(serializers.ModelSerializer):
     """Serializer para MisEventosListView — incluye detalle del evento anidado"""
 
