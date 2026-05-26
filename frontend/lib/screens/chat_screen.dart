@@ -31,14 +31,15 @@ class _ChatScreenState extends State<ChatScreen> {
   bool _showNewMessagesButton = false;
   int _newMessagesCount = 0;
 
+  // Stored reference to avoid calling Provider.of inside dispose()
+  late final ChatProvider _chatProvider;
+
   @override
   void initState() {
     super.initState();
+    _chatProvider = Provider.of<ChatProvider>(context, listen: false);
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      Provider.of<ChatProvider>(
-        context,
-        listen: false,
-      ).enterChat(widget.eventoId);
+      _chatProvider.enterChat(widget.eventoId);
     });
     _scrollController.addListener(_scrollListener);
   }
@@ -48,6 +49,9 @@ class _ChatScreenState extends State<ChatScreen> {
     _typingTimer?.cancel();
     _textController.dispose();
     _scrollController.dispose();
+    // Always close the WebSocket when leaving the screen so the next user
+    // (or the same user re-entering) gets a fresh connection with the correct token.
+    _chatProvider.leaveChat();
     super.dispose();
   }
 
