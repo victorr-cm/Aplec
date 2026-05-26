@@ -222,4 +222,60 @@ class EventService {
       };
     }
   }
+
+  /// Returns the attendance status string ("registrada" / "completada") for the
+  /// current user and [eventId], or null if the user is not attending.
+  /// GET /eventos/asistencias/{eventId}/
+  Future<String?> getAttendanceStatus(int eventId) async {
+    try {
+      final response = await _apiService.get(
+        '/eventos/asistencias/$eventId/',
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        return data['status'] as String?;
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// GPS check-in for public events.
+  /// POST /eventos/{eventId}/attendance/checkin/
+  /// Sends the user's [latitude] and [longitude] to the backend, which
+  /// validates proximity (≤ 500 m) and the event's time window (± 1 day).
+  /// Returns {"success": true} on success, {"success": true, "already_confirmed": true}
+  /// if already validated, or {"success": false, "message": "..."} on error.
+  Future<Map<String, dynamic>> confirmAttendanceGPS({
+    required int eventId,
+    required double latitude,
+    required double longitude,
+  }) async {
+    try {
+      final response = await _apiService.post(
+        '/eventos/$eventId/attendance/checkin/',
+        {'latitude': latitude, 'longitude': longitude},
+        requiresAuth: true,
+      );
+      if (response.statusCode == 200) {
+        return {'success': true};
+      }
+      if (response.statusCode == 409) {
+        // "Ya has validado tu asistencia." — treat as success
+        return {'success': true, 'already_confirmed': true};
+      }
+      return {'success': false, 'message': _extractError(response.body)};
+    } on SocketException {
+      return {'success': false, 'message': 'Sin connexió a internet.'};
+    } on TimeoutException {
+      return {
+        'success': false,
+        'message': 'La sol·licitud ha tardat massa. Intenta-ho de nou.',
+      };
+    } catch (e) {
+      return {'success': false, 'message': 'Error: ${e.toString()}'};
+    }
+  }
 }

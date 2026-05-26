@@ -395,5 +395,16 @@
   "scoreEsdeveniments": "{score} esdeveniments",
   "@scoreEsdeveniments": {
     "placeholders": { "score": { "type": "int" } }
-  }
+  },
+  "historialComarca": "Historial de {comarca}",
+  "@historialComarca": {
+    "placeholders": { "comarca": { "type": "String" } }
+  },
+  "validaAssistencia": "Valida assistència",
+  "assistenciaConfirmada": "Assistència confirmada! 🎉",
+  "assistenciaJaValidada": "Assistència validada ✓",
+  "bannerValidaAssistencia": "Valida la teva assistència en arribar a l'esdeveniment per aconseguir insígnies i pujar al rànquing.",
+  "errorUbicacioPermis": "Cal permís d'ubicació per validar l'assistència.",
+  "errorUbicacioPermisDefinitiu": "Habilita la ubicació des de la configuració del dispositiu.",
+  "errorUbicacioTimeout": "No s'ha pogut obtenir la ubicació. Intenta-ho de nou."
 }

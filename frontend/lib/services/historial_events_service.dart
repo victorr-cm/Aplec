@@ -81,10 +81,15 @@ class HistorialEventsService {
 
   /// Returns the list of past events the authenticated user has attended/organised.
   /// Throws an [Exception] on network or server errors.
-  Future<List<HistorialEventoModel>> getHistorial() async {
+  /// [comarca] — optional filter: returns only events in that comarca.
+  Future<List<HistorialEventoModel>> getHistorial({String? comarca}) async {
+    final query = StringBuffer('?page_size=1000');
+    if (comarca != null && comarca.isNotEmpty) {
+      query.write('&comarca=${Uri.encodeComponent(comarca)}');
+    }
     try {
       final response = await _api.get(
-        '/eventos/historial/',
+        '/eventos/historial/$query',
         requiresAuth: true,
       );
 

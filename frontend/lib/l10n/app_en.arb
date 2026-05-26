@@ -388,5 +388,16 @@
   "@scoreEsdeveniments": {
     "placeholders": { "score": { "type": "int" } }
   },
-  "ubicacioEsdeveniment": "Event location"
+  "ubicacioEsdeveniment": "Event location",
+  "historialComarca": "History of {comarca}",
+  "@historialComarca": {
+    "placeholders": { "comarca": { "type": "String" } }
+  },
+  "validaAssistencia": "Validate attendance",
+  "assistenciaConfirmada": "Attendance confirmed! 🎉",
+  "assistenciaJaValidada": "Attendance validated ✓",
+  "bannerValidaAssistencia": "Validate your attendance when you arrive at the event to earn badges and climb the ranking.",
+  "errorUbicacioPermis": "Location permission is required to validate attendance.",
+  "errorUbicacioPermisDefinitiu": "Enable location in your device settings.",
+  "errorUbicacioTimeout": "Could not get your location. Please try again."
 }

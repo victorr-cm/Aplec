@@ -1051,4 +1051,34 @@ class AppLocalizationsEs extends AppLocalizations {
   String scoreEsdeveniments(int score) {
     return '$score eventos';
   }
+
+  @override
+  String historialComarca(String comarca) {
+    return 'Historial de $comarca';
+  }
+
+  @override
+  String get validaAssistencia => 'Validar asistencia';
+
+  @override
+  String get assistenciaConfirmada => '¡Asistencia confirmada! 🎉';
+
+  @override
+  String get assistenciaJaValidada => 'Asistencia validada ✓';
+
+  @override
+  String get bannerValidaAssistencia =>
+      'Valida tu asistencia al llegar al evento para conseguir insignias y subir en el ranking.';
+
+  @override
+  String get errorUbicacioPermis =>
+      'Se necesita permiso de ubicación para validar la asistencia.';
+
+  @override
+  String get errorUbicacioPermisDefinitiu =>
+      'Activa la ubicación desde la configuración del dispositivo.';
+
+  @override
+  String get errorUbicacioTimeout =>
+      'No se pudo obtener la ubicación. Inténtalo de nuevo.';
 }

@@ -6,7 +6,11 @@ import '../services/historial_events_service.dart';
 import '../utils/constants.dart';
 
 class EventHistoryScreen extends StatefulWidget {
-  const EventHistoryScreen({super.key});
+  /// Optional comarca name. When provided, only events in that comarca are shown
+  /// and the AppBar title changes to reflect the filter.
+  final String? comarcaFilter;
+
+  const EventHistoryScreen({super.key, this.comarcaFilter});
 
   @override
   State<EventHistoryScreen> createState() => _EventHistoryScreenState();
@@ -32,7 +36,7 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
     });
 
     try {
-      final events = await _service.getHistorial();
+      final events = await _service.getHistorial(comarca: widget.comarcaFilter);
       if (!mounted) return;
       setState(() => _events = events);
     } catch (e) {
@@ -57,7 +61,11 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
           onPressed: () => Navigator.of(context).pop(),
         ),
         title: Text(
-          AppLocalizations.of(context)!.historialDEsdeveniments,
+          widget.comarcaFilter != null
+              ? AppLocalizations.of(
+                  context,
+                )!.historialComarca(widget.comarcaFilter!)
+              : AppLocalizations.of(context)!.historialDEsdeveniments,
           style: const TextStyle(
             fontFamily: 'Outfit',
             fontWeight: FontWeight.w700,

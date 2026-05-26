@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:geolocator/geolocator.dart';
 import '../gen_l10n/app_localizations.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
@@ -38,6 +40,8 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
 
   bool _isAttendLoading = false;
   bool _isAttending = false;
+  bool _isCheckInDone = false;
+  bool _isCheckInLoading = false;
   EventModel? _detailedEvent;
 
   bool _isSaved = false;
@@ -96,6 +100,15 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         setState(() {
           _isAttending = attending || widget.isAttending;
         });
+      }
+      // For public events, also check if GPS check-in has been completed
+      if (!widget.isPrivate && (attending || widget.isAttending)) {
+        final status = await _eventService.getAttendanceStatus(eventId);
+        if (mounted) {
+          setState(() {
+            _isCheckInDone = status == 'completada';
+          });
+        }
       }
     }
     final evt = await provider.getEventById(widget.event.id);
@@ -418,6 +431,111 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                                 ),
                               ),
                       ),
+                      // ── GPS check-in section (public events only) ──────────
+                      if (_isAttending && !_isCheckInDone) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppColors.primary.withOpacity(0.08),
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(
+                              color: AppColors.primary.withOpacity(0.25),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.info_outline,
+                                color: AppColors.primary,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Text(
+                                  l10n.bannerValidaAssistencia,
+                                  style: const TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.black87,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          width: double.infinity,
+                          child: ElevatedButton.icon(
+                            onPressed: _isCheckInLoading
+                                ? null
+                                : _handleCheckIn,
+                            icon: _isCheckInLoading
+                                ? const SizedBox(
+                                    height: 20,
+                                    width: 20,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Colors.white,
+                                      ),
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.location_on_rounded,
+                                    color: Colors.white,
+                                  ),
+                            label: Text(
+                              l10n.validaAssistencia,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              padding: const EdgeInsets.symmetric(vertical: 15),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                      if (_isAttending && _isCheckInDone) ...[
+                        const SizedBox(height: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle,
+                                color: Colors.green.shade600,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 10),
+                              Text(
+                                l10n.assistenciaJaValidada,
+                                style: TextStyle(
+                                  color: Colors.green.shade700,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ],
                     const SizedBox(height: 15),
                     SizedBox(
@@ -459,6 +577,102 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _handleCheckIn() async {
+    if (_isCheckInLoading) return;
+    final l10n = AppLocalizations.of(context)!;
+
+    setState(() => _isCheckInLoading = true);
+    try {
+      // 1. Check / request location permission
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(l10n.errorUbicacioPermis),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return;
+        }
+      }
+      if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.errorUbicacioPermisDefinitiu),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // 2. Get current GPS position (15 s timeout)
+      late Position position;
+      try {
+        position = await Geolocator.getCurrentPosition(
+          desiredAccuracy: LocationAccuracy.high,
+        ).timeout(const Duration(seconds: 15));
+      } on TimeoutException {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(l10n.errorUbicacioTimeout),
+            backgroundColor: Colors.red,
+          ),
+        );
+        return;
+      }
+
+      // 3. Call backend check-in endpoint
+      final eventId = int.parse(widget.event.id);
+      final result = await _eventService.confirmAttendanceGPS(
+        eventId: eventId,
+        latitude: position.latitude,
+        longitude: position.longitude,
+      );
+
+      if (!mounted) return;
+
+      if (result['success'] == true) {
+        setState(() => _isCheckInDone = true);
+        final alreadyConfirmed = result['already_confirmed'] == true;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              alreadyConfirmed
+                  ? l10n.assistenciaJaValidada
+                  : l10n.assistenciaConfirmada,
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(result['message']?.toString() ?? ''),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isCheckInLoading = false);
+      }
+    }
   }
 
   Future<void> _handleSaveToggle() async {
