@@ -13,8 +13,6 @@ import 'map_coordinate_utils.dart';
 const _calloutWidth = 280.0;
 const _calloutHeight = 130.0;
 
-
-
 const _comarcaData = [
   ('path8', "Val d'Aran"),
   ('path12', 'Pallars Sobirà'),
@@ -66,7 +64,7 @@ List<Comarca> _buildComarcas(Map<String, bool> status) {
     return Comarca(
       id: id,
       name: name,
-      color: AppColors.primary, 
+      color: AppColors.primary,
       isUnlocked: isUnlocked,
     );
   });
