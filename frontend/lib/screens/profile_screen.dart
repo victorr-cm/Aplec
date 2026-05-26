@@ -53,22 +53,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showComingSoon(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    ScaffoldMessenger.of(context).clearSnackBars();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          l10n.proxImament,
-          style: const TextStyle(fontFamily: 'Outfit'),
-        ),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-        duration: const Duration(seconds: 1),
-      ),
-    );
-  }
-
   void _showLanguagePicker(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final localeProvider = context.read<LocaleProvider>();
@@ -241,12 +225,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Icons.language,
                 l10n.idioma,
                 () => _showLanguagePicker(context),
-              ),
-              _buildDivider(),
-              _buildTile(
-                Icons.help_outline,
-                l10n.ajudaSuport,
-                () => _showComingSoon(context),
               ),
             ]),
             const SizedBox(height: 28),
