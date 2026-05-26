@@ -399,5 +399,13 @@
   "bannerValidaAssistencia": "Validate your attendance when you arrive at the event to earn badges and climb the ranking.",
   "errorUbicacioPermis": "Location permission is required to validate attendance.",
   "errorUbicacioPermisDefinitiu": "Enable location in your device settings.",
-  "errorUbicacioTimeout": "Could not get your location. Please try again."
+  "errorUbicacioTimeout": "Could not get your location. Please try again.",
+  "noHistorialComarca": "You haven't attended any events in {comarca} yet.",
+  "@noHistorialComarca": {
+    "placeholders": {
+      "comarca": { "type": "String" }
+    }
+  },
+  "filtrarPerComarca": "Filter by comarca",
+  "totesLesComarques": "All comarques"
 }

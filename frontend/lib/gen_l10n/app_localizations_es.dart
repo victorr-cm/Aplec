@@ -1081,4 +1081,15 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get errorUbicacioTimeout =>
       'No se pudo obtener la ubicación. Inténtalo de nuevo.';
+
+  @override
+  String noHistorialComarca(String comarca) {
+    return 'Todavía no has asistido a ningún evento de $comarca.';
+  }
+
+  @override
+  String get filtrarPerComarca => 'Filtrar por comarca';
+
+  @override
+  String get totesLesComarques => 'Todas las comarcas';
 }

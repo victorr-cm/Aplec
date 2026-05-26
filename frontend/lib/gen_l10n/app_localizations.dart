@@ -2091,6 +2091,24 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'No s\'ha pogut obtenir la ubicació. Intenta-ho de nou.'**
   String get errorUbicacioTimeout;
+
+  /// No description provided for @noHistorialComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no has assistit a cap event de {comarca}.'**
+  String noHistorialComarca(String comarca);
+
+  /// No description provided for @filtrarPerComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Filtra per comarca'**
+  String get filtrarPerComarca;
+
+  /// No description provided for @totesLesComarques.
+  ///
+  /// In ca, this message translates to:
+  /// **'Totes les comarques'**
+  String get totesLesComarques;
 }
 
 class _AppLocalizationsDelegate
