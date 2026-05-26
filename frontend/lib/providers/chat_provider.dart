@@ -99,7 +99,6 @@ class ChatProvider extends ChangeNotifier {
 
       _chatService.sendReadUpdate();
       _unreadCounts[eventoId] = 0;
-      _reconnectAttempts = 0;
       _state = ChatState.connected;
     } catch (e) {
       final errorStr = e.toString();
@@ -214,6 +213,7 @@ class ChatProvider extends ChangeNotifier {
         if (data['messages'] != null) {
           final List<dynamic> msgs = data['messages'];
           _messages = msgs.map((m) => ChatMessage.fromJson(m)).toList();
+          _reconnectAttempts = 0;
           _notify();
         }
         break;
