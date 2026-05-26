@@ -2043,6 +2043,72 @@ abstract class AppLocalizations {
   /// In ca, this message translates to:
   /// **'{score} esdeveniments'**
   String scoreEsdeveniments(int score);
+
+  /// No description provided for @historialComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Historial de {comarca}'**
+  String historialComarca(String comarca);
+
+  /// No description provided for @validaAssistencia.
+  ///
+  /// In ca, this message translates to:
+  /// **'Valida assistència'**
+  String get validaAssistencia;
+
+  /// No description provided for @assistenciaConfirmada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Assistència confirmada! 🎉'**
+  String get assistenciaConfirmada;
+
+  /// No description provided for @assistenciaJaValidada.
+  ///
+  /// In ca, this message translates to:
+  /// **'Assistència validada ✓'**
+  String get assistenciaJaValidada;
+
+  /// No description provided for @bannerValidaAssistencia.
+  ///
+  /// In ca, this message translates to:
+  /// **'Valida la teva assistència en arribar a l\'esdeveniment per aconseguir insígnies i pujar al rànquing.'**
+  String get bannerValidaAssistencia;
+
+  /// No description provided for @errorUbicacioPermis.
+  ///
+  /// In ca, this message translates to:
+  /// **'Cal permís d\'ubicació per validar l\'assistència.'**
+  String get errorUbicacioPermis;
+
+  /// No description provided for @errorUbicacioPermisDefinitiu.
+  ///
+  /// In ca, this message translates to:
+  /// **'Habilita la ubicació des de la configuració del dispositiu.'**
+  String get errorUbicacioPermisDefinitiu;
+
+  /// No description provided for @errorUbicacioTimeout.
+  ///
+  /// In ca, this message translates to:
+  /// **'No s\'ha pogut obtenir la ubicació. Intenta-ho de nou.'**
+  String get errorUbicacioTimeout;
+
+  /// No description provided for @noHistorialComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Encara no has assistit a cap event de {comarca}.'**
+  String noHistorialComarca(String comarca);
+
+  /// No description provided for @filtrarPerComarca.
+  ///
+  /// In ca, this message translates to:
+  /// **'Filtra per comarca'**
+  String get filtrarPerComarca;
+
+  /// No description provided for @totesLesComarques.
+  ///
+  /// In ca, this message translates to:
+  /// **'Totes les comarques'**
+  String get totesLesComarques;
 }
 
 class _AppLocalizationsDelegate

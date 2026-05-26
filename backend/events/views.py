@@ -54,6 +54,7 @@ from .serializers import (
     EventoMapaSerializer,
     EventoPrivadoCreateSerializer,
     EventoUsuarioSerializer,
+    HistorialAsistenciaSerializer,
     MisEventosSerializer,
     ResponderSolicitudPrivadaSerializer,
     SolicitudAccesoSerializer,
@@ -662,18 +663,29 @@ class EventoGuardadoDeleteView(generics.DestroyAPIView):
 
 
 class HistorialEventosView(generics.ListAPIView):
-    serializer_class = MisEventosSerializer
+    """
+    GET /api/eventos/historial/
+    Devuelve los eventos a los que el usuario ha asistido (Asistencia.status='completada').
+    Acepta ?comarca=<nombre> para filtrar por comarca.
+    """
+
+    serializer_class = HistorialAsistenciaSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return (
-            EventoUsuario.objects.filter(
-                creador=self.request.user, evento__fecha_fin__lt=timezone.now().date()
+        qs = (
+            Asistencia.objects.filter(
+                user=self.request.user,
+                status="completada",
             )
-            .select_related("evento", "evento__ubicacion")
+            .select_related("evento", "evento__ubicacion", "evento__evento_usuario")
             .prefetch_related("evento__categorias")
-            .order_by("-evento__fecha_fin")
+            .order_by("-validated_at")
         )
+        comarca = self.request.query_params.get("comarca")
+        if comarca:
+            qs = qs.filter(evento__ubicacion__comarca__icontains=comarca)
+        return qs
 
 
 class ProximosEventosView(generics.ListAPIView):
