@@ -12,43 +12,7 @@ import 'map_coordinate_utils.dart';
 const _calloutWidth = 280.0;
 const _calloutHeight = 130.0;
 
-// ── Comarca data (duplicated from album_screen to allow independent use) ──────
 
-const _comarcaColors = [
-  Color(0xFFE63946),
-  Color(0xFFE76F51),
-  Color(0xFFF4A261),
-  Color(0xFFE9C46A),
-  Color(0xFF2A9D8F),
-  Color(0xFF57B8A8),
-  Color(0xFF4895EF),
-  Color(0xFF4361EE),
-  Color(0xFF7B2D8B),
-  Color(0xFFC77DFF),
-  Color(0xFF06D6A0),
-  Color(0xFF8AC926),
-  Color(0xFFFFBE0B),
-  Color(0xFFFF6B6B),
-  Color(0xFF48CAE4),
-  Color(0xFF0077B6),
-  Color(0xFF6A4C93),
-  Color(0xFFFF9F1C),
-  Color(0xFF2EC4B6),
-  Color(0xFFCB4335),
-  Color(0xFF1B998B),
-  Color(0xFFFF595E),
-  Color(0xFF6EEB83),
-  Color(0xFF3D405B),
-  Color(0xFFB5838D),
-  Color(0xFFE07A5F),
-  Color(0xFF3D9970),
-  Color(0xFFF7B731),
-  Color(0xFF45B7D1),
-  Color(0xFFFF85A1),
-  Color(0xFF9B59B6),
-  Color(0xFF1ABC9C),
-  Color(0xFFE74C3C),
-];
 
 const _comarcaData = [
   ('path8', "Val d'Aran"),
@@ -101,7 +65,7 @@ List<Comarca> _buildComarcas(Map<String, bool> status) {
     return Comarca(
       id: id,
       name: name,
-      color: _comarcaColors[i % _comarcaColors.length],
+      color: AppColors.primary, 
       isUnlocked: isUnlocked,
     );
   });
