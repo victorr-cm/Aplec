@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
+import 'package:aplec/screens/event_history_screen.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'comarca_model.dart';
@@ -159,8 +160,12 @@ class _MapTabState extends State<MapTab> {
   }
 
   void _onOpenAlbum(Comarca comarca) {
-    // TODO: navigate to comarca album when route exists.
     _clearSelection();
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => EventHistoryScreen(comarcaFilter: comarca.name),
+      ),
+    );
   }
 
   void _handleMapTap(Offset viewportPoint, Size mapSize) {

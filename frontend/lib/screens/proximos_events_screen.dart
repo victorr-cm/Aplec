@@ -303,7 +303,6 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
     final locale = Localizations.localeOf(context).toString();
     final hasImage =
         widget.event.imagenUrl != null && widget.event.imagenUrl!.isNotEmpty;
@@ -335,7 +334,7 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                   ),
                   child: SizedBox(
                     width: 90,
-                    height: 110,
+                    height: 100,
                     child: hasImage
                         ? Image.network(
                             widget.event.imagenUrl!,
@@ -373,7 +372,7 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                             ),
                           ),
                         if (widget.event.categoria != null)
-                          const SizedBox(height: 6),
+                          const SizedBox(height: 4),
                         Text(
                           widget.event.titulo,
                           maxLines: 2,
@@ -385,7 +384,7 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                             color: Colors.black87,
                           ),
                         ),
-                        const SizedBox(height: 6),
+                        const SizedBox(height: 4),
                         Row(
                           children: [
                             Icon(
@@ -411,7 +410,7 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                         ),
                         if (widget.event.ciudad != null &&
                             widget.event.ciudad!.isNotEmpty) ...[
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Row(
                             children: [
                               Icon(
@@ -435,44 +434,6 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                             ],
                           ),
                         ],
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 7,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.primary.withValues(
-                                  alpha: 0.08,
-                                ),
-                                borderRadius: BorderRadius.circular(6),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(
-                                    Icons.event_available_rounded,
-                                    size: 11,
-                                    color: AppColors.primary,
-                                  ),
-                                  const SizedBox(width: 3),
-                                  Text(
-                                    l10n.registratBadge,
-                                    style: TextStyle(
-                                      fontFamily: 'Outfit',
-                                      fontSize: 11,
-                                      color: AppColors.primary,
-                                      fontWeight: FontWeight.w500,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
                       ],
                     ),
                   ),
