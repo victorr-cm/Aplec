@@ -4,6 +4,7 @@ import json
 import logging
 import uuid
 from datetime import date, datetime, timedelta
+from datetime import timezone as dt_timezone
 
 from django_filters.rest_framework import DjangoFilterBackend
 from google.auth.transport.requests import Request
@@ -876,7 +877,7 @@ def google_oauth_callback(request):
     # Extraer expiry del token de requests_oauthlib
     expiry = None
     if token.get("expires_at"):
-        expiry = datetime.fromtimestamp(token["expires_at"], tz=timezone.utc)
+        expiry = datetime.fromtimestamp(token["expires_at"], tz=dt_timezone.utc)
 
     creds = Credentials(
         token=token["access_token"],
