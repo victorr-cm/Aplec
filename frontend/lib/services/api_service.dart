@@ -112,7 +112,7 @@ class ApiService {
     final headers = await getHeaders(requiresAuth: requiresAuth);
 
     try {
-      final response = await http
+      final response = await _client
           .put(url, headers: headers, body: jsonEncode(body))
           .timeout(const Duration(seconds: 10));
 

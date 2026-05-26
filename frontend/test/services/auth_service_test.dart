@@ -567,4 +567,214 @@ void main() {
       expect(result, null);
     });
   });
+
+  group('AuthService logout', () {
+    test('clears tokens even when server logout fails', () async {
+      when(
+        () => mockApiService.getRefreshToken(),
+      ).thenAnswer((_) async => 'ref');
+      when(
+        () => mockApiService.post(any(), any(), requiresAuth: true),
+      ).thenThrow(Exception('server down'));
+      when(() => mockApiService.clearTokens()).thenAnswer((_) async {});
+
+      final result = await authService.logout();
+
+      expect(result, true);
+      verify(() => mockApiService.clearTokens()).called(1);
+    });
+
+    test('posts refresh token when available', () async {
+      when(
+        () => mockApiService.getRefreshToken(),
+      ).thenAnswer((_) async => 'ref');
+      when(
+        () => mockApiService.post('/auth/logout/', {
+          'refresh': 'ref',
+        }, requiresAuth: true),
+      ).thenAnswer((_) async => http.Response('', 200));
+      when(() => mockApiService.clearTokens()).thenAnswer((_) async {});
+
+      await authService.logout();
+
+      verify(
+        () => mockApiService.post('/auth/logout/', {
+          'refresh': 'ref',
+        }, requiresAuth: true),
+      ).called(1);
+    });
+  });
+
+  group('AuthService getCurrentUser', () {
+    test('returns user on 200', () async {
+      when(() => mockApiService.getToken()).thenAnswer((_) async => 'token');
+      when(
+        () => mockApiService.get('/perfil/me/', requiresAuth: true),
+      ).thenAnswer(
+        (_) async => http.Response(
+          jsonEncode({'id': 1, 'email': 'a@b.com', 'username': 'user'}),
+          200,
+        ),
+      );
+
+      final user = await authService.getCurrentUser();
+
+      expect(user, isNotNull);
+      expect(user!.email, 'a@b.com');
+    });
+
+    test('returns null and clears tokens on 401', () async {
+      when(() => mockApiService.getToken()).thenAnswer((_) async => 'token');
+      when(
+        () => mockApiService.get('/perfil/me/', requiresAuth: true),
+      ).thenAnswer((_) async => http.Response('', 401));
+      when(() => mockApiService.clearTokens()).thenAnswer((_) async {});
+
+      final user = await authService.getCurrentUser();
+
+      expect(user, isNull);
+      verify(() => mockApiService.clearTokens()).called(1);
+    });
+
+    test('returns null when no token', () async {
+      when(() => mockApiService.getToken()).thenAnswer((_) async => null);
+
+      final user = await authService.getCurrentUser();
+      expect(user, isNull);
+    });
+  });
+
+  group('AuthService updateProfile', () {
+    test('returns success true for empty data', () async {
+      final result = await authService.updateProfile({});
+      expect(result['success'], true);
+    });
+
+    test('returns success on 200', () async {
+      when(
+        () => mockApiService.patch('/perfil/me/', {
+          'bio': 'hola',
+        }, requiresAuth: true),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      final result = await authService.updateProfile({'bio': 'hola'});
+      expect(result['success'], true);
+    });
+
+    test('returns error message on failure', () async {
+      when(
+        () => mockApiService.patch(any(), any(), requiresAuth: true),
+      ).thenAnswer(
+        (_) async => http.Response(jsonEncode({'detail': 'Invalid'}), 400),
+      );
+
+      final result = await authService.updateProfile({'bio': 'x'});
+      expect(result['success'], false);
+      expect(result['message'], 'Invalid');
+    });
+  });
+
+  group('AuthService password flows', () {
+    test('requestPasswordReset succeeds on 200', () async {
+      when(
+        () => mockApiService.post(
+          '/auth/password-reset/',
+          any(),
+          requiresAuth: false,
+        ),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      final result = await authService.requestPasswordReset('user@test.com');
+      expect(result['success'], true);
+    });
+
+    test('confirmPasswordReset succeeds on 200', () async {
+      when(
+        () => mockApiService.post(
+          '/auth/password-reset/confirm/',
+          any(),
+          requiresAuth: false,
+        ),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      final result = await authService.confirmPasswordReset(
+        email: 'user@test.com',
+        code: '123456',
+        newPassword: 'NewPass123!',
+        confirmPassword: 'NewPass123!',
+      );
+      expect(result['success'], true);
+    });
+
+    test('changePassword succeeds on 200', () async {
+      when(
+        () => mockApiService.post(
+          '/perfil/me/change-password/',
+          any(),
+          requiresAuth: true,
+        ),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      final result = await authService.changePassword(
+        'old',
+        'new12345',
+        'new12345',
+      );
+      expect(result['success'], true);
+    });
+  });
+
+  group('AuthService gustos', () {
+    test('getUserGustos parses list of ints', () async {
+      when(() => mockApiService.getToken()).thenAnswer((_) async => 'token');
+      when(
+        () => mockApiService.get('/perfil/me/gustos/', requiresAuth: true),
+      ).thenAnswer((_) async => http.Response(jsonEncode([1, 2, 3]), 200));
+
+      final gustos = await authService.getUserGustos();
+      expect(gustos, [1, 2, 3]);
+    });
+
+    test('getUserGustos parses list of maps', () async {
+      when(() => mockApiService.getToken()).thenAnswer((_) async => 'token');
+      when(
+        () => mockApiService.get('/perfil/me/gustos/', requiresAuth: true),
+      ).thenAnswer(
+        (_) async => http.Response(
+          jsonEncode([
+            {'id': 4},
+            {'id': 5},
+          ]),
+          200,
+        ),
+      );
+
+      final gustos = await authService.getUserGustos();
+      expect(gustos, [4, 5]);
+    });
+
+    test('updateUserGustos succeeds on 200', () async {
+      when(
+        () =>
+            mockApiService.put('/perfil/me/gustos/', any(), requiresAuth: true),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      final result = await authService.updateUserGustos([1, 2]);
+      expect(result['success'], true);
+    });
+  });
+
+  group('AuthService registerFCMToken', () {
+    test('completes without throwing on success', () async {
+      when(
+        () => mockApiService.post(
+          '/notifications/dispositivo/',
+          any(),
+          requiresAuth: true,
+        ),
+      ).thenAnswer((_) async => http.Response('', 201));
+
+      await expectLater(authService.registerFCMToken('fcm-token'), completes);
+    });
+  });
 }

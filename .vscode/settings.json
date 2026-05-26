@@ -1,0 +1,5 @@
+{
+  "coverage-gutters.coverageFileNames": ["lcov.info"],
+  "coverage-gutters.coverageBaseDir": "frontend/coverage",
+  "coverage-gutters.coverageReportFileName": "frontend/coverage/html/index.html"
+}

@@ -215,5 +215,195 @@ void main() {
 
       expect(event, isNull);
     });
+
+    test(
+      'loadRecommendedEvents populates recommendedEvents from list',
+      () async {
+        final body = jsonEncode([
+          {
+            'id': 10,
+            'titulo': 'Recommended',
+            'data_inici': '2026-06-01',
+            'es_privat': false,
+          },
+        ]);
+        when(
+          () => mockApiService.get('/eventos/feed/', requiresAuth: true),
+        ).thenAnswer((_) async => http.Response(body, 200));
+
+        await eventProvider.loadRecommendedEvents();
+
+        expect(eventProvider.recommendedEvents, hasLength(1));
+        expect(eventProvider.recommendedEvents.first.title, 'Recommended');
+        expect(eventProvider.isLoadingRecommended, false);
+      },
+    );
+
+    test('loadRecommendedEvents handles paginated response', () async {
+      final body = jsonEncode({
+        'results': [
+          {
+            'id': 11,
+            'titulo': 'Paged',
+            'data_inici': '2026-06-02',
+            'es_privat': false,
+          },
+        ],
+      });
+      when(
+        () => mockApiService.get('/eventos/feed/', requiresAuth: true),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      await eventProvider.loadRecommendedEvents();
+      expect(eventProvider.recommendedEvents.first.title, 'Paged');
+    });
+
+    test('fetchCategories loads and sorts categories', () async {
+      when(() => mockFiltrosService.getCategorias()).thenAnswer(
+        (_) async => [
+          {'id': 1, 'nombre': 'Música'},
+          {'id': 2, 'nombre': 'Altres'},
+        ],
+      );
+
+      await eventProvider.fetchCategories();
+
+      expect(eventProvider.categories, hasLength(2));
+      expect(eventProvider.categories.last['nombre'], 'Altres');
+    });
+
+    test('searchEvents returns empty for blank query', () async {
+      final results = await eventProvider.searchEvents('');
+      expect(results, isEmpty);
+    });
+
+    test('searchEvents returns filtered events', () async {
+      when(
+        () => mockFiltrosService.getFilteredEvents(search: 'festa'),
+      ).thenAnswer(
+        (_) async => [
+          const EventModel(
+            id: '9',
+            title: 'Festa',
+            date: 'D',
+            imageUrl: '',
+            location: 'L',
+            category: 'C',
+          ),
+        ],
+      );
+
+      final results = await eventProvider.searchEvents('festa');
+      expect(results, hasLength(1));
+    });
+
+    test('clearCache clears internal caches', () async {
+      when(
+        () => mockFiltrosService.getFilteredEvents(
+          categorias: any(named: 'categorias'),
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer(
+        (_) async => [
+          const EventModel(
+            id: '1',
+            title: 'E',
+            date: 'D',
+            imageUrl: '',
+            location: 'L',
+            category: 'C',
+            description: 'desc',
+          ),
+        ],
+      );
+
+      await eventProvider.loadEvents();
+      await eventProvider.getEventById('1');
+      eventProvider.clearCache();
+      expect(eventProvider.mapEvents, isEmpty);
+    });
+
+    test('loadMoreEvents appends paginated results', () async {
+      eventProvider.setNextUrlForTest('http://test.com/api/eventos/?page=2');
+      eventProvider.addEventsWeeklyForTest([]);
+
+      final body = jsonEncode({
+        'results': [
+          {
+            'id': 20,
+            'titulo': 'More',
+            'data_inici': '2026-06-03',
+            'es_privat': false,
+          },
+        ],
+        'next': null,
+      });
+
+      when(
+        () => mockApiService.get('/api/eventos/?page=2'),
+      ).thenAnswer((_) async => http.Response(body, 200));
+
+      await eventProvider.loadMoreEvents();
+
+      expect(eventProvider.eventsWeekly, hasLength(1));
+      expect(eventProvider.eventsWeekly.first.title, 'More');
+      expect(eventProvider.hasMore, false);
+    });
+
+    test('loadCategoriesAndEvents groups events by category', () async {
+      when(() => mockFiltrosService.getCategorias()).thenAnswer(
+        (_) async => [
+          {'id': 1, 'nombre': 'Música'},
+          {'id': 2, 'nombre': 'Teatre'},
+        ],
+      );
+      when(
+        () => mockFiltrosService.getFilteredEvents(
+          categorias: [1],
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer(
+        (_) async => [
+          const EventModel(
+            id: '1',
+            title: 'Concert',
+            date: 'D',
+            imageUrl: '',
+            location: 'L',
+            category: 'Música',
+          ),
+        ],
+      );
+      when(
+        () => mockFiltrosService.getFilteredEvents(
+          categorias: [2],
+          ciudad: any(named: 'ciudad'),
+          comarca: any(named: 'comarca'),
+          fechaDesde: any(named: 'fechaDesde'),
+          fechaHasta: any(named: 'fechaHasta'),
+          precioMax: any(named: 'precioMax'),
+          esGratuito: any(named: 'esGratuito'),
+          search: any(named: 'search'),
+        ),
+      ).thenAnswer((_) async => []);
+
+      await eventProvider.loadCategoriesAndEvents();
+
+      expect(eventProvider.categories, hasLength(2));
+      expect(eventProvider.eventsByCategory[1], hasLength(1));
+      expect(eventProvider.eventsByCategory[2], isEmpty);
+    });
   });
 }

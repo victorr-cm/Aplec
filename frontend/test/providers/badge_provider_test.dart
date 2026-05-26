@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mocktail/mocktail.dart';
@@ -162,6 +163,48 @@ void main() {
       await provider.loadBadges();
 
       expect(provider.specialBadges, isEmpty);
+    });
+  });
+
+  group('BadgeProvider.loadComarcas', () {
+    test('BP-08: populates comarcasStatus from API', () async {
+      when(() => mockService.fetchComarcas()).thenAnswer(
+        (_) async => [
+          {'nombre': 'Barcelonès', 'desbloqueada': true},
+          {'nombre': 'Girona', 'desbloqueada': false},
+        ],
+      );
+
+      await provider.loadComarcas();
+
+      expect(provider.comarcasStatus['Barcelonès'], true);
+      expect(provider.comarcasStatus['Girona'], false);
+    });
+  });
+
+  group('BadgeProvider.refreshAll', () {
+    test('BP-09: refreshAll calls badges and comarcas', () async {
+      when(
+        () => mockService.fetchBadges(),
+      ).thenAnswer((_) async => _makeResponse());
+      when(() => mockService.fetchComarcas()).thenAnswer((_) async => []);
+
+      await provider.refreshAll();
+
+      verify(() => mockService.fetchBadges()).called(1);
+      verify(() => mockService.fetchComarcas()).called(1);
+    });
+  });
+
+  group('BadgeProvider.loadBadges — TimeoutException', () {
+    test('BP-10: TimeoutException sets error message', () async {
+      when(
+        () => mockService.fetchBadges(),
+      ).thenThrow(TimeoutException('timeout'));
+
+      await provider.loadBadges();
+
+      expect(provider.error, contains('servidor'));
     });
   });
 }
