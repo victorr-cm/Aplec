@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:permission_handler/permission_handler.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:aplec/utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
@@ -22,8 +22,9 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
   }
 
   Future<void> _checkPermission() async {
-    final status = await Permission.location.status;
-    if (status.isGranted) {
+    final permission = await Geolocator.checkPermission();
+    if (permission == LocationPermission.whileInUse ||
+        permission == LocationPermission.always) {
       if (mounted) {
         Navigator.pushReplacementNamed(context, '/home');
       }
@@ -37,24 +38,28 @@ class _LocationPermissionScreenState extends State<LocationPermissionScreen> {
   }
 
   Future<void> _requestPermission() async {
-    final status = await Permission.location.request();
-    if (status.isGranted) {
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/home');
-      }
-    } else if (status.isPermanentlyDenied) {
-      if (mounted) {
-        openAppSettings();
-      }
+    LocationPermission permission = await Geolocator.checkPermission();
+
+    if (permission == LocationPermission.deniedForever) {
+      await Geolocator.openAppSettings();
+      if (mounted) await _checkPermission();
+      return;
     }
-    // Alternatively, let them continue even if denied, based on requirements.
-    // We'll let them continue to /home if they really want, or force them.
-    // The prompt says "que solicite permisos... si no los ha aceptado ya".
-    if (status.isDenied) {
-      // Si lo deniega, podemos enviarlo a la pantalla principal de todas formas o obligarlo
-      if (mounted) {
-        Navigator.pushReplacementNamed(context, '/home');
-      }
+
+    if (permission == LocationPermission.denied) {
+      permission = await Geolocator.requestPermission();
+    }
+
+    if (!mounted) return;
+
+    if (permission == LocationPermission.whileInUse ||
+        permission == LocationPermission.always) {
+      Navigator.pushReplacementNamed(context, '/home');
+    } else if (permission == LocationPermission.deniedForever) {
+      await Geolocator.openAppSettings();
+      if (mounted) await _checkPermission();
+    } else {
+      Navigator.pushReplacementNamed(context, '/home');
     }
   }
 
