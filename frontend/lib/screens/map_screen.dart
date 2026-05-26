@@ -31,7 +31,10 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
   final MapController _mapController = MapController();
   final TextEditingController _searchController = TextEditingController();
   String _currentStyle = 'Minimal (Light)';
@@ -354,6 +357,7 @@ class _MapScreenState extends State<MapScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // required by AutomaticKeepAliveClientMixin
     return Consumer<EventProvider>(
       builder: (context, eventProvider, child) {
         final events = eventProvider.mapEvents;

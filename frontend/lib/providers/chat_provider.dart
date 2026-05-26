@@ -224,6 +224,7 @@ class ChatProvider extends ChangeNotifier {
         if (data['messages'] != null) {
           final List<dynamic> msgs = data['messages'];
           _messages = msgs.map((m) => ChatMessage.fromJson(m)).toList();
+          _reconnectAttempts = 0;
           _notify();
         }
         break;
