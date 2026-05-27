@@ -104,6 +104,7 @@ class UserBadgeProgressView(APIView):
             "cultura": "Cultura",
             "fiesta": "Fiesta",
             "otros": "Altres",
+            "teatre": "Teatre",
         }
 
         categories = [
