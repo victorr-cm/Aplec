@@ -63,6 +63,16 @@ class PermissionsTest(TransactionTestCase):
         can_access = await user_can_access_chat(self.user, self.evento.id)
         self.assertTrue(can_access)
 
+    async def test_creator_can_access_chat(self):
+        creador = await sync_to_async(User.objects.create_user)(
+            email="creator@test.com", password="testpass123"
+        )
+
+        await sync_to_async(EventoUsuario.objects.create)(evento=self.evento, creador=creador)
+
+        can_access = await user_can_access_chat(creador, self.evento.id)
+        self.assertTrue(can_access)
+
     async def test_creator_can_moderate_chat(self):
         creador = await sync_to_async(User.objects.create_user)(
             email="creator@test.com", password="testpass123"
@@ -118,6 +128,11 @@ class SyncPermissionsTest(TestCase):
             estado="aceptada",
         )
         self.assertTrue(user_can_access_chat_sync(self.user, self.evento.id))
+
+    def test_creator_can_access_sync(self):
+        creator = User.objects.create_user(email="creator@test.com", password="pass")
+        EventoUsuario.objects.create(evento=self.evento, creador=creator)
+        self.assertTrue(user_can_access_chat_sync(creator, self.evento.id))
 
     def test_creator_can_moderate_sync(self):
         creator = User.objects.create_user(email="creator@test.com", password="pass")
