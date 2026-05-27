@@ -234,6 +234,7 @@ frontend/windows/flutter/ephemeral/
 frontend/linux/flutter/ephemeral/
 frontend/**/*.keystore
 frontend/**/*.jks
+frontend/**/*.backup
 
 .cursor/
 .antigravity/
