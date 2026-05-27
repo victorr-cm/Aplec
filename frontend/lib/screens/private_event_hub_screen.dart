@@ -9,6 +9,7 @@ import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 import '../utils/media_url.dart';
 import '../utils/owned_event_labels.dart';
+import 'chat_screen.dart';
 import 'edit_private_event_screen.dart';
 import 'participants_screen.dart';
 import 'qr_scanner_screen.dart';
@@ -106,6 +107,17 @@ class _PrivateEventHubScreenState extends State<PrivateEventHubScreen> {
           eventoId: widget.event.eventoUsuarioId,
           eventTitle: widget.event.title,
           service: widget.service,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openChat() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ChatScreen(
+          eventoId: widget.event.eventoId,
+          eventoTitulo: widget.event.title,
         ),
       ),
     );
@@ -440,6 +452,12 @@ class _PrivateEventHubScreenState extends State<PrivateEventHubScreen> {
                       ),
                       trailing: _countBadge(_acceptedParticipants),
                       onTap: () => _openParticipants(1),
+                    ),
+                    _actionTile(
+                      key: const ValueKey('hub-action-chat'),
+                      icon: Icons.chat_bubble_outline,
+                      title: l10n.chatDelEsdeveniment,
+                      onTap: _openChat,
                     ),
                   ],
                   _actionTile(
