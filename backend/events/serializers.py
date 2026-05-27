@@ -435,6 +435,12 @@ class EventoPrivadoCreateSerializer(serializers.Serializer):
             longitud=ubicacion_lon,
         )
 
+        # Rellenar comarca desde coordenadas para que la gamificación pueda
+        # desbloquear el badge de comarca al validar asistencia.
+        from events.utils.comarcas import actualizar_comarca_desde_coordenadas
+
+        actualizar_comarca_desde_coordenadas(ubicacion)
+
         if imagen is not None:
             validated_data["imagen"] = imagen
 

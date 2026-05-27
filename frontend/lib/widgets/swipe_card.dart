@@ -111,9 +111,12 @@ class SwipeCard extends StatelessWidget {
   }
 
   Widget _buildEventInfo() {
+    final geo = (event.comarca?.isNotEmpty == true)
+        ? event.comarca!
+        : event.location;
     final locationText = [
       if (event.address != null && event.address!.isNotEmpty) event.address!,
-      if (event.location.isNotEmpty) event.location,
+      if (geo.isNotEmpty) geo,
     ].join(', ');
 
     return Positioned(
