@@ -6,7 +6,9 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class EditProfileGeneralScreen extends StatefulWidget {
-  const EditProfileGeneralScreen({super.key});
+  final AuthService? authService;
+
+  const EditProfileGeneralScreen({super.key, this.authService});
 
   @override
   State<EditProfileGeneralScreen> createState() =>
@@ -183,7 +185,8 @@ class _EditProfileGeneralScreenState extends State<EditProfileGeneralScreen> {
     try {
       // Check username availability if changed
       if (newUsername != (user?.username ?? '')) {
-        final available = await AuthService().checkUsername(newUsername);
+        final available = await (widget.authService ?? AuthService())
+            .checkUsername(newUsername);
         if (available == false) {
           if (!mounted) return;
           setState(() {

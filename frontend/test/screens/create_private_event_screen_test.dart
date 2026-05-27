@@ -80,4 +80,32 @@ void main() {
 
     expect(find.text('El títol no pot contenir emojis'), findsOneWidget);
   });
+
+  testWidgets('shows validation error for invalid max participants', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildScreen());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Festa valida');
+    await tester.enterText(find.byType(TextField).at(2), '0');
+    await tapSubmit(tester);
+
+    expect(
+      find.text('El màx. participants ha de ser major que 0.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('shows validation error when location is missing', (
+    tester,
+  ) async {
+    await tester.pumpWidget(buildScreen());
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).first, 'Festa valida');
+    await tapSubmit(tester);
+
+    expect(find.text('Selecciona una adreça de la llista.'), findsOneWidget);
+  });
 }

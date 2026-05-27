@@ -21,6 +21,8 @@ class EventDetailScreen extends StatefulWidget {
   final String? tokenQr;
   final bool tokenQrUsat;
 
+  final EventService? eventService;
+
   const EventDetailScreen({
     super.key,
     required this.event,
@@ -28,6 +30,7 @@ class EventDetailScreen extends StatefulWidget {
     this.isAttending = false,
     this.tokenQr,
     this.tokenQrUsat = false,
+    this.eventService,
   });
 
   @override
@@ -96,7 +99,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   @override
   void initState() {
     super.initState();
-    _eventService = EventService();
+    _eventService = widget.eventService ?? EventService();
     _isAttending = widget.isAttending;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _fetchDetails();

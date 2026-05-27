@@ -7,7 +7,9 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  final AuthService? authService;
+
+  const RegisterScreen({super.key, this.authService});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -19,8 +21,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
-  final _authService = AuthService();
   Timer? _usernameDebounce;
+
+  AuthService get _authService => widget.authService ?? AuthService();
 
   // null = not checked, 'checking', 'available', 'taken', 'invalid'
   String? _usernameStatus;

@@ -5,7 +5,14 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class EditProfileInterestsScreen extends StatefulWidget {
-  const EditProfileInterestsScreen({super.key});
+  final AuthService? authService;
+  final ApiServiceFiltros? filtrosService;
+
+  const EditProfileInterestsScreen({
+    super.key,
+    this.authService,
+    this.filtrosService,
+  });
 
   @override
   State<EditProfileInterestsScreen> createState() =>
@@ -14,8 +21,8 @@ class EditProfileInterestsScreen extends StatefulWidget {
 
 class _EditProfileInterestsScreenState
     extends State<EditProfileInterestsScreen> {
-  final _authService = AuthService();
-  final _filtrosService = ApiServiceFiltros();
+  late final AuthService _authService;
+  late final ApiServiceFiltros _filtrosService;
 
   bool _isLoading = true;
   bool _isSaving = false;
@@ -26,6 +33,8 @@ class _EditProfileInterestsScreenState
   @override
   void initState() {
     super.initState();
+    _authService = widget.authService ?? AuthService();
+    _filtrosService = widget.filtrosService ?? ApiServiceFiltros();
     _loadData();
   }
 
