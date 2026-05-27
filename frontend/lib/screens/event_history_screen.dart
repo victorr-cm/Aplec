@@ -53,15 +53,20 @@ const _kComarcaNames = [
 class EventHistoryScreen extends StatefulWidget {
   /// When provided the comarca filter is pre-selected (e.g. coming from the map).
   final String? comarcaFilter;
+  final HistorialEventsService? serviceOverride;
 
-  const EventHistoryScreen({super.key, this.comarcaFilter});
+  const EventHistoryScreen({
+    super.key,
+    this.comarcaFilter,
+    this.serviceOverride,
+  });
 
   @override
   State<EventHistoryScreen> createState() => _EventHistoryScreenState();
 }
 
 class _EventHistoryScreenState extends State<EventHistoryScreen> {
-  final HistorialEventsService _service = HistorialEventsService();
+  late final HistorialEventsService _service;
 
   bool _isLoading = true;
   String? _error;
@@ -73,6 +78,7 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
   @override
   void initState() {
     super.initState();
+    _service = widget.serviceOverride ?? HistorialEventsService();
     _selectedComarca = widget.comarcaFilter;
     _loadHistorial();
   }

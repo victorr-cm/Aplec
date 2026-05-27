@@ -84,4 +84,57 @@ void main() {
       },
     );
   });
+
+  group('NotificationService.markAllAsRead', () {
+    test('returns true on 200', () async {
+      when(
+        () => mockApi.post('/notifications/mark-all-as-read/', {}),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      expect(await service.markAllAsRead(), isTrue);
+    });
+
+    test('returns false on failure', () async {
+      when(
+        () => mockApi.post(any(), any()),
+      ).thenAnswer((_) async => http.Response('', 500));
+
+      expect(await service.markAllAsRead(), isFalse);
+    });
+  });
+
+  group('NotificationService settings', () {
+    test('getSettings returns map on 200', () async {
+      when(() => mockApi.get('/notifications/settings/')).thenAnswer(
+        (_) async => http.Response(jsonEncode({'push_enabled': true}), 200),
+      );
+
+      final settings = await service.getSettings();
+      expect(settings?['push_enabled'], true);
+    });
+
+    test('getSettings returns null on failure', () async {
+      when(
+        () => mockApi.get('/notifications/settings/'),
+      ).thenAnswer((_) async => http.Response('', 500));
+
+      expect(await service.getSettings(), isNull);
+    });
+
+    test('updateSettings returns true on 200', () async {
+      when(
+        () =>
+            mockApi.patch('/notifications/settings/', {'push_enabled': false}),
+      ).thenAnswer((_) async => http.Response('', 200));
+
+      expect(await service.updateSettings({'push_enabled': false}), isTrue);
+    });
+  });
+
+  group('NotificationService error handling', () {
+    test('getNotifications returns empty list on exception', () async {
+      when(() => mockApi.get(any())).thenThrow(Exception('network'));
+      expect(await service.getNotifications(), isEmpty);
+    });
+  });
 }

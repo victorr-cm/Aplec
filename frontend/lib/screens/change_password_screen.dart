@@ -4,7 +4,9 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class ChangePasswordScreen extends StatefulWidget {
-  const ChangePasswordScreen({super.key});
+  final AuthService? authService;
+
+  const ChangePasswordScreen({super.key, this.authService});
 
   @override
   State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
@@ -15,7 +17,8 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   final _oldPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
-  final _authService = AuthService();
+
+  AuthService get _authService => widget.authService ?? AuthService();
 
   bool _isSaving = false;
   bool _obscureOld = true;

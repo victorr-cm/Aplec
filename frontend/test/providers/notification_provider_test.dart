@@ -115,4 +115,88 @@ void main() {
       expect(provider.hasNew, true);
     });
   });
+
+  group('NotificationProvider lifecycle', () {
+    test('start polls notifications and loadSettings', () async {
+      when(
+        () => mockNotifService.getNotifications(),
+      ).thenAnswer((_) async => []);
+      when(
+        () => mockNotifService.getSettings(),
+      ).thenAnswer((_) async => {'chat': false});
+
+      provider.start();
+      await Future<void>.delayed(Duration.zero);
+
+      verify(() => mockNotifService.getNotifications()).called(1);
+      expect(provider.settings['chat'], false);
+      provider.stop();
+    });
+
+    test('stop clears notifications', () async {
+      when(() => mockNotifService.getNotifications()).thenAnswer(
+        (_) async => [
+          {
+            'id': 1,
+            'type': 'chat',
+            'message': 'Hi',
+            'is_read': false,
+            'created_at': null,
+          },
+        ],
+      );
+      await provider.fetchNotifications();
+      provider.stop();
+      expect(provider.notifications, isEmpty);
+    });
+  });
+
+  group('NotificationProvider.markAllSeen', () {
+    test('marks all notifications read on success', () async {
+      when(() => mockNotifService.getNotifications()).thenAnswer(
+        (_) async => [
+          {
+            'id': 1,
+            'type': 'chat',
+            'message': 'A',
+            'is_read': false,
+            'created_at': null,
+          },
+        ],
+      );
+      when(
+        () => mockNotifService.markAllAsRead(),
+      ).thenAnswer((_) async => true);
+
+      await provider.fetchNotifications();
+      await provider.markAllSeen();
+
+      expect(provider.unreadCount, 0);
+    });
+  });
+
+  group('NotificationProvider.updateSetting', () {
+    test('rolls back on failure', () async {
+      when(
+        () => mockNotifService.updateSettings(any()),
+      ).thenAnswer((_) async => false);
+
+      final initial = provider.settings['chat'];
+      final result = await provider.updateSetting('chat', false);
+
+      expect(result, false);
+      expect(provider.settings['chat'], initial);
+    });
+
+    test('persists on success', () async {
+      when(
+        () => mockNotifService.updateSettings(any()),
+      ).thenAnswer((_) async => true);
+
+      final result = await provider.updateSetting('chat', false);
+
+      expect(result, true);
+      expect(provider.settings['chat'], false);
+    });
+  });
 }

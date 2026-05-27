@@ -9,7 +9,9 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class EditProfileLocationScreen extends StatefulWidget {
-  const EditProfileLocationScreen({super.key});
+  final GeocodingService? geocodingService;
+
+  const EditProfileLocationScreen({super.key, this.geocodingService});
 
   @override
   State<EditProfileLocationScreen> createState() =>
@@ -18,7 +20,7 @@ class EditProfileLocationScreen extends StatefulWidget {
 
 class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
   final _addressController = TextEditingController();
-  final _geocodingService = GeocodingService();
+  late final GeocodingService _geocodingService;
   final _mapController = MapController();
 
   LatLng _currentLocation = const LatLng(
@@ -34,6 +36,7 @@ class _EditProfileLocationScreenState extends State<EditProfileLocationScreen> {
   @override
   void initState() {
     super.initState();
+    _geocodingService = widget.geocodingService ?? GeocodingService();
     final user = context.read<AuthProvider>().currentUser;
     if (user?.locationLat != null && user?.locationLon != null) {
       _currentLocation = LatLng(user!.locationLat!, user.locationLon!);

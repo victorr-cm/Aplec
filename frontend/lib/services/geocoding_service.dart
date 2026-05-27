@@ -50,6 +50,10 @@ class GeocodingService {
       'https://nominatim.openstreetmap.org/reverse';
   static const Map<String, String> _headers = {'User-Agent': 'AplecApp/1.0'};
 
+  final http.Client _client;
+
+  GeocodingService({http.Client? client}) : _client = client ?? http.Client();
+
   Future<List<GeocodingResult>> searchAddress(String query) async {
     if (query.length < 3) return [];
 
@@ -61,7 +65,7 @@ class GeocodingService {
         '&viewbox=0.15,42.87,3.35,40.52&bounded=1'
         '&accept-language=ca',
       );
-      final response = await http.get(uri, headers: _headers);
+      final response = await _client.get(uri, headers: _headers);
 
       if (response.statusCode == 200) {
         final List<dynamic> data = jsonDecode(response.body);
@@ -83,7 +87,7 @@ class GeocodingService {
         '&lat=${location.latitude}&lon=${location.longitude}'
         '&addressdetails=1&accept-language=ca',
       );
-      final response = await http.get(uri, headers: _headers);
+      final response = await _client.get(uri, headers: _headers);
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body) as Map<String, dynamic>;

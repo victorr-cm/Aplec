@@ -77,6 +77,8 @@ class HistorialEventsService {
 
   HistorialEventsService._internal() : _api = ApiService();
 
+  HistorialEventsService.forTesting(this._api);
+
   final ApiService _api;
 
   /// Returns the list of past events the authenticated user has attended/organised.
