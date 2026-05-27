@@ -8,6 +8,7 @@ import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'badge_model.dart';
 import 'badge_hexagon_painter.dart';
 import 'badge_bottom_sheet.dart';
+import 'badge_display_widget.dart';
 
 // ── Category visual mappings ──────────────────────────────────────────────────
 
@@ -593,13 +594,11 @@ class _BadgeCard extends StatelessWidget {
         children: [
           Expanded(
             child: SizedBox.expand(
-              child: CustomPaint(
-                painter: BadgeHexagonPainter(
-                  categoryColor: color,
-                  categoryIcon: icon,
-                  isLocked: !badge.earned,
-                  level: badge.level,
-                ),
+              child: BadgeDisplayWidget(
+                badge: badge,
+                categoryColor: color,
+                categoryIcon: icon,
+                isLocked: !badge.earned,
               ),
             ),
           ),
@@ -661,13 +660,11 @@ class _SpecialBadgeCard extends StatelessWidget {
           children: [
             Expanded(
               child: SizedBox.expand(
-                child: CustomPaint(
-                  painter: BadgeHexagonPainter(
-                    categoryColor: _goldenColor,
-                    categoryIcon: icon,
-                    isLocked: !badge.earned,
-                    level: badge.level,
-                  ),
+                child: BadgeDisplayWidget(
+                  badge: badge,
+                  categoryColor: _goldenColor,
+                  categoryIcon: icon,
+                  isLocked: !badge.earned,
                 ),
               ),
             ),
