@@ -1006,6 +1006,12 @@ def _validate_event_time_window(evento, today):
     if evento.es_permanente:
         return None
 
+    # Bypass para fechas wildcard/sentinel (año > 2100, ej. 9999).
+    # Mismo criterio que _is_fecha_valida(). El frontend usa _hasWildcardDate()
+    # con el mismo umbral; aquí alineamos la validación del backend.
+    if evento.fecha_inicio and evento.fecha_inicio.year > 2100:
+        return None
+
     margin_days = timedelta(days=1)
 
     if evento.fecha_inicio and today < (evento.fecha_inicio - margin_days):

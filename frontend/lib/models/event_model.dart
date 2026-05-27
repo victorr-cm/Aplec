@@ -24,6 +24,7 @@ class EventModel extends Equatable {
   final String? ticketButtonLabel;
   final double? latitude;
   final double? longitude;
+  final String? comarca;
 
   const EventModel({
     required this.id,
@@ -48,6 +49,7 @@ class EventModel extends Equatable {
     this.ticketButtonLabel,
     this.latitude,
     this.longitude,
+    this.comarca,
   });
 
   factory EventModel.fromJson(Map<String, dynamic> json) {
@@ -97,6 +99,7 @@ class EventModel extends Equatable {
                 (ubicacion != null ? ubicacion['longitud'] : null))
             .toString(),
       ),
+      comarca: ubicacion?['comarca'] as String?,
     );
   }
 
@@ -136,6 +139,7 @@ class EventModel extends Equatable {
     ticketButtonLabel,
     latitude,
     longitude,
+    comarca,
   ];
 
   @override

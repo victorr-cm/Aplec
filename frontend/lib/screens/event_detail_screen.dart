@@ -146,6 +146,9 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final eventToShow = _detailedEvent ?? widget.event;
+    final locationGeo = (eventToShow.comarca?.isNotEmpty == true)
+        ? eventToShow.comarca!
+        : eventToShow.location;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -254,7 +257,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                         if (eventToShow.address != null &&
                             eventToShow.address!.isNotEmpty)
                           eventToShow.address!,
-                        eventToShow.location,
+                        if (locationGeo.isNotEmpty) locationGeo,
                       ].join(', '),
                     ),
                     const SizedBox(height: 15),
