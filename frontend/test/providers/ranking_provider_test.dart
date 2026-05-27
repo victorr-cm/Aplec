@@ -227,4 +227,150 @@ void main() {
       },
     );
   });
+
+  group('RankingProvider comarca and categoria', () {
+    test('setSelectedComarca loads comarca ranking', () async {
+      when(
+        () => mockService.fetchByComarca(
+          comarca: any(named: 'comarca'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => _makePage());
+
+      await provider.setSelectedComarca('Barcelonès');
+
+      expect(provider.comarcaState.entries, isNotEmpty);
+      expect(provider.comarcaState.isLoading, isFalse);
+    });
+
+    test('loadMoreComarca appends entries', () async {
+      when(
+        () =>
+            mockService.fetchByComarca(comarca: any(named: 'comarca'), page: 1),
+      ).thenAnswer((_) async => _makePage(page: 1, hasMore: true));
+      when(
+        () =>
+            mockService.fetchByComarca(comarca: any(named: 'comarca'), page: 2),
+      ).thenAnswer((_) async => _makePage(page: 2, hasMore: false));
+
+      await provider.setSelectedComarca('Barcelonès');
+      final firstCount = provider.comarcaState.entries.length;
+
+      await provider.loadMoreComarca();
+
+      expect(provider.comarcaState.entries.length, greaterThan(firstCount));
+    });
+
+    test('setSelectedCategoria loads categoria ranking', () async {
+      when(
+        () => mockService.fetchByCategoria(
+          categoriaId: any(named: 'categoriaId'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => _makePage());
+
+      await provider.setSelectedCategoria(1);
+
+      expect(provider.categoriaState.entries, isNotEmpty);
+    });
+
+    test('refreshGlobal reloads first page', () async {
+      when(
+        () => mockService.fetchGlobal(page: 1),
+      ).thenAnswer((_) async => _makePage());
+
+      await provider.loadGlobal();
+      await provider.refreshGlobal();
+
+      verify(() => mockService.fetchGlobal(page: 1)).called(2);
+    });
+  });
+
+  group('RankingProvider error and edge cases', () {
+    test('loadOptions keeps options null when service fails', () async {
+      when(() => mockService.fetchOptions()).thenThrow(Exception('fail'));
+
+      await provider.loadOptions();
+
+      expect(provider.options, isNull);
+    });
+
+    test('loadComarca sets error when service returns null', () async {
+      when(
+        () => mockService.fetchByComarca(
+          comarca: any(named: 'comarca'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => null);
+
+      await provider.setSelectedComarca('Barcelonès');
+
+      expect(provider.comarcaState.error, isNotNull);
+    });
+
+    test('loadCategoria sets error when service returns null', () async {
+      when(
+        () => mockService.fetchByCategoria(
+          categoriaId: any(named: 'categoriaId'),
+          page: any(named: 'page'),
+        ),
+      ).thenAnswer((_) async => null);
+
+      await provider.setSelectedCategoria(3);
+
+      expect(provider.categoriaState.error, isNotNull);
+    });
+
+    test('loadMoreCategoria appends entries', () async {
+      when(
+        () => mockService.fetchByCategoria(
+          categoriaId: any(named: 'categoriaId'),
+          page: 1,
+        ),
+      ).thenAnswer((_) async => _makePage(page: 1, hasMore: true));
+      when(
+        () => mockService.fetchByCategoria(
+          categoriaId: any(named: 'categoriaId'),
+          page: 2,
+        ),
+      ).thenAnswer((_) async => _makePage(page: 2, hasMore: false));
+
+      await provider.setSelectedCategoria(1);
+      final firstCount = provider.categoriaState.entries.length;
+
+      await provider.loadMoreCategoria();
+
+      expect(provider.categoriaState.entries.length, greaterThan(firstCount));
+    });
+
+    test('refreshComarca reloads first page', () async {
+      when(
+        () =>
+            mockService.fetchByComarca(comarca: any(named: 'comarca'), page: 1),
+      ).thenAnswer((_) async => _makePage());
+
+      await provider.setSelectedComarca('Barcelonès');
+      await provider.refreshComarca();
+
+      verify(
+        () => mockService.fetchByComarca(comarca: 'Barcelonès', page: 1),
+      ).called(2);
+    });
+
+    test('refreshCategoria reloads first page', () async {
+      when(
+        () => mockService.fetchByCategoria(
+          categoriaId: any(named: 'categoriaId'),
+          page: 1,
+        ),
+      ).thenAnswer((_) async => _makePage());
+
+      await provider.setSelectedCategoria(2);
+      await provider.refreshCategoria();
+
+      verify(
+        () => mockService.fetchByCategoria(categoriaId: 2, page: 1),
+      ).called(2);
+    });
+  });
 }

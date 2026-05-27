@@ -8,7 +8,14 @@ import 'package:aplec/models/user_model.dart';
 
 class MockAuthService extends Mock implements AuthService {}
 
+class _FakeFile extends Fake implements File {}
+
 void main() {
+  setUpAll(() {
+    registerFallbackValue(<String, dynamic>{});
+    registerFallbackValue(_FakeFile());
+  });
+
   late AuthProvider authProvider;
   late MockAuthService mockAuthService;
 
@@ -331,6 +338,78 @@ void main() {
       expect(result, false);
       expect(authProvider.error, 'Error de conexión con el servidor.');
       expect(authProvider.isLoading, false);
+    });
+  });
+
+  group('AuthProvider updateProfile', () {
+    test('returns success and refreshes user on successful update', () async {
+      final user = UserModel(id: 1, email: 'a@b.com', username: 'old');
+      final updated = UserModel(id: 1, email: 'a@b.com', username: 'new');
+
+      when(
+        () => mockAuthService.getCurrentUser(),
+      ).thenAnswer((_) async => user);
+      when(
+        () => mockAuthService.updateProfile(any()),
+      ).thenAnswer((_) async => {'success': true});
+
+      final provider = AuthProvider(authService: mockAuthService);
+      await provider.checkAuthStatus();
+
+      when(
+        () => mockAuthService.getCurrentUser(),
+      ).thenAnswer((_) async => updated);
+
+      final result = await provider.updateProfile(username: 'new', bio: 'bio');
+
+      expect(result['success'], true);
+      expect(provider.currentUser?.username, 'new');
+    });
+
+    test('returns failure message when update fails', () async {
+      when(
+        () => mockAuthService.updateProfile(any()),
+      ).thenAnswer((_) async => {'success': false, 'message': 'Invalid'});
+
+      final result = await authProvider.updateProfile(username: 'x');
+
+      expect(result['success'], false);
+      expect(result['message'], 'Invalid');
+      expect(authProvider.error, 'Invalid');
+    });
+
+    test('handles exception during updateProfile', () async {
+      when(
+        () => mockAuthService.updateProfile(any()),
+      ).thenThrow(Exception('network'));
+
+      final result = await authProvider.updateProfile(username: 'x');
+
+      expect(result['success'], false);
+      expect(authProvider.error, 'Error de conexión con el servidor.');
+    });
+  });
+
+  group('AuthProvider changeAvatar', () {
+    test('returns success when upload succeeds', () async {
+      final file = File('avatar_test.jpg');
+      if (!file.existsSync()) {
+        await file.writeAsBytes([1, 2, 3]);
+      }
+      addTearDown(() {
+        if (file.existsSync()) file.deleteSync();
+      });
+
+      when(() => mockAuthService.uploadAvatar(any())).thenAnswer(
+        (_) async => {'success': true, 'avatar': 'http://img/a.png'},
+      );
+      when(() => mockAuthService.getCurrentUser()).thenAnswer(
+        (_) async => UserModel(id: 1, email: 'a@b.com', username: 'u'),
+      );
+
+      final result = await authProvider.changeAvatar(file);
+
+      expect(result['success'], true);
     });
   });
 }

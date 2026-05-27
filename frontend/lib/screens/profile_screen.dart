@@ -18,7 +18,9 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  final ProximosEventsService? proximosService;
+
+  const ProfileScreen({super.key, this.proximosService});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -41,7 +43,8 @@ class _ProfileScreenState extends State<ProfileScreen>
 
   Future<void> _loadProximosCount() async {
     try {
-      final events = await ProximosEventsService().getProximos();
+      final service = widget.proximosService ?? ProximosEventsService();
+      final events = await service.getProximos();
       if (mounted) setState(() => _proximosCount = events.length);
     } catch (_) {
       // Count stays 0 on error

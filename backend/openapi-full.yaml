@@ -1,0 +1,3445 @@
+openapi: 3.0.3
+info:
+  title: L'APLEC API
+  version: 1.0.0
+  description: API de la agenda cultural de Catalunya
+paths:
+  /api/auth/check-username/:
+    get:
+      operationId: auth_check_username_retrieve
+      description: Comprueba si un username está disponible.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/google/:
+    post:
+      operationId: auth_google_create
+      description: 'Autentica con Google ID token: crea o recupera usuario y devuelve
+        JWT.'
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/login/:
+    post:
+      operationId: auth_login_create
+      description: Autentica al usuario y devuelve tokens JWT.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      description: Cierra sesión invalidando el refresh token.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/auth/password-reset/:
+    post:
+      operationId: auth_password_reset_create
+      description: Envía un código de recuperación al email del usuario.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/password-reset/confirm/:
+    post:
+      operationId: auth_password_reset_confirm_create
+      description: Restablece la contraseña con el código recibido por email.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/register/:
+    post:
+      operationId: auth_register_create
+      description: Registra un nuevo usuario con email, username y contraseña.
+      tags:
+      - auth
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/auth/token/refresh/:
+    post:
+      operationId: auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/categorias/:
+    get:
+      operationId: categorias_list
+      description: |-
+        GET /api/categorias/
+        Devuelve todas las categorías activas ordenadas alfabéticamente.
+        No requiere autenticación, o si_???????????
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - categorias
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Categoria'
+          description: ''
+  /api/chat/:
+    get:
+      operationId: chat_list
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - chat
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedChatMessageList'
+          description: ''
+  /api/chat/{evento_id}/messages/:
+    get:
+      operationId: chat_messages_retrieve
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - chat
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+          description: ''
+  /api/chat/{evento_id}/unread-count/:
+    get:
+      operationId: chat_unread_count_retrieve
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - chat
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+          description: ''
+  /api/chat/{id}/:
+    get:
+      operationId: chat_retrieve
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: Un valor de entero único que identifique este chat message.
+        required: true
+      tags:
+      - chat
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+          description: ''
+  /api/chat/messages/{message_id}/:
+    delete:
+      operationId: chat_messages_destroy
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - chat
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/chat/messages/{message_id}/report/:
+    post:
+      operationId: chat_messages_report_create
+      description: |-
+        ViewSet para operaciones REST del chat.
+        - GET  /api/chat/{evento_id}/messages/         — Historial con paginación
+        - GET  /api/chat/{evento_id}/unread-count/     — Contador de no leídos
+        - POST /api/chat/messages/{message_id}/report/ — Reportar mensaje
+        - DELETE /api/chat/messages/{message_id}/      — Eliminar mensaje
+      parameters:
+      - in: path
+        name: message_id
+        schema:
+          type: string
+          pattern: ^\d+$
+        required: true
+      tags:
+      - chat
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatMessage'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChatMessage'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChatMessage'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatMessage'
+          description: ''
+  /api/eventos/:
+    get:
+      operationId: eventos_list
+      parameters:
+      - in: query
+        name: categoria
+        schema:
+          type: string
+      - in: query
+        name: ciudad
+        schema:
+          type: string
+      - in: query
+        name: comarca
+        schema:
+          type: string
+      - in: query
+        name: comarca_detectada
+        schema:
+          type: string
+      - in: query
+        name: es_comarca_valida
+        schema:
+          type: boolean
+      - in: query
+        name: es_gratuito
+        schema:
+          type: boolean
+      - in: query
+        name: fecha_desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: fecha_hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: lat
+        schema:
+          type: number
+      - in: query
+        name: lon
+        schema:
+          type: number
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - in: query
+        name: precio_max
+        schema:
+          type: number
+      - in: query
+        name: radio_km
+        schema:
+          type: number
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventoListList'
+          description: ''
+  /api/eventos-privados/:
+    post:
+      operationId: eventos_privados_create
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoPrivadoCreate'
+          description: ''
+  /api/eventos-privados/{eu_id}/participantes/{solicitud_id}/:
+    delete:
+      operationId: eventos_privados_participantes_destroy
+      description: |-
+        DELETE /api/eventos-privados/<eu_id>/participantes/<solicitud_id>/
+        Cancels an accepted participant: deletes Asistencia + SolicitudAcceso + sends push
+        notification.
+        Only the event organizer (creador) may call this endpoint.
+      parameters:
+      - in: path
+        name: eu_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: solicitud_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/eventos-privados/{id}/:
+    put:
+      operationId: eventos_privados_update
+      description: PUT /api/eventos-privados/{id}/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoPrivadoCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoPrivadoCreate'
+          description: ''
+    patch:
+      operationId: eventos_privados_partial_update
+      description: PUT /api/eventos-privados/{id}/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEventoPrivadoCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEventoPrivadoCreate'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEventoPrivadoCreate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoPrivadoCreate'
+          description: ''
+  /api/eventos-privados/{id}/eliminar/:
+    delete:
+      operationId: eventos_privados_eliminar_destroy
+      description: DELETE /api/eventos-privados/{id}/eliminar/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/eventos-privados/{id}/solicitar/:
+    post:
+      operationId: eventos_privados_solicitar_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudAcceso'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SolicitudAcceso'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SolicitudAcceso'
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SolicitudAcceso'
+          description: ''
+  /api/eventos-privados/{id}/solicitudes/{solicitud_id}/responder/:
+    put:
+      operationId: eventos_privados_solicitudes_responder_update
+      description: Permite al dueño del evento aceptar o rechazar una solicitud pendiente.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: solicitud_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResponderSolicitudPrivada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ResponderSolicitudPrivada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ResponderSolicitudPrivada'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponderSolicitudPrivada'
+          description: ''
+    patch:
+      operationId: eventos_privados_solicitudes_responder_partial_update
+      description: Permite al dueño del evento aceptar o rechazar una solicitud pendiente.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: solicitud_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedResponderSolicitudPrivada'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedResponderSolicitudPrivada'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedResponderSolicitudPrivada'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResponderSolicitudPrivada'
+          description: ''
+  /api/eventos-privados/{id}/solicitudes/recibidas/:
+    get:
+      operationId: eventos_privados_solicitudes_recibidas_list
+      description: |-
+        Lista las solicitudes pendientes de un evento en particular,
+        solo si eres el dueño de ese evento.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos-privados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSolicitudParticipanteList'
+          description: ''
+  /api/eventos-privados/{id}/solicitudes/participantes/:
+    get:
+      operationId: eventos_privados_solicitudes_participantes_list
+      description: |-
+        GET /api/eventos-privados/{pk}/solicitudes/participantes/
+        Lista todas las solicitudes (de cualquier estado) del evento, solo para el creador.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos-privados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SolicitudParticipante'
+          description: ''
+  /api/eventos-privados/{id}/validar-qr/:
+    post:
+      operationId: eventos_privados_validar_qr_create
+      description: |-
+        POST /api/eventos-privados/{pk}/validar-qr/
+        Valida un token QR de solicitud de acceso. Solo accesible por el creador del evento.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos-privados
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{evento_id}/calendario/:
+    post:
+      operationId: eventos_calendario_create
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/:
+    get:
+      operationId: eventos_retrieve
+      description: |-
+        GET /api/eventos/{id}/
+        Devuelve el detalle completo de un evento activo, incluyendo dataset si existe.
+        Retorna 404 si el evento no existe o está inactivo.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoDetail'
+          description: ''
+  /api/eventos/{id}/aceptar/:
+    post:
+      operationId: eventos_aceptar_create
+      description: |-
+        POST /api/eventos/{id}/aceptar/
+        Registra el swipe como 'like' y guarda el evento en favoritos (SavedEvent).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/comarca/:
+    get:
+      operationId: eventos_comarca_retrieve
+      description: |-
+        GET /api/eventos/<id>/comarca/
+        Devuelve la comarca inferida a partir de las coordenadas del evento.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/rechazar/:
+    post:
+      operationId: eventos_rechazar_create
+      description: |-
+        POST /api/eventos/{id}/rechazar/
+        Registra el swipe como 'dislike'.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/attendance/checkin/:
+    post:
+      operationId: eventos_attendance_checkin_create
+      description: |-
+        Validación de eventos públicos vía Geolocalización.
+        POST /eventos/<id>/attendance/checkin/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/attendance/qr-token/:
+    post:
+      operationId: eventos_attendance_qr_token_create
+      description: |-
+        Genera y devuelve el token QR temporal para eventos privados.
+        POST /eventos/<id>/pase/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/{id}/validar-asistencia/:
+    post:
+      operationId: eventos_validar_asistencia_create
+      description: |-
+        Validación de eventos privados vía QR. Solo el organizador puede validar.
+        POST /eventos/<id>/validar-asistencia/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/eventos/asistencias/:
+    get:
+      operationId: eventos_asistencias_list
+      description: |-
+        POST /api/eventos/asistencias/
+        GET /api/eventos/asistencias/
+        Permite registrarse en un evento o listar las asistencias del usuario.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAsistenciaList'
+          description: ''
+    post:
+      operationId: eventos_asistencias_create
+      description: |-
+        POST /api/eventos/asistencias/
+        GET /api/eventos/asistencias/
+        Permite registrarse en un evento o listar las asistencias del usuario.
+      tags:
+      - eventos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asistencia'
+          description: ''
+  /api/eventos/asistencias/{evento_id}/:
+    get:
+      operationId: eventos_asistencias_retrieve
+      description: |-
+        GET /api/eventos/asistencias/<evento_id>/
+        PATCH /api/eventos/asistencias/<evento_id>/
+        DELETE /api/eventos/asistencias/<evento_id>/
+        Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asistencia'
+          description: ''
+    put:
+      operationId: eventos_asistencias_update
+      description: |-
+        GET /api/eventos/asistencias/<evento_id>/
+        PATCH /api/eventos/asistencias/<evento_id>/
+        DELETE /api/eventos/asistencias/<evento_id>/
+        Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Asistencia'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asistencia'
+          description: ''
+    patch:
+      operationId: eventos_asistencias_partial_update
+      description: |-
+        GET /api/eventos/asistencias/<evento_id>/
+        PATCH /api/eventos/asistencias/<evento_id>/
+        DELETE /api/eventos/asistencias/<evento_id>/
+        Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedAsistencia'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedAsistencia'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedAsistencia'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Asistencia'
+          description: ''
+    delete:
+      operationId: eventos_asistencias_destroy
+      description: |-
+        GET /api/eventos/asistencias/<evento_id>/
+        PATCH /api/eventos/asistencias/<evento_id>/
+        DELETE /api/eventos/asistencias/<evento_id>/
+        Permite ver, actualizar (status) o eliminar la asistencia a un evento.
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/eventos/feed/:
+    get:
+      operationId: eventos_feed_list
+      parameters:
+      - name: cursor
+        required: false
+        in: query
+        description: El valor del cursor de paginación.
+        schema:
+          type: string
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedFeedEventList'
+          description: ''
+  /api/eventos/guardados/:
+    get:
+      operationId: eventos_guardados_list
+      description: |-
+        GET /api/eventos/guardados/
+        Devuelve todos los eventos guardados (favoritos) del usuario autenticado.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedEventoGuardadoList'
+          description: ''
+  /api/eventos/guardados/{evento_id}/:
+    delete:
+      operationId: eventos_guardados_destroy
+      description: |-
+        DELETE /api/eventos/guardados/{evento_id}/
+        Elimina un evento de favoritos del usuario autenticado.
+      parameters:
+      - in: path
+        name: evento_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/eventos/guardados/guardar/:
+    post:
+      operationId: eventos_guardados_guardar_create
+      description: |-
+        POST /api/eventos/guardados/
+        Guarda un evento en favoritos del usuario autenticado.
+        Body: { "evento_id": 42 }
+      tags:
+      - eventos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoGuardado'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EventoGuardado'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventoGuardado'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoGuardado'
+          description: ''
+  /api/eventos/historial/:
+    get:
+      operationId: eventos_historial_list
+      description: |-
+        GET /api/eventos/historial/
+        Devuelve los eventos a los que el usuario ha asistido (Asistencia.status='completada').
+        Acepta ?comarca=<nombre> para filtrar por comarca.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedHistorialAsistenciaList'
+          description: ''
+  /api/eventos/mapa/:
+    get:
+      operationId: eventos_mapa_list
+      description: |-
+        GET /api/eventos/mapa/
+        Devuelve eventos activos con datos mínimos para pintar marcadores en mapa.
+        Acepta bounding box opcional con lat_min, lat_max, lon_min, lon_max.
+        Hard-cap de 300 eventos para evitar respuestas gigantes.
+      parameters:
+      - in: query
+        name: categoria
+        schema:
+          type: string
+      - in: query
+        name: ciudad
+        schema:
+          type: string
+      - in: query
+        name: comarca
+        schema:
+          type: string
+      - in: query
+        name: comarca_detectada
+        schema:
+          type: string
+      - in: query
+        name: es_comarca_valida
+        schema:
+          type: boolean
+      - in: query
+        name: es_gratuito
+        schema:
+          type: boolean
+      - in: query
+        name: fecha_desde
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: fecha_hasta
+        schema:
+          type: string
+          format: date
+      - in: query
+        name: lat
+        schema:
+          type: number
+      - in: query
+        name: lon
+        schema:
+          type: number
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - in: query
+        name: precio_max
+        schema:
+          type: number
+      - in: query
+        name: radio_km
+        schema:
+          type: number
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoMapa'
+          description: ''
+  /api/eventos/mis-eventos/:
+    get:
+      operationId: eventos_mis_eventos_list
+      description: |-
+        GET /api/eventos/mis-eventos/
+        Lista todos los eventos creados por el usuario autenticado.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMisEventosList'
+          description: ''
+  /api/eventos/proximos/:
+    get:
+      operationId: eventos_proximos_list
+      description: |-
+        GET /api/eventos/proximos/
+        Devuelve los eventos futuros en los que el usuario está registrado (status='registrada').
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - eventos
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedAsistenciaProximoList'
+          description: ''
+  /api/eventos/usuario/:
+    post:
+      operationId: eventos_usuario_create
+      description: |-
+        POST /api/eventos/usuario/
+        Permite a un usuario autenticado crear un evento.
+        El creador se asigna automáticamente al usuario que hace la petición.
+      tags:
+      - eventos
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventoUsuario'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EventoUsuario'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EventoUsuario'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventoUsuario'
+          description: ''
+  /api/external/eventos/:
+    get:
+      operationId: external_eventos_list
+      description: Returns active events within a given radius of the provided coordinates.
+        Requires Token authentication. Contact the L'APLEC team to obtain a token.
+      summary: Get events near coordinates
+      parameters:
+      - in: query
+        name: lat
+        schema:
+          type: number
+          format: float
+        description: Latitude of the search centre (e.g. 41.3851)
+        required: true
+      - in: query
+        name: lon
+        schema:
+          type: number
+          format: float
+        description: Longitude of the search centre (e.g. 2.1734)
+        required: true
+      - in: query
+        name: radio_km
+        schema:
+          type: number
+          format: float
+        description: 'Search radius in kilometres (default: 10)'
+      tags:
+      - External API
+      security:
+      - tokenAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EventoExternal'
+              examples:
+                BarcelonaCentre,10KmRadius:
+                  value:
+                  - null
+                  summary: Barcelona centre, 10 km radius
+                  description: ?lat=41.3851&lon=2.1734&radio_km=10
+          description: ''
+        '400':
+          description: No response body
+        '401':
+          description: No response body
+  /api/geo/comarca/:
+    get:
+      operationId: geo_comarca_retrieve
+      description: |-
+        GET /api/geo/comarca/?lat=&lon=
+        Resuelve la comarca catalana (una de las 43 oficiales) para unas coordenadas WGS84.
+      tags:
+      - geo
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/google/auth/:
+    get:
+      operationId: google_auth_retrieve
+      tags:
+      - google
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/google/callback/:
+    get:
+      operationId: google_callback_retrieve
+      tags:
+      - google
+      security:
+      - jwtAuth: []
+      - {}
+      responses:
+        '200':
+          description: No response body
+  /api/notificaciones/:
+    get:
+      operationId: notificaciones_list
+      description: |-
+        GET /api/notificaciones/
+        Lista las notificaciones del usuario con nombres de campo en español.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - notificaciones
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NotificationEs'
+          description: ''
+  /api/notificaciones/{id}/:
+    put:
+      operationId: notificaciones_update
+      description: |-
+        PATCH /api/notificaciones/<id>/
+        Permite marcar una notificación como leída (campo 'leida').
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notificaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationEs'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/NotificationEs'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/NotificationEs'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationEs'
+          description: ''
+    patch:
+      operationId: notificaciones_partial_update
+      description: |-
+        PATCH /api/notificaciones/<id>/
+        Permite marcar una notificación como leída (campo 'leida').
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notificaciones
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationEs'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationEs'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationEs'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationEs'
+          description: ''
+  /api/notifications/:
+    get:
+      operationId: notifications_list
+      description: |-
+        GET /api/notifications/
+        Lista las notificaciones del usuario autenticado.
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Qué campo usar para ordenar los resultados.
+        schema:
+          type: string
+      - name: page
+        required: false
+        in: query
+        description: Un número de página dentro del conjunto de resultados paginado.
+        schema:
+          type: integer
+      - name: search
+        required: false
+        in: query
+        description: Un término de búsqueda.
+        schema:
+          type: string
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedNotificationList'
+          description: ''
+  /api/notifications/{id}/:
+    put:
+      operationId: notifications_update
+      description: |-
+        PATCH /api/notifications/<id>/
+        Permite marcar una notificación como leída.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Notification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Notification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Notification'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+    patch:
+      operationId: notifications_partial_update
+      description: |-
+        PATCH /api/notifications/<id>/
+        Permite marcar una notificación como leída.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotification'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+          description: ''
+  /api/notifications/dispositivo/:
+    post:
+      operationId: notifications_dispositivo_create
+      description: |-
+        POST /api/notifications/dispositivo/
+        Registra o actualiza el token FCM del dispositivo del usuario autenticado.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/notifications/mark-all-as-read/:
+    post:
+      operationId: notifications_mark_all_as_read_create
+      description: |-
+        POST /api/notifications/mark-all-as-read/
+        Marca todas las notificaciones del usuario como leídas.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/notifications/settings/:
+    get:
+      operationId: notifications_settings_retrieve
+      description: |-
+        GET /api/notifications/settings/
+        PATCH /api/notifications/settings/
+        Permite ver y modificar las preferencias de notificación del usuario.
+      tags:
+      - notifications
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNotificationSetting'
+          description: ''
+    put:
+      operationId: notifications_settings_update
+      description: |-
+        GET /api/notifications/settings/
+        PATCH /api/notifications/settings/
+        Permite ver y modificar las preferencias de notificación del usuario.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserNotificationSetting'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserNotificationSetting'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserNotificationSetting'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNotificationSetting'
+          description: ''
+    patch:
+      operationId: notifications_settings_partial_update
+      description: |-
+        GET /api/notifications/settings/
+        PATCH /api/notifications/settings/
+        Permite ver y modificar las preferencias de notificación del usuario.
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserNotificationSetting'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserNotificationSetting'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserNotificationSetting'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserNotificationSetting'
+          description: ''
+  /api/perfil/me/:
+    get:
+      operationId: perfil_me_retrieve
+      description: Consulta y actualiza el perfil del usuario autenticado.
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    patch:
+      operationId: perfil_me_partial_update
+      description: Consulta y actualiza el perfil del usuario autenticado.
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/perfil/me/avatar/:
+    post:
+      operationId: perfil_me_avatar_create
+      description: Sube un avatar para el usuario autenticado.
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/perfil/me/change-password/:
+    post:
+      operationId: perfil_me_change_password_create
+      description: Cambia la contraseña del usuario autenticado.
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/perfil/me/delete/:
+    delete:
+      operationId: perfil_me_delete_destroy
+      description: Desactiva la cuenta del usuario (soft delete) e invalida sus tokens.
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/perfil/me/gustos/:
+    get:
+      operationId: perfil_me_gustos_retrieve
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+    put:
+      operationId: perfil_me_gustos_update
+      tags:
+      - perfil
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/perfil/me/location/:
+    put:
+      operationId: perfil_me_location_update
+      tags:
+      - perfil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLocationUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UserLocationUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UserLocationUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocationUpdate'
+          description: ''
+    patch:
+      operationId: perfil_me_location_partial_update
+      tags:
+      - perfil
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUserLocationUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedUserLocationUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedUserLocationUpdate'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserLocationUpdate'
+          description: ''
+  /api/rankings/categoria/:
+    get:
+      operationId: rankings_categoria_retrieve
+      description: |-
+        GET /api/rankings/categoria/?categoria=Musica&page=1
+        Devuelve el ranking de usuarios para una categoría específica, paginado de 10 en 10.
+      tags:
+      - rankings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/rankings/comarca/:
+    get:
+      operationId: rankings_comarca_retrieve
+      description: |-
+        GET /api/rankings/comarca/?comarca=Baix+Llobregat&page=1
+        Devuelve el ranking de usuarios para una comarca específica, paginado de 10 en 10.
+      tags:
+      - rankings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/rankings/global/:
+    get:
+      operationId: rankings_global_retrieve
+      description: |-
+        GET /api/rankings/global/?page=1
+        Devuelve el ranking global de usuarios basado en asistencias completadas, paginado de 10 en 10.
+      tags:
+      - rankings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/rankings/options/:
+    get:
+      operationId: rankings_options_retrieve
+      description: |-
+        GET /api/rankings/options/
+        Devuelve las opciones disponibles para filtrar rankings (comarcas y categorías).
+      tags:
+      - rankings
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/swipes/:
+    post:
+      operationId: swipes_create
+      tags:
+      - swipes
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SwipeEvent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SwipeEvent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SwipeEvent'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SwipeEvent'
+          description: ''
+  /api/usuarios/me/comarcas/:
+    get:
+      operationId: usuarios_me_comarcas_retrieve
+      description: |-
+        GET /api/usuarios/me/comarcas/
+        Devuelve el estado de las 43 comarcas de Cataluña para el usuario.
+        Cruza asistencias completadas con la comarca del evento (coordenadas GPS
+        y, en su defecto, el texto almacenado en ubicacion.comarca).
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+  /api/usuarios/me/insignias/:
+    get:
+      operationId: usuarios_me_insignias_retrieve
+      description: |-
+        GET /api/usuarios/me/insignias/
+        Devuelve el progreso del usuario en cada categoría y nivel de insignias.
+      tags:
+      - usuarios
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          description: No response body
+components:
+  schemas:
+    Asistencia:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento:
+          type: integer
+        user:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        validation_method:
+          allOf:
+          - $ref: '#/components/schemas/ValidationMethodEnum'
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        qr_token:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        qr_token_expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - evento
+      - id
+      - qr_token
+      - qr_token_expires_at
+      - user
+      - validated_at
+      - validation_method
+    AsistenciaProximo:
+      type: object
+      description: Serializer para ProximosEventosView — incluye detalle del evento
+        anidado.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento_id:
+          type: integer
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        imagen_url:
+          type: string
+          readOnly: true
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/Ubicacion'
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        token_qr:
+          type: string
+          readOnly: true
+        es_privado:
+          type: string
+          readOnly: true
+        token_qr_usado:
+          type: string
+          readOnly: true
+      required:
+      - categorias
+      - created_at
+      - descripcion
+      - es_privado
+      - evento_id
+      - fecha_fin
+      - fecha_inicio
+      - id
+      - imagen_url
+      - titulo
+      - token_qr
+      - token_qr_usado
+      - ubicacion
+    Categoria:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        nombre:
+          type: string
+          maxLength: 100
+      required:
+      - id
+      - nombre
+    ChatMessage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        user:
+          type: integer
+          readOnly: true
+        user_username:
+          type: string
+          readOnly: true
+        user_avatar:
+          type: string
+          format: uri
+          readOnly: true
+        content:
+          type: string
+          maxLength: 500
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_deleted:
+          type: boolean
+          readOnly: true
+      required:
+      - content
+      - created_at
+      - id
+      - is_deleted
+      - user
+      - user_avatar
+      - user_username
+    DirectionEnum:
+      enum:
+      - like
+      - dislike
+      type: string
+      description: |-
+        * `like` - Like
+        * `dislike` - Dislike
+    EstadoEnum:
+      enum:
+      - pendiente
+      - aceptada
+      - rechazada
+      type: string
+      description: |-
+        * `pendiente` - Pendiente
+        * `aceptada` - Aceptada
+        * `rechazada` - Rechazada
+    EventoDataset:
+      type: object
+      properties:
+        external_id:
+          type: string
+          maxLength: 100
+        url_original:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        raw_data:
+          nullable: true
+        importado_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - external_id
+      - importado_at
+    EventoDetail:
+      type: object
+      description: |-
+        Serializer completo para el detalle de un evento.
+        Incluye todos los campos del modelo más relaciones anidadas (ubicacion,
+        categorias, dataset).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        es_privado:
+          type: string
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        subtitulo:
+          type: string
+          maxLength: 500
+        descripcion:
+          type: string
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/Ubicacion'
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+        precio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        es_gratuito:
+          type: boolean
+        es_permanente:
+          type: boolean
+        ocultar_fechas:
+          type: boolean
+        fecha_inicio:
+          type: string
+          format: date
+          nullable: true
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        fecha_fin_aproximada:
+          type: boolean
+        horario:
+          type: string
+        url_web:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        url_entrades:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        nom_boto_entrades:
+          type: string
+          maxLength: 255
+        url_activitat:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        imagen_url:
+          type: string
+          readOnly: true
+        imagen_app_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        video_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        es_destacada:
+          type: boolean
+        activo:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        dataset:
+          allOf:
+          - $ref: '#/components/schemas/EventoDataset'
+          readOnly: true
+      required:
+      - categorias
+      - created_at
+      - dataset
+      - es_privado
+      - id
+      - imagen_url
+      - precio
+      - tipo
+      - titulo
+      - ubicacion
+      - updated_at
+    EventoExternal:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        descripcion:
+          type: string
+        fecha_inicio:
+          type: string
+          format: date
+          nullable: true
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        precio_entrada:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          nullable: true
+        es_gratuito:
+          type: boolean
+        modalidad:
+          type: string
+          maxLength: 255
+        imagen_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        url_web:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        categorias:
+          type: string
+          readOnly: true
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/UbicacionExternal'
+          readOnly: true
+        distancia_km:
+          type: string
+          readOnly: true
+      required:
+      - categorias
+      - distancia_km
+      - id
+      - titulo
+      - ubicacion
+    EventoGuardado:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento:
+          allOf:
+          - $ref: '#/components/schemas/EventoList'
+          readOnly: true
+        evento_id:
+          type: integer
+          writeOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - evento
+      - evento_id
+      - id
+    EventoList:
+      type: object
+      description: |-
+        Serializer ligero para el listado de eventos
+        tipo es un alias legible de modalidaD.
+        precio es un alias de precio_entrada.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        es_privado:
+          type: string
+          readOnly: true
+        titulo:
+          type: string
+          readOnly: true
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/Ubicacion'
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+        precio:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,8}(?:\.\d{0,2})?$
+          readOnly: true
+        es_gratuito:
+          type: boolean
+          readOnly: true
+        fecha_inicio:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        fecha_fin:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        imagen_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+      required:
+      - categorias
+      - es_gratuito
+      - es_privado
+      - fecha_fin
+      - fecha_inicio
+      - id
+      - imagen_url
+      - precio
+      - tipo
+      - titulo
+      - ubicacion
+    EventoMapa:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+        comarca_detectada:
+          type: string
+          readOnly: true
+        es_comarca_valida:
+          type: string
+          readOnly: true
+        imagen_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+      required:
+      - categorias
+      - comarca_detectada
+      - es_comarca_valida
+      - id
+      - lat
+      - lon
+      - titulo
+    EventoPrivadoCreate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        descripcion:
+          type: string
+          default: ''
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        direccion:
+          type: string
+          maxLength: 255
+        municipio:
+          type: string
+          maxLength: 100
+        codigo_postal:
+          type: string
+          maxLength: 20
+        provincia:
+          type: string
+          maxLength: 100
+        ubicacion_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        ubicacion_lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        max_participantes:
+          type: integer
+          default: 1
+        categorias:
+          type: array
+          items:
+            type: integer
+        imagen:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - fecha_inicio
+      - id
+      - titulo
+    EventoUsuario:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento:
+          type: integer
+        creador:
+          type: integer
+          readOnly: true
+        visibilidad:
+          type: string
+          maxLength: 100
+        estado_moderacion:
+          type: string
+          readOnly: true
+        max_participantes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+      required:
+      - creador
+      - estado_moderacion
+      - evento
+      - id
+    FeedEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        subtitulo:
+          type: string
+          maxLength: 500
+        descripcion:
+          type: string
+        imagen_url:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2000
+        fecha_inicio:
+          type: string
+          format: date
+          nullable: true
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        distancia:
+          type: number
+          format: double
+          readOnly: true
+        puntuacion:
+          type: integer
+          readOnly: true
+      required:
+      - distancia
+      - id
+      - puntuacion
+      - titulo
+    HistorialAsistencia:
+      type: object
+      description: Serializer para HistorialEventosView — basado en Asistencia con
+        status='completada'.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento_id:
+          type: integer
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        imagen_url:
+          type: string
+          readOnly: true
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/Ubicacion'
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+        visibilidad:
+          type: string
+          readOnly: true
+        ocultar_fechas:
+          type: boolean
+        es_permanente:
+          type: boolean
+        modalidad:
+          type: string
+      required:
+      - categorias
+      - descripcion
+      - es_permanente
+      - evento_id
+      - fecha_fin
+      - fecha_inicio
+      - id
+      - imagen_url
+      - modalidad
+      - ocultar_fechas
+      - titulo
+      - ubicacion
+      - visibilidad
+    MisEventos:
+      type: object
+      description: Serializer para MisEventosListView — incluye detalle del evento
+        anidado
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento_id:
+          type: integer
+        titulo:
+          type: string
+        descripcion:
+          type: string
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+        imagen_url:
+          type: string
+          readOnly: true
+        ubicacion:
+          allOf:
+          - $ref: '#/components/schemas/Ubicacion'
+          readOnly: true
+        categorias:
+          type: array
+          items:
+            $ref: '#/components/schemas/Categoria'
+          readOnly: true
+        visibilidad:
+          type: string
+          maxLength: 100
+        estado_moderacion:
+          type: string
+          maxLength: 100
+        max_participantes:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - categorias
+      - created_at
+      - descripcion
+      - evento_id
+      - fecha_fin
+      - fecha_inicio
+      - id
+      - imagen_url
+      - titulo
+      - ubicacion
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - message
+      - type
+    NotificationEs:
+      type: object
+      description: Serializer with Spanish field aliases for Flutter frontend (CAP-6).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        mensaje:
+          type: string
+          readOnly: true
+        leida:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - leida
+      - mensaje
+      - tipo
+    PaginatedAsistenciaList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Asistencia'
+    PaginatedAsistenciaProximoList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/AsistenciaProximo'
+    PaginatedChatMessageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+    PaginatedEventoGuardadoList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoGuardado'
+    PaginatedEventoListList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoList'
+    PaginatedFeedEventList:
+      type: object
+      required:
+      - results
+      properties:
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cD00ODY%3D"
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?cursor=cj0xJnA9NDg3
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedEvent'
+    PaginatedHistorialAsistenciaList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/HistorialAsistencia'
+    PaginatedMisEventosList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MisEventos'
+    PaginatedNotificationList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Notification'
+    PaginatedSolicitudParticipanteList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/SolicitudParticipante'
+    PatchedAsistencia:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento:
+          type: integer
+        user:
+          type: integer
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/StatusEnum'
+        validation_method:
+          allOf:
+          - $ref: '#/components/schemas/ValidationMethodEnum'
+          readOnly: true
+        validated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        qr_token:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        qr_token_expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+    PatchedEventoPrivadoCreate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        titulo:
+          type: string
+          maxLength: 500
+        descripcion:
+          type: string
+          default: ''
+        fecha_inicio:
+          type: string
+          format: date
+        fecha_fin:
+          type: string
+          format: date
+          nullable: true
+        direccion:
+          type: string
+          maxLength: 255
+        municipio:
+          type: string
+          maxLength: 100
+        codigo_postal:
+          type: string
+          maxLength: 20
+        provincia:
+          type: string
+          maxLength: 100
+        ubicacion_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        ubicacion_lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        max_participantes:
+          type: integer
+          default: 1
+        categorias:
+          type: array
+          items:
+            type: integer
+        imagen:
+          type: string
+          format: uri
+          nullable: true
+    PatchedNotification:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/TypeEnum'
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+        is_read:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedNotificationEs:
+      type: object
+      description: Serializer with Spanish field aliases for Flutter frontend (CAP-6).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        tipo:
+          type: string
+          readOnly: true
+        mensaje:
+          type: string
+          readOnly: true
+        leida:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedResponderSolicitudPrivada:
+      type: object
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoEnum'
+    PatchedUserLocationUpdate:
+      type: object
+      properties:
+        location_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
+        location_lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
+        location_text:
+          type: string
+          maxLength: 500
+    PatchedUserNotificationSetting:
+      type: object
+      properties:
+        solicitud:
+          type: boolean
+          title: Alertas de solicitudes
+        recordatorio:
+          type: boolean
+          title: Alertas de recordatorios
+        decision:
+          type: boolean
+          title: Alertas de decisiones
+        chat:
+          type: boolean
+          title: Alertas de chat
+        inactividad:
+          type: boolean
+          title: Alertas de inactividad
+    ResponderSolicitudPrivada:
+      type: object
+      properties:
+        estado:
+          $ref: '#/components/schemas/EstadoEnum'
+    SolicitudAcceso:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        evento_usuario:
+          type: integer
+          readOnly: true
+        solicitante:
+          type: integer
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        responded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - estado
+      - evento_usuario
+      - id
+      - responded_at
+      - solicitante
+    SolicitudParticipante:
+      type: object
+      description: Serializer for listing all solicitudes of an event (CAP-2).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        solicitante_id:
+          type: integer
+        solicitante_username:
+          type: string
+          readOnly: true
+        estado:
+          allOf:
+          - $ref: '#/components/schemas/EstadoEnum'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        token_qr_usado:
+          type: boolean
+          readOnly: true
+      required:
+      - created_at
+      - estado
+      - id
+      - solicitante_id
+      - solicitante_username
+      - token_qr_usado
+    StatusEnum:
+      enum:
+      - registrada
+      - completada
+      - fallida
+      type: string
+      description: |-
+        * `registrada` - Registrada
+        * `completada` - Completada
+        * `fallida` - Fallida
+    SwipeEvent:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        event:
+          type: integer
+        direction:
+          $ref: '#/components/schemas/DirectionEnum'
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - direction
+      - event
+      - id
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    TypeEnum:
+      enum:
+      - solicitud
+      - recordatorio
+      - decision
+      - chat
+      - inactividad
+      type: string
+      description: |-
+        * `solicitud` - Solicitud
+        * `recordatorio` - Recordatorio
+        * `decision` - Decisión
+        * `chat` - Mensaje de chat
+        * `inactividad` - Inactividad
+    Ubicacion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        direccion:
+          type: string
+          maxLength: 255
+        ciudad:
+          type: string
+          maxLength: 100
+        comarca:
+          type: string
+          maxLength: 100
+        codigo_postal:
+          type: string
+          maxLength: 100
+        latitud:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitud:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        comarca_detectada:
+          type: string
+          readOnly: true
+        es_comarca_valida:
+          type: string
+          readOnly: true
+      required:
+      - comarca_detectada
+      - es_comarca_valida
+      - id
+    UbicacionExternal:
+      type: object
+      properties:
+        latitud:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        longitud:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,6})?$
+          nullable: true
+        ciudad:
+          type: string
+          maxLength: 100
+        comarca:
+          type: string
+          maxLength: 100
+        direccion:
+          type: string
+          maxLength: 255
+        venue:
+          type: string
+          maxLength: 255
+    UserLocationUpdate:
+      type: object
+      properties:
+        location_lat:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
+        location_lon:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,6})?$
+          nullable: true
+        location_text:
+          type: string
+          maxLength: 500
+    UserNotificationSetting:
+      type: object
+      properties:
+        solicitud:
+          type: boolean
+          title: Alertas de solicitudes
+        recordatorio:
+          type: boolean
+          title: Alertas de recordatorios
+        decision:
+          type: boolean
+          title: Alertas de decisiones
+        chat:
+          type: boolean
+          title: Alertas de chat
+        inactividad:
+          type: boolean
+          title: Alertas de inactividad
+    ValidationMethodEnum:
+      enum:
+      - qr
+      - geolocation
+      type: string
+      description: |-
+        * `qr` - QR
+        * `geolocation` - Geolocalización
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    tokenAuth:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Token-based authentication with required prefix "Token"

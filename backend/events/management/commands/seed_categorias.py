@@ -1,3 +1,4 @@
+from django.core.cache import cache
 from django.core.management.base import BaseCommand
 
 from events.models import Categoria
@@ -31,4 +32,5 @@ class Command(BaseCommand):
             else:
                 self.stdout.write(f"  - {nombre} (ya existe)")
 
+        cache.delete("categorias_list")
         self.stdout.write(f"\nTotal creadas: {creadas}")

@@ -6,7 +6,6 @@ import 'package:aplec/utils/constants.dart';
 import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'badge_model.dart';
-import 'badge_hexagon_painter.dart';
 import 'badge_bottom_sheet.dart';
 import 'badge_display_widget.dart';
 

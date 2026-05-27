@@ -15,8 +15,15 @@ import '../widgets/category_picker_widget.dart';
 
 class EditPrivateEventScreen extends StatefulWidget {
   final OwnedEventModel event;
+  final PrivateEventService? service;
+  final ApiServiceFiltros? filtrosService;
 
-  const EditPrivateEventScreen({super.key, required this.event});
+  const EditPrivateEventScreen({
+    super.key,
+    required this.event,
+    this.service,
+    this.filtrosService,
+  });
 
   @override
   State<EditPrivateEventScreen> createState() => _EditPrivateEventScreenState();
@@ -40,7 +47,8 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   late final TextEditingController _descriptionController;
   late final TextEditingController _maxParticipantsController;
 
-  final PrivateEventService _service = PrivateEventService();
+  late final PrivateEventService _service;
+  late final ApiServiceFiltros _filtrosService;
 
   // Null until the user picks a new location; submit falls back to event data.
   GeocodingResult? _selectedLocation;
@@ -57,6 +65,8 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
   @override
   void initState() {
     super.initState();
+    _service = widget.service ?? PrivateEventService();
+    _filtrosService = widget.filtrosService ?? ApiServiceFiltros();
     final now = DateTime.now();
     _titleController = TextEditingController(text: widget.event.title);
     _descriptionController = TextEditingController(
@@ -72,7 +82,7 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
 
     _selectedCategoryIds = List<int>.from(widget.event.categoriaIds);
 
-    ApiServiceFiltros().getCategorias().then((cats) {
+    _filtrosService.getCategorias().then((cats) {
       if (mounted) setState(() => _categories = cats);
     });
   }
