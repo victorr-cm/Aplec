@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'badge_model.dart';
 import 'badge_hexagon_painter.dart';
@@ -68,7 +69,41 @@ class BadgeDisplayWidget extends StatelessWidget {
         fit: BoxFit.cover,
         alignment: Alignment.center,
         errorBuilder: (context, error, stackTrace) {
-          // Fallback if image fails to load
+          // If the PNG fails, try the JPEG variant (common mismatch).
+          try {
+            if (iconUrl != null && iconUrl.endsWith('.png')) {
+              final alt = iconUrl.replaceFirst(RegExp(r'\.png\$'), '.jpeg');
+              if (kDebugMode)
+                debugPrint(
+                  'BadgeDisplayWidget: primary asset failed, trying alt: $alt',
+                );
+              return Image.asset(
+                alt,
+                fit: BoxFit.cover,
+                alignment: Alignment.center,
+                errorBuilder: (ctx2, err2, st2) {
+                  if (kDebugMode) {
+                    debugPrint(
+                      'BadgeDisplayWidget: failed to load assets for $iconUrl and $alt',
+                    );
+                    debugPrint('Primary error: $error');
+                    debugPrint('Alt error: $err2');
+                  }
+                  return _buildVectorFallback();
+                },
+              );
+            }
+          } catch (e) {
+            if (kDebugMode)
+              debugPrint(
+                'BadgeDisplayWidget: error in errorBuilder fallback: $e',
+              );
+          }
+
+          if (kDebugMode)
+            debugPrint(
+              'BadgeDisplayWidget: failed to load asset $iconUrl -> $error',
+            );
           return _buildVectorFallback();
         },
       );
