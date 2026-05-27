@@ -267,19 +267,16 @@ class AvatarUploadView(APIView):
 
         file = serializer.validated_data["avatar"]
 
-        # Generar nombre único
-        extension = file.name.split(".")[-1]
+        extension = file.name.rsplit(".", 1)[-1].lower()
         filename = f"avatars/{request.user.id}/{uuid.uuid4()}.{extension}"
-        # en producción subir a S3 en vez de almacenar localmente.
         path = default_storage.save(filename, file)
-        url = default_storage.url(path)
 
         user = request.user
-        user.avatar = url
+        user.avatar = path
         user.save(update_fields=["avatar", "updated_at"])
 
         return Response(
-            {"avatar": url},
+            {"avatar": user.avatar.url},
             status=status.HTTP_200_OK,
         )
 
