@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'badge_model.dart';
 import 'badge_hexagon_painter.dart';
+import 'badge_display_widget.dart';
 import '../utils/constants.dart';
 
 // ── Category metadata helpers ─────────────────────────────────────────────
@@ -119,13 +120,11 @@ class _LockedSheet extends StatelessWidget {
           SizedBox(
             width: 80,
             height: 80,
-            child: CustomPaint(
-              painter: BadgeHexagonPainter(
-                categoryColor: categoryColor,
-                categoryIcon: categoryIcon,
-                isLocked: true,
-                level: badge.level,
-              ),
+            child: BadgeDisplayWidget(
+              badge: badge,
+              categoryColor: categoryColor,
+              categoryIcon: categoryIcon,
+              isLocked: true,
             ),
           ),
           const SizedBox(height: 16),
@@ -218,13 +217,11 @@ class _UnlockedSheet extends StatelessWidget {
           SizedBox(
             width: 80,
             height: 80,
-            child: CustomPaint(
-              painter: BadgeHexagonPainter(
-                categoryColor: categoryColor,
-                categoryIcon: categoryIcon,
-                isLocked: false,
-                level: badge.level,
-              ),
+            child: BadgeDisplayWidget(
+              badge: badge,
+              categoryColor: categoryColor,
+              categoryIcon: categoryIcon,
+              isLocked: false,
             ),
           ),
           const SizedBox(height: 16),
