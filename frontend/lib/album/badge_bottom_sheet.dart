@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'badge_model.dart';
-import 'badge_hexagon_painter.dart';
 import 'badge_display_widget.dart';
 import '../utils/constants.dart';
 
