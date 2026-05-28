@@ -672,7 +672,6 @@ class HistorialEventosView(generics.ListAPIView):
 
     serializer_class = HistorialAsistenciaSerializer
     permission_classes = [IsAuthenticated]
-    pagination_class = None
 
     def get_queryset(self):
         qs = (
