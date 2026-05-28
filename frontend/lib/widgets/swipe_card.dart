@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:aplec/models/event_model.dart';
 import 'package:aplec/utils/constants.dart';
+import 'package:aplec/widgets/event_image_placeholder.dart';
 
 class SwipeCard extends StatelessWidget {
   final EventModel event;
@@ -48,18 +49,14 @@ class SwipeCard extends StatelessWidget {
 
   Widget _buildImage() {
     if (event.imageUrl.isEmpty) {
-      return Container(
-        decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-      );
+      return const EventImagePlaceholder();
     }
     return CachedNetworkImage(
       imageUrl: event.imageUrl,
       fit: BoxFit.cover,
       errorWidget: (context, url, error) {
         if (kDebugMode) debugPrint('SwipeCard image error [$url]: $error');
-        return Container(
-          decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-        );
+        return const EventImagePlaceholder();
       },
     );
   }

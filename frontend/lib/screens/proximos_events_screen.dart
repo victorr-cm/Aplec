@@ -6,6 +6,7 @@ import '../gen_l10n/app_localizations.dart';
 import '../providers/event_provider.dart';
 import '../services/proximos_events_service.dart';
 import '../utils/constants.dart';
+import '../widgets/event_image_placeholder.dart';
 import 'event_detail_screen.dart';
 
 class ProximosEventsScreen extends StatefulWidget {
@@ -339,10 +340,10 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
                         ? Image.network(
                             widget.event.imagenUrl!,
                             fit: BoxFit.cover,
-                            errorBuilder: (context, error, _) =>
-                                _imageFallback(),
+                            errorBuilder: (_, _, _) =>
+                                const EventImagePlaceholder(),
                           )
-                        : _imageFallback(),
+                        : const EventImagePlaceholder(),
                   ),
                 ),
                 Expanded(
@@ -462,15 +463,6 @@ class _ProximoEventoCardState extends State<_ProximoEventoCard> {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _imageFallback() {
-    return Container(
-      color: AppColors.primary.withValues(alpha: 0.08),
-      child: const Center(
-        child: Icon(Icons.event_rounded, size: 32, color: AppColors.primary),
-      ),
     );
   }
 }

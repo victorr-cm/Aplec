@@ -11,6 +11,7 @@ import '../utils/constants.dart';
 import '../providers/event_provider.dart';
 import '../models/event_model.dart';
 import '../screens/event_detail_screen.dart';
+import '../widgets/event_image_placeholder.dart';
 import 'package:geolocator/geolocator.dart';
 
 // Opciones de zona: [tipo_filtro, valor_en_bd, coordenadas_mapa]
@@ -742,19 +743,18 @@ class _MapScreenState extends State<MapScreen>
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: event.imageUrl.isNotEmpty
-                    ? Image.network(
-                        event.imageUrl,
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          width: 40,
-                          height: 40,
-                          color: Colors.grey[200],
-                        ),
-                      )
-                    : Container(width: 40, height: 40, color: Colors.grey[200]),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: event.imageUrl.isNotEmpty
+                      ? Image.network(
+                          event.imageUrl,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) =>
+                              const EventImagePlaceholder(),
+                        )
+                      : const EventImagePlaceholder(),
+                ),
               ),
               title: Text(
                 event.title,

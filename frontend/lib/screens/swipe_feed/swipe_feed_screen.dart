@@ -6,6 +6,7 @@ import 'package:aplec/models/event_model.dart';
 import 'package:aplec/providers/swipe_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/widgets/swipe_card_stack.dart';
+import 'package:aplec/widgets/event_image_placeholder.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 
@@ -519,12 +520,12 @@ class _SwipeDetailOverlayState extends State<_SwipeDetailOverlay>
       fit: StackFit.expand,
       children: [
         imageUrl.isNotEmpty
-            ? CachedNetworkImage(imageUrl: imageUrl, fit: BoxFit.cover)
-            : Container(
-                decoration: const BoxDecoration(
-                  gradient: AppColors.primaryGradient,
-                ),
-              ),
+            ? CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: BoxFit.cover,
+                errorWidget: (_, _, _) => const EventImagePlaceholder(),
+              )
+            : const EventImagePlaceholder(),
         const DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(

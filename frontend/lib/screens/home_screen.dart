@@ -7,6 +7,7 @@ import '../providers/chat_provider.dart';
 import '../utils/constants.dart';
 import '../models/event_model.dart';
 import '../widgets/notification_bell.dart';
+import '../widgets/event_image_placeholder.dart';
 import '../gen_l10n/app_localizations.dart';
 import '../utils/category_utils.dart';
 import 'event_detail_screen.dart';
@@ -683,19 +684,18 @@ class _HomeScreenState extends State<HomeScreen>
               ),
               leading: ClipRRect(
                 borderRadius: BorderRadius.circular(8),
-                child: event.imageUrl.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: event.imageUrl,
-                        width: 40,
-                        height: 40,
-                        fit: BoxFit.cover,
-                        errorWidget: (context, url, error) => Container(
-                          width: 40,
-                          height: 40,
-                          color: Colors.grey[200],
-                        ),
-                      )
-                    : Container(width: 40, height: 40, color: Colors.grey[200]),
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: event.imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: event.imageUrl,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) =>
+                              const EventImagePlaceholder(),
+                        )
+                      : const EventImagePlaceholder(),
+                ),
               ),
               title: Text(
                 event.title,
@@ -739,70 +739,75 @@ class _HomeScreenState extends State<HomeScreen>
             child: Container(
               width: 160,
               margin: const EdgeInsets.only(right: 15),
-              decoration: BoxDecoration(
+              child: ClipRRect(
                 borderRadius: BorderRadius.circular(20),
-                color: Colors.grey[300],
-                image: event.imageUrl.isNotEmpty
-                    ? DecorationImage(
-                        image: CachedNetworkImageProvider(event.imageUrl),
-                        fit: BoxFit.cover,
-                        colorFilter: ColorFilter.mode(
-                          Colors.black.withValues(alpha: 0.3),
-                          BlendMode.darken,
-                        ),
-                      )
-                    : null,
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(15.0),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                child: Stack(
+                  fit: StackFit.expand,
                   children: [
-                    Text(
-                      event.title,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 5),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          _eventDateLabel(event),
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.8),
-                            fontSize: 12,
+                    if (event.imageUrl.isNotEmpty)
+                      CachedNetworkImage(
+                        imageUrl: event.imageUrl,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, _, _) => const EventImagePlaceholder(),
+                      )
+                    else
+                      const EventImagePlaceholder(),
+                    ColoredBox(color: Colors.black.withValues(alpha: 0.3)),
+                    Padding(
+                      padding: const EdgeInsets.all(15.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            event.title,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 14,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
-                        ),
-                        Consumer<ChatProvider>(
-                          builder: (context, chat, _) {
-                            final count =
-                                chat.unreadCounts[int.parse(event.id)] ?? 0;
-                            if (count == 0) return const SizedBox.shrink();
-                            return Container(
-                              padding: const EdgeInsets.all(6),
-                              decoration: const BoxDecoration(
-                                color: Colors.red,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Text(
-                                count > 99 ? '99+' : '$count',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.bold,
+                          const SizedBox(height: 5),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(
+                                _eventDateLabel(event),
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.8),
+                                  fontSize: 12,
                                 ),
                               ),
-                            );
-                          },
-                        ),
-                      ],
+                              Consumer<ChatProvider>(
+                                builder: (context, chat, _) {
+                                  final count =
+                                      chat.unreadCounts[int.parse(event.id)] ??
+                                      0;
+                                  if (count == 0)
+                                    return const SizedBox.shrink();
+                                  return Container(
+                                    padding: const EdgeInsets.all(6),
+                                    decoration: const BoxDecoration(
+                                      color: Colors.red,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Text(
+                                      count > 99 ? '99+' : '$count',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 10,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
                     ),
                   ],
                 ),

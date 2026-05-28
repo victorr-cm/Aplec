@@ -11,6 +11,7 @@ import '../services/geocoding_service.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 import '../widgets/address_picker_widget.dart';
+import '../widgets/event_image_placeholder.dart';
 import '../widgets/category_picker_widget.dart';
 
 class EditPrivateEventScreen extends StatefulWidget {
@@ -342,6 +343,8 @@ class _EditPrivateEventScreenState extends State<EditPrivateEventScreen> {
                               fit: BoxFit.cover,
                               width: double.infinity,
                               height: double.infinity,
+                              errorBuilder: (_, _, _) =>
+                                  const EventImagePlaceholder(),
                             ),
                           ),
                           Positioned(

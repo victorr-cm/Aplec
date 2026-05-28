@@ -6,6 +6,7 @@ import '../gen_l10n/app_localizations.dart';
 import '../models/event_model.dart';
 import '../utils/constants.dart';
 import '../services/event_service.dart';
+import '../widgets/event_image_placeholder.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
@@ -198,22 +199,14 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  CachedNetworkImage(
-                    imageUrl: widget.event.imageUrl.isNotEmpty
-                        ? widget.event.imageUrl
-                        : 'https://via.placeholder.com/400x300',
-                    fit: BoxFit.cover,
-                    errorWidget: (context, url, error) => Container(
-                      color: Colors.grey[300],
-                      child: const Center(
-                        child: Icon(
-                          Icons.image_not_supported,
-                          size: 48,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                  ),
+                  widget.event.imageUrl.isNotEmpty
+                      ? CachedNetworkImage(
+                          imageUrl: widget.event.imageUrl,
+                          fit: BoxFit.cover,
+                          errorWidget: (_, _, _) =>
+                              const EventImagePlaceholder(),
+                        )
+                      : const EventImagePlaceholder(),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

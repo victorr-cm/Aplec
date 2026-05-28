@@ -8,6 +8,7 @@ import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 import '../utils/media_url.dart';
+import '../widgets/event_image_placeholder.dart';
 import '../utils/owned_event_labels.dart';
 import 'chat_screen.dart';
 import 'edit_private_event_screen.dart';
@@ -223,15 +224,6 @@ class _PrivateEventHubScreenState extends State<PrivateEventHubScreen> {
     );
   }
 
-  Widget _imageFallback() {
-    return Container(
-      decoration: const BoxDecoration(gradient: AppColors.primaryGradient),
-      child: const Center(
-        child: Icon(Icons.event_rounded, size: 56, color: Colors.white54),
-      ),
-    );
-  }
-
   Widget? _countBadge(int? count) {
     if (_loadingCounts) {
       return const SizedBox(
@@ -333,10 +325,10 @@ class _PrivateEventHubScreenState extends State<PrivateEventHubScreen> {
                     CachedNetworkImage(
                       imageUrl: imageUrl,
                       fit: BoxFit.cover,
-                      errorWidget: (_, url, error) => _imageFallback(),
+                      errorWidget: (_, _, _) => const EventImagePlaceholder(),
                     )
                   else
-                    _imageFallback(),
+                    const EventImagePlaceholder(),
                   const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(

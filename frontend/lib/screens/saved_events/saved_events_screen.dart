@@ -6,6 +6,7 @@ import '../../providers/event_provider.dart';
 import '../../providers/saved_events_provider.dart';
 import '../../models/event_model.dart';
 import '../../utils/constants.dart';
+import '../../widgets/event_image_placeholder.dart';
 import '../event_detail_screen.dart';
 
 class SavedEventsScreen extends StatefulWidget {
@@ -252,21 +253,16 @@ class _SavedEventCard extends StatelessWidget {
             borderRadius: const BorderRadius.horizontal(
               left: Radius.circular(16),
             ),
-            child: CachedNetworkImage(
-              imageUrl: event.imageUrl,
+            child: SizedBox(
               width: 100,
               height: 100,
-              fit: BoxFit.cover,
-              errorWidget: (context, url, error) => Container(
-                width: 100,
-                height: 100,
-                color: Colors.grey.shade200,
-                child: Icon(
-                  Icons.image_outlined,
-                  color: Colors.grey.shade400,
-                  size: 32,
-                ),
-              ),
+              child: event.imageUrl.isNotEmpty
+                  ? CachedNetworkImage(
+                      imageUrl: event.imageUrl,
+                      fit: BoxFit.cover,
+                      errorWidget: (_, _, _) => const EventImagePlaceholder(),
+                    )
+                  : const EventImagePlaceholder(),
             ),
           ),
           const SizedBox(width: 14),

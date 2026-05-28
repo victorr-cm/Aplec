@@ -6,6 +6,7 @@ import '../models/owned_event_model.dart';
 import '../services/private_event_service.dart';
 import '../utils/constants.dart';
 import '../utils/media_url.dart';
+import '../widgets/event_image_placeholder.dart';
 import '../utils/owned_event_labels.dart';
 import 'create_private_event_screen.dart';
 import 'private_event_hub_screen.dart';
@@ -151,13 +152,6 @@ class _OwnedEventCard extends StatelessWidget {
 
   const _OwnedEventCard({required this.event, required this.onTap});
 
-  Widget _imageFallback() {
-    return Container(
-      color: Colors.grey.shade200,
-      child: Icon(Icons.event_rounded, size: 36, color: Colors.grey.shade400),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -197,9 +191,10 @@ class _OwnedEventCard extends StatelessWidget {
                       ? CachedNetworkImage(
                           imageUrl: imageUrl,
                           fit: BoxFit.cover,
-                          errorWidget: (_, url, error) => _imageFallback(),
+                          errorWidget: (_, _, _) =>
+                              const EventImagePlaceholder(),
                         )
-                      : _imageFallback(),
+                      : const EventImagePlaceholder(),
                 ),
               ),
               Expanded(
