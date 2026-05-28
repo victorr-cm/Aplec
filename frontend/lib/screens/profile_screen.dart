@@ -4,6 +4,7 @@ import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/proximos_events_provider.dart';
+import '../providers/historial_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/chat_provider.dart';
@@ -35,6 +36,7 @@ class _ProfileScreenState extends State<ProfileScreen>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
       context.read<ProximosEventsProvider>().refresh();
+      context.read<HistorialEventsProvider>().refresh();
     });
   }
 
@@ -298,26 +300,35 @@ class _ProfileScreenState extends State<ProfileScreen>
   // ─── STATS ROW ───────────────────────────────────────
 
   Widget _buildStatsRow(AppLocalizations l10n) {
-    return Consumer2<SavedEventsProvider, ProximosEventsProvider>(
-      builder: (context, savedProvider, proximosProvider, _) {
-        return Row(
-          children: [
-            _buildStatCard(
-              l10n.guardats,
-              '${savedProvider.totalSavedCount}',
-              Icons.bookmark_border,
-            ),
-            const SizedBox(width: 10),
-            _buildStatCard(
-              l10n.proxims,
-              '${proximosProvider.count}',
-              Icons.calendar_today_outlined,
-            ),
-            const SizedBox(width: 10),
-            _buildStatCard(l10n.historial, '0', Icons.history),
-          ],
-        );
-      },
+    return Consumer3<
+      SavedEventsProvider,
+      ProximosEventsProvider,
+      HistorialEventsProvider
+    >(
+      builder:
+          (context, savedProvider, proximosProvider, historialProvider, _) {
+            return Row(
+              children: [
+                _buildStatCard(
+                  l10n.guardats,
+                  '${savedProvider.totalSavedCount}',
+                  Icons.bookmark_border,
+                ),
+                const SizedBox(width: 10),
+                _buildStatCard(
+                  l10n.proxims,
+                  '${proximosProvider.count}',
+                  Icons.calendar_today_outlined,
+                ),
+                const SizedBox(width: 10),
+                _buildStatCard(
+                  l10n.historial,
+                  '${historialProvider.count}',
+                  Icons.history,
+                ),
+              ],
+            );
+          },
     );
   }
 

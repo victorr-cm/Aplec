@@ -85,10 +85,9 @@ class HistorialEventsService {
   /// Throws an [Exception] on network or server errors.
   /// [comarca] — optional filter: returns only events in that comarca.
   Future<List<HistorialEventoModel>> getHistorial({String? comarca}) async {
-    final query = StringBuffer('?page_size=1000');
-    if (comarca != null && comarca.isNotEmpty) {
-      query.write('&comarca=${Uri.encodeComponent(comarca)}');
-    }
+    final query = comarca != null && comarca.isNotEmpty
+        ? '?comarca=${Uri.encodeComponent(comarca)}'
+        : '';
     try {
       final response = await _api.get(
         '/eventos/historial/$query',

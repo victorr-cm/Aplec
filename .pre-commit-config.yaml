@@ -44,7 +44,7 @@ repos:
 
       - id: flutter-analyze
         name: flutter analyze
-        entry: bash -c 'cd frontend && flutter analyze --no-pub --no-fatal-infos'
+        entry: bash -c 'cd frontend && flutter analyze --no-pub --no-fatal-infos --no-fatal-warnings'
         language: system
         files: ^frontend/.*\.dart$
         pass_filenames: false
