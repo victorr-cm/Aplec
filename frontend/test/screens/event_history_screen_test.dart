@@ -39,8 +39,14 @@ void main() {
 
   testWidgets('shows loading then empty state', (tester) async {
     when(
-      () => mockService.getHistorial(comarca: any(named: 'comarca')),
-    ).thenAnswer((_) async => []);
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: any(named: 'comarca'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const HistorialPage(totalCount: 0, events: [], hasNext: false),
+    );
 
     await tester.pumpWidget(buildScreen());
     expect(find.byType(CircularProgressIndicator), findsOneWidget);
@@ -51,8 +57,14 @@ void main() {
 
   testWidgets('shows events when history is not empty', (tester) async {
     when(
-      () => mockService.getHistorial(comarca: any(named: 'comarca')),
-    ).thenAnswer((_) async => [_event]);
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: any(named: 'comarca'),
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const HistorialPage(totalCount: 1, events: [_event], hasNext: false),
+    );
 
     await tester.pumpWidget(buildScreen());
     await tester.pumpAndSettle();
@@ -63,7 +75,10 @@ void main() {
 
   testWidgets('shows error and retry button on failure', (tester) async {
     when(
-      () => mockService.getHistorial(comarca: any(named: 'comarca')),
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: any(named: 'comarca'),
+      ),
     ).thenThrow(Exception('Sin conexión'));
 
     await tester.pumpWidget(buildScreen());
@@ -74,23 +89,41 @@ void main() {
 
   testWidgets('loads with comarca filter from constructor', (tester) async {
     when(
-      () => mockService.getHistorial(comarca: 'Barcelonès'),
-    ).thenAnswer((_) async => []);
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: 'Barcelonès',
+      ),
+    ).thenAnswer(
+      (_) async =>
+          const HistorialPage(totalCount: 0, events: [], hasNext: false),
+    );
 
     await tester.pumpWidget(buildScreen(comarcaFilter: 'Barcelonès'));
     await tester.pumpAndSettle();
 
-    verify(() => mockService.getHistorial(comarca: 'Barcelonès')).called(1);
+    verify(
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: 'Barcelonès',
+      ),
+    ).called(1);
   });
 
   testWidgets('retry reloads history after error', (tester) async {
     var calls = 0;
     when(
-      () => mockService.getHistorial(comarca: any(named: 'comarca')),
+      () => mockService.getHistorialPage(
+        page: any(named: 'page'),
+        comarca: any(named: 'comarca'),
+      ),
     ).thenAnswer((_) async {
       calls++;
       if (calls == 1) throw Exception('fail');
-      return [_event];
+      return const HistorialPage(
+        totalCount: 1,
+        events: [_event],
+        hasNext: false,
+      );
     });
 
     await tester.pumpWidget(buildScreen());

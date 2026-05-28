@@ -13,8 +13,7 @@ class HistorialEventsProvider extends ChangeNotifier {
 
   Future<void> refresh() async {
     try {
-      final events = await _service.getHistorial();
-      _count = events.length;
+      _count = await _service.getCount();
       notifyListeners();
     } catch (e) {
       if (kDebugMode) debugPrint('HistorialEventsProvider error: $e');

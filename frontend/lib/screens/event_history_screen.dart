@@ -67,12 +67,15 @@ class EventHistoryScreen extends StatefulWidget {
 
 class _EventHistoryScreenState extends State<EventHistoryScreen> {
   late final HistorialEventsService _service;
+  final ScrollController _scrollController = ScrollController();
 
   bool _isLoading = true;
+  bool _isLoadingMore = false;
   String? _error;
   List<HistorialEventoModel> _events = const [];
+  int _page = 0;
+  bool _hasMore = true;
 
-  /// Currently active comarca filter (null = all comarques).
   String? _selectedComarca;
 
   @override
@@ -80,24 +83,57 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
     super.initState();
     _service = widget.serviceOverride ?? HistorialEventsService();
     _selectedComarca = widget.comarcaFilter;
+    _scrollController.addListener(_onScroll);
     _loadHistorial();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      _loadMore();
+    }
   }
 
   Future<void> _loadHistorial() async {
     setState(() {
       _isLoading = true;
       _error = null;
+      _events = const [];
+      _page = 0;
+      _hasMore = true;
     });
+    await _loadMore();
+    if (mounted) setState(() => _isLoading = false);
+  }
+
+  Future<void> _loadMore() async {
+    if (_isLoadingMore || !_hasMore) return;
+    setState(() => _isLoadingMore = true);
 
     try {
-      final events = await _service.getHistorial(comarca: _selectedComarca);
+      final result = await _service.getHistorialPage(
+        page: _page + 1,
+        comarca: _selectedComarca,
+      );
       if (!mounted) return;
-      setState(() => _events = events);
+      setState(() {
+        _events = [..._events, ...result.events];
+        _page += 1;
+        _hasMore = result.hasNext;
+      });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      if (_page == 0) {
+        setState(() => _error = e.toString().replaceFirst('Exception: ', ''));
+      }
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) setState(() => _isLoadingMore = false);
     }
   }
 
@@ -124,7 +160,6 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
           builder: (_, scrollController) {
             return Column(
               children: [
-                // ── Handle ────────────────────────────────────────
                 Container(
                   margin: const EdgeInsets.only(top: 12, bottom: 4),
                   width: 40,
@@ -134,7 +169,6 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
                     borderRadius: BorderRadius.circular(2),
                   ),
                 ),
-                // ── Title ─────────────────────────────────────────
                 Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -151,14 +185,12 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
                   ),
                 ),
                 Divider(height: 1, color: Colors.grey.shade200),
-                // ── List ──────────────────────────────────────────
                 Expanded(
                   child: ListView.builder(
                     controller: scrollController,
                     itemCount: _kComarcaNames.length + 1,
                     itemBuilder: (_, i) {
                       if (i == 0) {
-                        // "All comarques" option
                         final isAll = _selectedComarca == null;
                         return ListTile(
                           leading: Icon(
@@ -190,7 +222,6 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
                           },
                         );
                       }
-
                       final name = _kComarcaNames[i - 1];
                       final isSelected = name == _selectedComarca;
                       return ListTile(
@@ -267,14 +298,12 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
       ),
       body: Column(
         children: [
-          // ── Filter row ──────────────────────────────────────────
           _ComarcaFilterChip(
             selected: _selectedComarca,
             l10n: l10n,
             onTap: () => _showComarcaPickerSheet(l10n),
             onClear: () => _applyComarcaFilter(null),
           ),
-          // ── Content ─────────────────────────────────────────────
           Expanded(
             child: RefreshIndicator(
               onRefresh: _loadHistorial,
@@ -381,11 +410,22 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
     }
 
     return ListView.separated(
+      controller: _scrollController,
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-      itemCount: _events.length,
+      itemCount: _events.length + (_hasMore ? 1 : 0),
       separatorBuilder: (_, __) => const SizedBox(height: 14),
-      itemBuilder: (_, i) => _EventHistoryCard(event: _events[i]),
+      itemBuilder: (_, i) {
+        if (i == _events.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16),
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.primary),
+            ),
+          );
+        }
+        return _EventHistoryCard(event: _events[i]);
+      },
     );
   }
 }

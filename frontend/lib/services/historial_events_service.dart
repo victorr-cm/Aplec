@@ -3,7 +3,6 @@ import 'dart:async';
 import 'dart:io';
 import 'api_service.dart';
 
-/// Model for a single entry in the event history (uses MisEventosSerializer shape).
 class HistorialEventoModel {
   final int id;
   final int eventoId;
@@ -68,6 +67,18 @@ class HistorialEventoModel {
   }
 }
 
+class HistorialPage {
+  final int totalCount;
+  final List<HistorialEventoModel> events;
+  final bool hasNext;
+
+  const HistorialPage({
+    required this.totalCount,
+    required this.events,
+    required this.hasNext,
+  });
+}
+
 /// Service that communicates with GET /api/eventos/historial/
 class HistorialEventsService {
   static final HistorialEventsService _instance =
@@ -81,29 +92,43 @@ class HistorialEventsService {
 
   final ApiService _api;
 
-  /// Returns the list of past events the authenticated user has attended/organised.
-  /// Throws an [Exception] on network or server errors.
-  /// [comarca] — optional filter: returns only events in that comarca.
-  Future<List<HistorialEventoModel>> getHistorial({String? comarca}) async {
-    final query = comarca != null && comarca.isNotEmpty
-        ? '?comarca=${Uri.encodeComponent(comarca)}'
-        : '';
+  /// Fetches only the first page and returns the total count from the envelope.
+  /// Cheap: transfers at most PAGE_SIZE rows.
+  Future<int> getCount({String? comarca}) async {
+    final page = await getHistorialPage(page: 1, comarca: comarca);
+    return page.totalCount;
+  }
+
+  /// Returns one page of historial events.
+  /// [page] is 1-based. [comarca] optionally filters by comarca name.
+  Future<HistorialPage> getHistorialPage({
+    int page = 1,
+    String? comarca,
+  }) async {
+    final params = StringBuffer('?page=$page');
+    if (comarca != null && comarca.isNotEmpty) {
+      params.write('&comarca=${Uri.encodeComponent(comarca)}');
+    }
     try {
       final response = await _api.get(
-        '/eventos/historial/$query',
+        '/eventos/historial/$params',
         requiresAuth: true,
       );
 
       if (response.statusCode == 200) {
         final dynamic decoded = jsonDecode(utf8.decode(response.bodyBytes));
-        final List<dynamic> items = decoded is List
-            ? decoded
-            : (decoded['results'] as List? ?? []);
-        return items
-            .map(
-              (e) => HistorialEventoModel.fromJson(e as Map<String, dynamic>),
-            )
-            .toList();
+        final int totalCount = decoded['count'] as int? ?? 0;
+        final bool hasNext = decoded['next'] != null;
+        final List<dynamic> items = decoded['results'] as List? ?? [];
+        return HistorialPage(
+          totalCount: totalCount,
+          events: items
+              .map(
+                (e) => HistorialEventoModel.fromJson(e as Map<String, dynamic>),
+              )
+              .toList(),
+          hasNext: hasNext,
+        );
       }
 
       if (response.statusCode == 401) {
