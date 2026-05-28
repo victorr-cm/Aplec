@@ -19,6 +19,7 @@ Color _categoryColor(String category) {
     'cultura': Color(0xFFEE9B00),
     'fiesta': Color(0xFFD81159),
     'otros': Color(0xFF9B5DE5),
+    'teatre': Color(0xFF7209B7),
   };
   return map[category] ?? const Color(0xFFF15BB5);
 }
@@ -31,6 +32,7 @@ IconData _categoryIcon(String category) {
     'cultura': Icons.theater_comedy_rounded,
     'fiesta': Icons.festival_rounded,
     'otros': Icons.auto_awesome_rounded,
+    'teatre': Icons.theater_comedy_rounded,
   };
   return map[category] ?? Icons.emoji_events_rounded;
 }
