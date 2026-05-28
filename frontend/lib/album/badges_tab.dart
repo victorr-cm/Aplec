@@ -39,10 +39,6 @@ IconData _categoryIcon(String category) {
 
 // ── BadgesTab ─────────────────────────────────────────────────────────────────
 
-/// The badges tab of [AlbumScreen].
-///
-/// Renders a horizontal scrollable category selection bar + swipeable PageView
-/// so that each badge theme is presented on its own beautiful screen.
 class BadgesTab extends StatefulWidget {
   const BadgesTab({super.key});
 
@@ -52,16 +48,13 @@ class BadgesTab extends StatefulWidget {
 
 class _BadgesTabState extends State<BadgesTab>
     with SingleTickerProviderStateMixin {
-  late final PageController _pageController;
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnim;
   bool _loadRequested = false;
-  int _currentPage = 0;
 
   @override
   void initState() {
     super.initState();
-    _pageController = PageController();
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -89,7 +82,6 @@ class _BadgesTabState extends State<BadgesTab>
 
   @override
   void dispose() {
-    _pageController.dispose();
     _pulseController.dispose();
     super.dispose();
   }
@@ -167,405 +159,235 @@ class _BadgesTabState extends State<BadgesTab>
 
         final categories = badgeProvider.categories;
         final specials = badgeProvider.specialBadges;
-        final totalPages = categories.length + (specials.isNotEmpty ? 1 : 0);
+        final locale = Localizations.localeOf(context).languageCode;
 
-        return Column(
-          children: [
-            // ── Top Horizontal Scrollable Tab Bar (Pills) ─────────────────
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              child: Row(
-                children: List.generate(totalPages, (i) {
-                  final isSelected = _currentPage == i;
-                  final String name;
-                  final Color color;
-                  final IconData icon;
+        return ListView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          itemCount: categories.length + (specials.isNotEmpty ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index < categories.length) {
+              final cat = categories[index];
+              final color = _categoryColor(cat.category);
+              final icon = _categoryIcon(cat.category);
 
-                  if (i < categories.length) {
-                    final cat = categories[i];
-                    name = translateCategoryName(
-                      cat.category,
-                      Localizations.localeOf(context).languageCode,
-                    );
-                    color = _categoryColor(cat.category);
-                    icon = _categoryIcon(cat.category);
-                  } else {
-                    name = AppLocalizations.of(context)!.insigniesEspecials;
-                    color = const Color(0xFFFFD700);
-                    icon = Icons.auto_awesome;
-                  }
-
-                  return GestureDetector(
-                    onTap: () {
-                      _pageController.animateToPage(
-                        i,
-                        duration: const Duration(milliseconds: 300),
-                        curve: Curves.easeInOut,
-                      );
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      margin: const EdgeInsets.only(right: 8),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 10,
-                      ),
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // ── Category progress card ──────────────────────────
+                    Container(
+                      padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: isSelected ? color : Colors.white,
-                        borderRadius: BorderRadius.circular(20),
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.03),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
                         border: Border.all(
-                          color: isSelected
-                              ? color
-                              : Colors.grey.withValues(alpha: 0.15),
+                          color: Colors.grey.withValues(alpha: 0.1),
                           width: 1,
                         ),
-                        boxShadow: isSelected
-                            ? [
-                                BoxShadow(
-                                  color: color.withValues(alpha: 0.3),
-                                  blurRadius: 8,
-                                  offset: const Offset(0, 4),
-                                ),
-                              ]
-                            : [],
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            icon,
-                            color: isSelected ? Colors.white : Colors.grey[600],
-                            size: 18,
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(icon, color: color, size: 28),
                           ),
-                          const SizedBox(width: 8),
-                          Text(
-                            name,
-                            style: GoogleFonts.outfit(
-                              color: isSelected
-                                  ? Colors.white
-                                  : Colors.grey[700],
-                              fontWeight: FontWeight.bold,
-                              fontSize: 14,
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  translateCategoryName(cat.category, locale),
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.black87,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  AppLocalizations.of(context)!.badgesProgress(
+                                    cat.earnedBadges,
+                                    cat.totalBadges,
+                                  ),
+                                  style: GoogleFonts.outfit(
+                                    color: Colors.grey[600],
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            decoration: BoxDecoration(
+                              border: Border.all(
+                                color: color.withValues(alpha: 0.3),
+                              ),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${cat.earnedBadges} / ${cat.totalBadges}',
+                              style: GoogleFonts.outfit(
+                                color: color,
+                                fontSize: 13,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                           ),
                         ],
                       ),
                     ),
-                  );
-                }),
-              ),
-            ),
+                    const SizedBox(height: 16),
 
-            // ── Swipeable PageView ─────────────────────────────────────────
-            Expanded(
-              child: PageView.builder(
-                controller: _pageController,
-                onPageChanged: (page) {
-                  setState(() {
-                    _currentPage = page;
-                  });
-                },
-                itemCount: totalPages,
-                itemBuilder: (context, index) {
-                  if (index < categories.length) {
-                    // Standard Category Page
-                    final cat = categories[index];
-                    final color = _categoryColor(cat.category);
-                    final icon = _categoryIcon(cat.category);
-
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Premium Category Progress Card
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.03),
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                              border: Border.all(
-                                color: Colors.grey.withValues(alpha: 0.1),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(icon, color: color, size: 28),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        translateCategoryName(
-                                          cat.category,
-                                          Localizations.localeOf(
-                                            context,
-                                          ).languageCode,
-                                        ),
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.black87,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        AppLocalizations.of(
-                                          context,
-                                        )!.badgesProgress(
-                                          cat.earnedBadges,
-                                          cat.totalBadges,
-                                        ),
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.grey[600],
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    border: Border.all(
-                                      color: color.withValues(alpha: 0.3),
-                                    ),
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Text(
-                                    '${cat.earnedBadges} / ${cat.totalBadges}',
-                                    style: GoogleFonts.outfit(
-                                      color: color,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                    // ── Badge grid ─────────────────────────────────────
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            childAspectRatio: 0.85,
                           ),
-                          const SizedBox(height: 24),
-
-                          // Grid of badges
-                          GridView.builder(
-                            shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
-                            gridDelegate:
-                                const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  mainAxisSpacing: 16,
-                                  crossAxisSpacing: 16,
-                                  childAspectRatio: 0.85,
-                                ),
-                            itemCount: cat.badges.length,
-                            itemBuilder: (_, i) => _BadgeCard(
-                              badge: cat.badges[i],
-                              color: color,
-                              icon: icon,
-                              onTap: () => showBadgeBottomSheet(
-                                context,
-                                cat.badges[i],
-                                color,
-                                icon,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // Swipe hint at the bottom
-                          Center(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: Colors.grey[300],
-                                  size: 10,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  AppLocalizations.of(context)!.lliscaCategoria,
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.grey[400],
-                                    fontSize: 11,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  color: Colors.grey[300],
-                                  size: 10,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+                      itemCount: cat.badges.length,
+                      itemBuilder: (_, i) => _BadgeCard(
+                        badge: cat.badges[i],
+                        color: color,
+                        icon: icon,
+                        onTap: () => showBadgeBottomSheet(
+                          context,
+                          cat.badges[i],
+                          color,
+                          icon,
+                        ),
                       ),
-                    );
-                  } else {
-                    // Specials Page
-                    final color = const Color(0xFFFFD700);
-                    final icon = Icons.auto_awesome;
+                    ),
+                  ],
+                ),
+              );
+            }
 
-                    return SingleChildScrollView(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      physics: const BouncingScrollPhysics(),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          // Premium Specials Progress Card
-                          Container(
-                            padding: const EdgeInsets.all(20),
-                            decoration: BoxDecoration(
-                              color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: Colors.black.withValues(alpha: 0.03),
-                                  blurRadius: 15,
-                                  offset: const Offset(0, 5),
-                                ),
-                              ],
-                              border: Border.all(
-                                color: Colors.grey.withValues(alpha: 0.1),
-                                width: 1,
-                              ),
-                            ),
-                            child: Row(
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.all(12),
-                                  decoration: BoxDecoration(
-                                    color: color.withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(icon, color: color, size: 28),
-                                ),
-                                const SizedBox(width: 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        AppLocalizations.of(
-                                          context,
-                                        )!.insigniesEspecials,
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.black87,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w900,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        AppLocalizations.of(
-                                          context,
-                                        )!.insigniesEspecDesc,
-                                        style: GoogleFonts.outfit(
-                                          color: Colors.grey[600],
-                                          fontSize: 13,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 24),
+            // ── Specials section ────────────────────────────────────────
+            const color = Color(0xFFFFD700);
+            const icon = Icons.auto_awesome;
 
-                          // Grid of special badges
-                          AnimatedBuilder(
-                            animation: _pulseAnim,
-                            builder: (context, child) => GridView.builder(
-                              shrinkWrap: true,
-                              physics: const NeverScrollableScrollPhysics(),
-                              gridDelegate:
-                                  const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 3,
-                                    mainAxisSpacing: 16,
-                                    crossAxisSpacing: 16,
-                                    childAspectRatio: 0.85,
-                                  ),
-                              itemCount: specials.length,
-                              itemBuilder: (_, i) {
-                                final badge = specials[i];
-                                final catColor = _categoryColor(badge.category);
-                                final catIcon = _categoryIcon(badge.category);
-                                return _SpecialBadgeCard(
-                                  badge: badge,
-                                  color: catColor,
-                                  icon: catIcon,
-                                  pulseOpacity: _pulseAnim.value,
-                                  onTap: () => showBadgeBottomSheet(
-                                    context,
-                                    badge,
-                                    catColor,
-                                    catIcon,
-                                  ),
-                                );
-                              },
-                            ),
-                          ),
-                          const SizedBox(height: 24),
-
-                          // Swipe hint at the bottom
-                          Center(
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Icon(
-                                  Icons.arrow_back_ios_new_rounded,
-                                  color: Colors.grey[300],
-                                  size: 10,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  AppLocalizations.of(context)!.lliscaCategoria,
-                                  style: GoogleFonts.outfit(
-                                    color: Colors.grey[400],
-                                    fontSize: 11,
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                Icon(
-                                  Icons.arrow_forward_ios_rounded,
-                                  color: Colors.grey[300],
-                                  size: 10,
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.03),
+                          blurRadius: 15,
+                          offset: const Offset(0, 5),
+                        ),
+                      ],
+                      border: Border.all(
+                        color: Colors.grey.withValues(alpha: 0.1),
+                        width: 1,
                       ),
-                    );
-                  }
-                },
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: color.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(icon, color: color, size: 28),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.insigniesEspecials,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.black87,
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                AppLocalizations.of(
+                                  context,
+                                )!.insigniesEspecDesc,
+                                style: GoogleFonts.outfit(
+                                  color: Colors.grey[600],
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  AnimatedBuilder(
+                    animation: _pulseAnim,
+                    builder: (context, _) => GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 3,
+                            mainAxisSpacing: 16,
+                            crossAxisSpacing: 16,
+                            childAspectRatio: 0.85,
+                          ),
+                      itemCount: specials.length,
+                      itemBuilder: (_, i) {
+                        final badge = specials[i];
+                        final catColor = _categoryColor(badge.category);
+                        final catIcon = _categoryIcon(badge.category);
+                        return _SpecialBadgeCard(
+                          badge: badge,
+                          color: catColor,
+                          icon: catIcon,
+                          pulseOpacity: _pulseAnim.value,
+                          onTap: () => showBadgeBottomSheet(
+                            context,
+                            badge,
+                            catColor,
+                            catIcon,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ),
-          ],
+            );
+          },
         );
       },
     );
