@@ -103,6 +103,7 @@ class _EventHistoryScreenState extends State<EventHistoryScreen> {
   Future<void> _loadHistorial() async {
     setState(() {
       _isLoading = true;
+      _isLoadingMore = false;
       _error = null;
       _events = const [];
       _page = 0;
