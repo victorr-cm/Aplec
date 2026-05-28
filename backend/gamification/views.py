@@ -27,8 +27,10 @@ class UserBadgeProgressView(APIView):
         user = request.user
 
         # Obtenemos las asistencias completadas del usuario
-        attendances = Asistencia.objects.filter(user=user, status="completada").select_related(
-            "evento"
+        attendances = (
+            Asistencia.objects.filter(user=user, status="completada")
+            .select_related("evento")
+            .prefetch_related("evento__categorias")
         )
 
         import unicodedata

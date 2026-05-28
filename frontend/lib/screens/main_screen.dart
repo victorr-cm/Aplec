@@ -8,6 +8,8 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 import '../providers/saved_events_provider.dart';
 import '../providers/proximos_events_provider.dart';
+import '../providers/badge_provider.dart';
+import '../providers/historial_events_provider.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
@@ -21,18 +23,34 @@ class MainScreen extends StatefulWidget {
   State<MainScreen> createState() => _MainScreenState();
 }
 
-class _MainScreenState extends State<MainScreen> {
+class _MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
   int _selectedIndex = 0;
   late final PageController _pageController;
   bool _onboardingChecked = false;
+  DateTime? _lastResumeRefresh;
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _pageController = PageController(initialPage: _selectedIndex);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<NotificationProvider>().start();
     });
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    final now = DateTime.now();
+    if (_lastResumeRefresh != null &&
+        now.difference(_lastResumeRefresh!) < const Duration(seconds: 60)) {
+      return;
+    }
+    _lastResumeRefresh = now;
+    if (!mounted) return;
+    context.read<BadgeProvider>().refreshAll();
+    context.read<HistorialEventsProvider>().refresh();
   }
 
   @override
@@ -51,6 +69,7 @@ class _MainScreenState extends State<MainScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _pageController.dispose();
     super.dispose();
   }
@@ -63,13 +82,18 @@ class _MainScreenState extends State<MainScreen> {
     const ProfileScreen(),
   ];
 
+  static const int _albumIndex = 3;
   static const int _profileIndex = 4;
 
   void _onTabChanged(int index) {
     setState(() => _selectedIndex = index);
+    if (index == _albumIndex) {
+      context.read<BadgeProvider>().refreshAll();
+    }
     if (index == _profileIndex) {
       context.read<SavedEventsProvider>().loadSavedEvents();
       context.read<ProximosEventsProvider>().refresh();
+      context.read<HistorialEventsProvider>().refresh();
     }
   }
 

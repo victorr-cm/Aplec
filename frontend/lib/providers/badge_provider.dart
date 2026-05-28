@@ -91,12 +91,16 @@ class BadgeProvider extends ChangeNotifier {
     }
   }
 
-  /// Refresh everything (pull-to-refresh).
+  /// Refresh everything (pull-to-refresh or after an attendance validation).
+  /// Clears existing data first so downstream guards always re-trigger a load.
   Future<void> refreshAll() async {
+    _badgeResponse = null;
+    _comarcasStatus = {};
+    notifyListeners();
     await Future.wait([loadBadges(), loadComarcas()]);
   }
 
-  /// Refresh badges (pull-to-refresh or after an event attendance).
+  /// Refresh badges only (lightweight variant).
   Future<void> refreshBadges() async {
     await loadBadges();
   }
