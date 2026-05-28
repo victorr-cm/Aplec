@@ -9,6 +9,9 @@ import '../services/event_service.dart';
 import 'package:provider/provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
+import '../providers/badge_provider.dart';
+import '../providers/ranking_provider.dart';
+import '../providers/historial_events_provider.dart';
 
 import 'chat_screen.dart';
 import 'my_entrades_screen.dart';
@@ -682,6 +685,11 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
             backgroundColor: Colors.green,
           ),
         );
+        if (!alreadyConfirmed) {
+          context.read<BadgeProvider>().refreshAll();
+          context.read<RankingProvider>().refreshGlobal();
+          context.read<HistorialEventsProvider>().refresh();
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
