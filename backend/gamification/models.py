@@ -5,11 +5,17 @@ from django.db import models
 class Badge(models.Model):
     CATEGORY_CHOICES = [
         ("musica", "Música"),
-        ("deporte", "Deporte"),
-        ("gastronomia", "Gastronomía"),
-        ("cultura", "Cultura"),
-        ("fiesta", "Fiesta"),
-        ("otros", "Otros"),
+        ("teatre", "Teatre"),
+        ("dansa", "Dansa"),
+        ("cinema", "Cinema"),
+        ("museus i patrimoni", "Museus i patrimoni"),
+        ("gastronomia", "Gastronomia"),
+        ("esports i natura", "Esports i natura"),
+        ("tradicions i cultura popular", "Tradicions i cultura popular"),
+        ("infantil i familiar", "Infantil i familiar"),
+        ("literatura", "Literatura"),
+        ("exposicions", "Exposicions"),
+        ("altres", "Altres"),
     ]
 
     LEVEL_CHOICES = [

@@ -18,7 +18,7 @@ def evaluate_racha_fines_semana(user, badge):
     """
     required_weeks = badge.condition_value.get("weeks", 3)
     asistencias = (
-        Asistencia.objects.filter(user=user)
+        Asistencia.objects.filter(user=user, status="completada")
         .select_related("evento")
         .order_by("-evento__fecha_inicio")
     )
