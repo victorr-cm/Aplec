@@ -6,6 +6,8 @@ import '../services/api_service_filtros.dart';
 import '../services/auth_service.dart';
 import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
+import '../providers/saved_events_provider.dart';
+import '../providers/proximos_events_provider.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'map_screen.dart';
@@ -60,6 +62,16 @@ class _MainScreenState extends State<MainScreen> {
     const AlbumScreen(),
     const ProfileScreen(),
   ];
+
+  static const int _profileIndex = 4;
+
+  void _onTabChanged(int index) {
+    setState(() => _selectedIndex = index);
+    if (index == _profileIndex) {
+      context.read<SavedEventsProvider>().loadSavedEvents();
+      context.read<ProximosEventsProvider>().refresh();
+    }
+  }
 
   Future<void> _maybeShowGustosOnboarding() async {
     final user = context.read<AuthProvider>().currentUser;
@@ -177,9 +189,7 @@ class _MainScreenState extends State<MainScreen> {
         physics: (_selectedIndex == 1 || _selectedIndex == 3)
             ? const NeverScrollableScrollPhysics()
             : const ClampingScrollPhysics(),
-        onPageChanged: (index) {
-          setState(() => _selectedIndex = index);
-        },
+        onPageChanged: _onTabChanged,
         children: _screens,
       ),
       bottomNavigationBar: Container(
@@ -195,7 +205,7 @@ class _MainScreenState extends State<MainScreen> {
         child: BottomNavigationBar(
           currentIndex: _selectedIndex,
           onTap: (index) {
-            setState(() => _selectedIndex = index);
+            _onTabChanged(index);
             _pageController.animateToPage(
               index,
               duration: const Duration(milliseconds: 300),

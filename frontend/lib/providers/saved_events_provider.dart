@@ -17,6 +17,14 @@ class SavedEventsProvider extends ChangeNotifier {
   bool get isLoading => _isLoading;
   String? get error => _error;
 
+  /// Real-time count including optimistic pending saves not yet in [savedEvents].
+  int get totalSavedCount {
+    final pendingNew = _pendingSavedIds
+        .where((id) => !_savedEvents.any((e) => e.id == id))
+        .length;
+    return _savedEvents.length + pendingNew;
+  }
+
   bool isSaved(String eventId) {
     return _pendingSavedIds.contains(eventId) ||
         _savedEvents.any((e) => e.id == eventId);

@@ -20,6 +20,7 @@ import 'package:aplec/providers/badge_provider.dart';
 import 'package:aplec/providers/ranking_provider.dart';
 import 'package:aplec/providers/chat_provider.dart';
 import 'package:aplec/providers/locale_provider.dart';
+import 'package:aplec/providers/proximos_events_provider.dart';
 import 'package:aplec/utils/constants.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -67,6 +68,7 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => BadgeProvider()),
         ChangeNotifierProvider(create: (_) => RankingProvider()),
         ChangeNotifierProvider(create: (_) => ChatProvider()),
+        ChangeNotifierProvider(create: (_) => ProximosEventsProvider()),
         ChangeNotifierProvider.value(value: localeProvider),
       ],
       child: const AplecApp(),
