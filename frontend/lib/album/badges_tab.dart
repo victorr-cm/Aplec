@@ -14,12 +14,18 @@ import 'badge_display_widget.dart';
 Color _categoryColor(String category) {
   const map = {
     'musica': Color(0xFF219EBC),
-    'deporte': Color(0xFF06D6A0),
-    'gastronomia': Color(0xFFE76F51),
-    'cultura': Color(0xFFEE9B00),
-    'fiesta': Color(0xFFD81159),
-    'otros': Color(0xFF9B5DE5),
     'teatre': Color(0xFF7209B7),
+    'dansa': Color(0xFFD81159),
+    'cinema': Color(0xFF023E8A),
+    'museus i patrimoni': Color(0xFF6A4C93),
+    'gastronomia': Color(0xFFE76F51),
+    'esports i natura': Color(0xFF06D6A0),
+    'tradicions i cultura popular': Color(0xFFEE9B00),
+    'infantil i familiar': Color(0xFFF77F00),
+    'literatura': Color(0xFF4361EE),
+    'exposicions': Color(0xFF3A86FF),
+    'altres': Color(0xFF9B5DE5),
+    'natura i esport': Color(0xFF06D6A0),
   };
   return map[category] ?? const Color(0xFFF15BB5);
 }
@@ -27,12 +33,18 @@ Color _categoryColor(String category) {
 IconData _categoryIcon(String category) {
   const map = {
     'musica': Icons.music_note_rounded,
-    'deporte': Icons.sports_soccer_rounded,
-    'gastronomia': Icons.restaurant_rounded,
-    'cultura': Icons.theater_comedy_rounded,
-    'fiesta': Icons.festival_rounded,
-    'otros': Icons.auto_awesome_rounded,
     'teatre': Icons.theater_comedy_rounded,
+    'dansa': Icons.directions_run_rounded,
+    'cinema': Icons.movie_rounded,
+    'museus i patrimoni': Icons.museum_rounded,
+    'gastronomia': Icons.restaurant_rounded,
+    'esports i natura': Icons.sports_soccer_rounded,
+    'tradicions i cultura popular': Icons.festival_rounded,
+    'infantil i familiar': Icons.child_care_rounded,
+    'literatura': Icons.menu_book_rounded,
+    'exposicions': Icons.palette_rounded,
+    'altres': Icons.auto_awesome_rounded,
+    'natura i esport': Icons.nature_rounded,
   };
   return map[category] ?? Icons.emoji_events_rounded;
 }
