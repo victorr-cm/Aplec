@@ -85,7 +85,10 @@ class MapTab extends StatefulWidget {
   State<MapTab> createState() => _MapTabState();
 }
 
-class _MapTabState extends State<MapTab> {
+class _MapTabState extends State<MapTab> with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
   final TransformationController _ctrl = TransformationController();
   final GlobalKey<CataloniaMapWidgetState> _mapKey =
       GlobalKey<CataloniaMapWidgetState>();
@@ -176,6 +179,7 @@ class _MapTabState extends State<MapTab> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context); // required by AutomaticKeepAliveClientMixin
     final l10n = AppLocalizations.of(context)!;
 
     return Consumer<BadgeProvider>(

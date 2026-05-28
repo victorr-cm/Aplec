@@ -6,6 +6,7 @@ import 'package:aplec/providers/auth_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
 import 'package:aplec/providers/locale_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
+import 'package:aplec/providers/proximos_events_provider.dart';
 import 'package:aplec/providers/saved_events_provider.dart';
 import 'package:aplec/screens/profile_screen.dart';
 import 'package:aplec/screens/edit_profile_screen.dart';
@@ -48,7 +49,6 @@ void main() {
   late MockApiService mockApiService;
   late MockSavedEventService mockSavedEventService;
   late MockNotificationService mockNotificationService;
-  late ProximosEventsService proximosService;
 
   final testUser = UserModel(
     id: 1,
@@ -62,7 +62,6 @@ void main() {
     mockApiService = MockApiService();
     mockSavedEventService = MockSavedEventService();
     mockNotificationService = MockNotificationService();
-    proximosService = ProximosEventsService.forTesting(mockApiService);
 
     when(
       () => mockAuthService.getCurrentUser(),
@@ -101,6 +100,11 @@ void main() {
             filtrosService: MockApiServiceFiltros(),
           ),
         ),
+        ChangeNotifierProvider(
+          create: (_) => ProximosEventsProvider(
+            service: ProximosEventsService.forTesting(mockApiService),
+          ),
+        ),
       ],
       child: MaterialApp(
         locale: const Locale('es'),
@@ -108,7 +112,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         initialRoute: '/profile',
         routes: {
-          '/profile': (_) => ProfileScreen(proximosService: proximosService),
+          '/profile': (_) => const ProfileScreen(),
           '/': (_) => const _HomeScreen(),
         },
       ),

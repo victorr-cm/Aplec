@@ -3,10 +3,10 @@ import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/event_provider.dart';
 import '../providers/saved_events_provider.dart';
+import '../providers/proximos_events_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/locale_provider.dart';
 import '../providers/chat_provider.dart';
-import '../services/proximos_events_service.dart';
 import 'join_by_code_dialog.dart';
 import 'my_entrades_screen.dart';
 import 'my_events_screen.dart';
@@ -18,9 +18,7 @@ import '../utils/constants.dart';
 import '../gen_l10n/app_localizations.dart';
 
 class ProfileScreen extends StatefulWidget {
-  final ProximosEventsService? proximosService;
-
-  const ProfileScreen({super.key, this.proximosService});
+  const ProfileScreen({super.key});
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -30,25 +28,14 @@ class _ProfileScreenState extends State<ProfileScreen>
     with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
-  int _proximosCount = 0;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<SavedEventsProvider>().loadSavedEvents();
-      _loadProximosCount();
+      context.read<ProximosEventsProvider>().refresh();
     });
-  }
-
-  Future<void> _loadProximosCount() async {
-    try {
-      final service = widget.proximosService ?? ProximosEventsService();
-      final events = await service.getProximos();
-      if (mounted) setState(() => _proximosCount = events.length);
-    } catch (_) {
-      // Count stays 0 on error
-    }
   }
 
   void _showNotificationSettingsSheet(BuildContext context) {
@@ -311,19 +298,19 @@ class _ProfileScreenState extends State<ProfileScreen>
   // ─── STATS ROW ───────────────────────────────────────
 
   Widget _buildStatsRow(AppLocalizations l10n) {
-    return Consumer<SavedEventsProvider>(
-      builder: (context, savedProvider, _) {
+    return Consumer2<SavedEventsProvider, ProximosEventsProvider>(
+      builder: (context, savedProvider, proximosProvider, _) {
         return Row(
           children: [
             _buildStatCard(
               l10n.guardats,
-              '${savedProvider.savedEvents.length}',
+              '${savedProvider.totalSavedCount}',
               Icons.bookmark_border,
             ),
             const SizedBox(width: 10),
             _buildStatCard(
               l10n.proxims,
-              '$_proximosCount',
+              '${proximosProvider.count}',
               Icons.calendar_today_outlined,
             ),
             const SizedBox(width: 10),

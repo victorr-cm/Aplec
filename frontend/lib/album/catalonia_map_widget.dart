@@ -25,6 +25,10 @@ class CataloniaMapWidget extends StatefulWidget {
 
 class CataloniaMapWidgetState extends State<CataloniaMapWidget>
     with SingleTickerProviderStateMixin {
+  // Parsed SVG paths are expensive to compute — cache them for the app's lifetime.
+  static List<_ComarcaPath>? _cachedPaths;
+  static Rect? _cachedBounds;
+
   List<_ComarcaPath> _paths = [];
   bool _isLoading = true;
   Rect _bounds = Rect.fromLTWH(0, 0, 425, 400);
@@ -82,7 +86,13 @@ class CataloniaMapWidgetState extends State<CataloniaMapWidget>
     _pulseAnim = Tween<double>(begin: 0.85, end: 1.0).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-    _loadSvg();
+    if (_cachedPaths != null) {
+      _paths = _cachedPaths!;
+      _bounds = _cachedBounds!;
+      _isLoading = false;
+    } else {
+      _loadSvg();
+    }
   }
 
   @override
@@ -112,6 +122,9 @@ class CataloniaMapWidgetState extends State<CataloniaMapWidget>
         total = total == null ? b : total.expandToInclude(b);
         loaded.add(_ComarcaPath(id: id, path: path, bounds: b));
       }
+
+      _cachedPaths = loaded;
+      if (total != null) _cachedBounds = total;
 
       if (!mounted) return;
       setState(() {
