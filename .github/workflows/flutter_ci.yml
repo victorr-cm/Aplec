@@ -7,10 +7,12 @@ on:
     branches: [ "main", "develop" ]
     paths:
       - "frontend/**"
+      - ".github/workflows/flutter_ci.yml"
   pull_request:
     branches: [ "main", "develop" ]
     paths:
       - "frontend/**"
+      - ".github/workflows/flutter_ci.yml"
 
 jobs:
   test-and-lint:
@@ -29,7 +31,8 @@ jobs:
       - name: Configurar Flutter
         uses: subosito/flutter-action@v2
         with:
-          channel: 'stable' # Usa la versión estable más reciente de Flutter
+          channel: 'stable'
+          flutter-version: '3.41.5' # Versión fijada: evita que nuevas reglas rompan la CI
 
       # 3. Crea el .env a partir del ejemplo (el .env real está en .gitignore)
       - name: Crear .env para CI
