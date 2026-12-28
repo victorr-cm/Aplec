@@ -72,7 +72,7 @@ class BadgeDisplayWidget extends StatelessWidget {
           // If the PNG fails, try the JPEG variant (common mismatch).
           try {
             if (iconUrl.endsWith('.png')) {
-              final alt = iconUrl.replaceFirst(RegExp(r'\.png\$'), '.jpeg');
+              final alt = iconUrl.replaceFirst(RegExp(r'\.png$'), '.jpeg');
               if (kDebugMode)
                 debugPrint(
                   'BadgeDisplayWidget: primary asset failed, trying alt: $alt',
