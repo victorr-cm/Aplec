@@ -16,6 +16,9 @@ class UserBadgeProgressViewTest(TestCase):
         self.user = User.objects.create_user(email="user@test.com", password="password")
         self.other_user = User.objects.create_user(email="other@test.com", password="password")
 
+        # Las migraciones cargan insignias; se eliminan para aislar el test
+        Badge.objects.all().delete()
+
         # Create Badge
         self.badge_musica_1 = Badge.objects.create(
             name="Música Bronce",

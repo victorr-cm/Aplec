@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'package:aplec/gen_l10n/app_localizations.dart';
 import 'package:aplec/models/user_model.dart';
 import 'package:aplec/providers/auth_provider.dart';
+import 'package:aplec/providers/chat_provider.dart';
 import 'package:aplec/providers/event_provider.dart';
+import 'package:aplec/providers/historial_events_provider.dart';
 import 'package:aplec/providers/locale_provider.dart';
 import 'package:aplec/providers/notification_provider.dart';
 import 'package:aplec/providers/proximos_events_provider.dart';
@@ -19,6 +21,8 @@ import 'package:aplec/screens/join_by_code_dialog.dart';
 import 'package:aplec/services/api_service.dart';
 import 'package:aplec/services/api_service_filtros.dart';
 import 'package:aplec/services/auth_service.dart';
+import 'package:aplec/services/chat_service.dart';
+import 'package:aplec/services/historial_events_service.dart';
 import 'package:aplec/services/notification_service.dart';
 import 'package:aplec/services/proximos_events_service.dart';
 import 'package:aplec/services/saved_event_service.dart';
@@ -38,6 +42,8 @@ class MockSavedEventService extends Mock implements SavedEventService {}
 
 class MockNotificationService extends Mock implements NotificationService {}
 
+class MockChatService extends Mock implements ChatService {}
+
 class _HomeScreen extends StatelessWidget {
   const _HomeScreen();
   @override
@@ -49,6 +55,7 @@ void main() {
   late MockApiService mockApiService;
   late MockSavedEventService mockSavedEventService;
   late MockNotificationService mockNotificationService;
+  late MockChatService mockChatService;
 
   final testUser = UserModel(
     id: 1,
@@ -62,6 +69,7 @@ void main() {
     mockApiService = MockApiService();
     mockSavedEventService = MockSavedEventService();
     mockNotificationService = MockNotificationService();
+    mockChatService = MockChatService();
 
     when(
       () => mockAuthService.getCurrentUser(),
@@ -79,6 +87,16 @@ void main() {
     when(
       () => mockApiService.get('/eventos/proximos/', requiresAuth: true),
     ).thenAnswer((_) async => http.Response(jsonEncode([]), 200));
+    when(
+      () =>
+          mockApiService.get('/eventos/historial/?page=1', requiresAuth: true),
+    ).thenAnswer(
+      (_) async => http.Response(
+        jsonEncode({'count': 0, 'next': null, 'results': []}),
+        200,
+      ),
+    );
+    when(() => mockChatService.closeConnection()).thenAnswer((_) async {});
   });
 
   Widget buildProfileScreen() {
@@ -104,6 +122,14 @@ void main() {
           create: (_) => ProximosEventsProvider(
             service: ProximosEventsService.forTesting(mockApiService),
           ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => HistorialEventsProvider(
+            service: HistorialEventsService.forTesting(mockApiService),
+          ),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => ChatProvider(chatService: mockChatService),
         ),
       ],
       child: MaterialApp(
@@ -181,6 +207,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Home'), findsOneWidget);
+      verify(() => mockChatService.closeConnection()).called(1);
       verify(() => mockAuthService.logout()).called(1);
     });
 
