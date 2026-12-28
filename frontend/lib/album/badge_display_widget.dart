@@ -71,7 +71,7 @@ class BadgeDisplayWidget extends StatelessWidget {
         errorBuilder: (context, error, stackTrace) {
           // If the PNG fails, try the JPEG variant (common mismatch).
           try {
-            if (iconUrl != null && iconUrl.endsWith('.png')) {
+            if (iconUrl.endsWith('.png')) {
               final alt = iconUrl.replaceFirst(RegExp(r'\.png\$'), '.jpeg');
               if (kDebugMode)
                 debugPrint(
