@@ -4,6 +4,18 @@ Agenda cultural de Catalunya con gamificación: descubre eventos deslizando tarj
 
 Proyecto full stack en equipo de siete personas para la asignatura **PES** (Projecte d'Enginyeria del Software) de la **FIB, UPC**, entre marzo y mayo de 2026.
 
+## Capturas
+
+| Swipe feed | Detalle del evento | Inicio |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/swipe.gif" alt="Descubrir eventos deslizando tarjetas" width="240"> | <img src="docs/screenshots/detalle.jpg" alt="Detalle de un evento" width="240"> | <img src="docs/screenshots/inicio.jpg" alt="Pantalla de inicio con recomendaciones" width="240"> |
+
+| Insignias | Mapa de comarcas | Evento privado |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/insignias.jpg" alt="Álbum de insignias" width="240"> | <img src="docs/screenshots/mapa-comarcas.jpg" alt="Mapa de comarcas visitadas" width="240"> | <img src="docs/screenshots/evento-privado.jpg" alt="Panel de gestión de un evento privado" width="240"> |
+
+Los usuarios son ficticios. Los eventos y sus imágenes proceden de la [Agenda Cultural de la Generalitat](https://agenda.cultura.gencat.cat), importados desde Dades Obertes.
+
 ## Funcionalidades
 
 - **Descubrimiento de eventos**: feed con gestos de deslizamiento, búsqueda con filtros y mapa.
