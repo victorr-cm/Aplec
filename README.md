@@ -1,118 +1,92 @@
 # L'APLEC
 
-Agenda cultural de Catalunya con gamificación. Proyecto full stack: backend API REST (Django) y aplicación móvil/web (Flutter).
+Agenda cultural de Catalunya con gamificación: descubre eventos deslizando tarjetas, organiza eventos privados con acceso por QR y colecciona insignias por asistir.
 
-## Estructura del repositorio
+Proyecto full stack en equipo de siete personas para la asignatura **PES** (Projecte d'Enginyeria del Software) de la **FIB, UPC**, entre marzo y mayo de 2026.
+
+## Funcionalidades
+
+- **Descubrimiento de eventos**: feed con gestos de deslizamiento, búsqueda con filtros y mapa.
+- **Eventos privados**: creación, solicitudes de acceso, entradas con QR y escáner.
+- **Gamificación**: insignias, rankings y mapa cultural por comarcas.
+- **Chat** en tiempo real por evento y **notificaciones push**.
+- **Cuentas**: registro con email o Google e interfaz en catalán, castellano e inglés.
+- **Datos abiertos**: importación periódica de eventos desde Dades Obertes de la Generalitat.
+
+## Arquitectura
 
 ```
-Aplec/
-├── backend/     # API Django + Django REST Framework + PostgreSQL (Docker)
-├── frontend/    # App Flutter (Android, iOS, web)
-└── README.md    # Este archivo
+App Flutter (Android / iOS)
+        │  REST + JWT          │  WebSocket
+        ▼                      ▼
+      Django 6 · Django REST Framework · Channels
+        │                      │
+   PostgreSQL 16         Redis 7 ── Celery (worker y beat)
 ```
 
----
+| Capa | Tecnologías |
+|---|---|
+| Frontend | Flutter, Provider, flutter_map, Firebase Messaging |
+| Backend | Django, DRF, SimpleJWT, Channels, Celery, drf-spectacular |
+| Datos | PostgreSQL, Redis |
+| Calidad | GitHub Actions, pre-commit, flake8, black, `flutter analyze`, SonarQube |
+| Despliegue | Docker, nginx, AWS (EC2, RDS, S3, ECR) |
 
-## Requisitos generales
+El backend se divide en apps de Django por dominio: `users`, `events`, `feed`, `gamification`, `chat`, `notifications`, `moderation` y `external_api`. El frontend separa pantallas, providers y servicios.
 
-- **Backend:** Docker y Docker Compose (y opcionalmente `make`)
-- **Frontend:** [Flutter SDK](https://docs.flutter.dev/get-started/install) (y Android Studio / Xcode si vas a desarrollar para móvil)
+## Mi contribución
 
----
+Soy **Victor Carilla** ([@victorr-cm](https://github.com/victorr-cm)). Trabajé sobre todo en el frontend, con partes de backend:
 
-## Backend (API)
-
-1. Entra en la carpeta del backend:
-   ```bash
-   cd backend
-   ```
-
-2. Crea el archivo de entorno a partir del ejemplo:
-   ```bash
-   cp .env.example .env
-   ```
-   Edita `.env` si quieres cambiar la clave secreta o las credenciales de la base de datos (por defecto `aplec`/`aplec`).
-
-3. Levanta los servicios con Docker:
-   ```bash
-   make up-build
-   ```
-   (O sin make: `docker compose up -d --build`)
-
-4. La API queda disponible en **http://localhost:8001**. El admin de Django en **http://localhost:8001/admin/** (crea un superusuario con `make createsuperuser`).
-
-Más comandos y detalles en **[backend/README.md](backend/README.md)**.
-
----
-
-## Frontend (Flutter)
-
-1. Entra en la carpeta del frontend:
-   ```bash
-   cd frontend
-   ```
-
-2. Instala dependencias:
-   ```bash
-   flutter pub get
-   ```
-
-3. Ejecuta la app:
-   - Web: `flutter run -d chrome`
-   - Android/iOS: conecta un dispositivo o inicia un emulador y ejecuta `flutter run`
-
-Ver `flutter doctor` si falta configurar el entorno (Android SDK, etc.).
-
----
-
-## Resumen rápido para nuevos en el equipo
-
-| Paso | Backend | Frontend |
-|-----|---------|----------|
-| 1 | `cd backend` | `cd frontend` |
-| 2 | `cp .env.example .env` | — |
-| 3 | `make up-build` | `flutter pub get` |
-| 4 | Abrir http://localhost:8001 | `flutter run -d chrome` (o otro dispositivo) |
-
----
-
-## Setup para desarrollo
-
-### Instalar pre-commit hooks (solo la primera vez)
-
-Desde la **raíz del repo** (`Aplec/`):
+- **Swipe feed**: gestos, animaciones, detalle expandible y actualización optimista de la interfaz.
+- **Eventos privados**: ciclo de vida completo en app y backend, con solicitudes, entradas y QR.
+- **Gamificación**: álbum de insignias, rankings y mapa interactivo de comarcas.
+- **Autenticación en la app**: login, registro y Google Sign-In.
+- **Eventos guardados e historial**, con filtro por comarca y check-in por GPS.
+- **Internacionalización** y tests unitarios, de widgets y de integración.
 
 ```bash
-pip install -r backend/requirements-dev.txt
-pre-commit install
+git log --author="Victor Carilla" --no-merges
 ```
 
-Esto instala hooks que se ejecutan automáticamente antes de cada commit:
+## Equipo
 
-| Hook | Qué hace | Aplica a |
-|------|----------|----------|
-| **black** | Formatea código Python | `backend/` |
-| **flake8** | Lint de código Python | `backend/` |
-| **isort** | Ordena imports Python | `backend/` |
-| **dart format** | Formatea código Dart | `frontend/` |
-| **flutter analyze** | Lint de código Dart | `frontend/` |
-| trailing-whitespace | Elimina espacios al final de línea | Todo |
-| end-of-file-fixer | Asegura newline al final | Todo |
-| check-yaml | Valida archivos YAML | Todo |
-| check-merge-conflict | Detecta marcadores de conflicto | Todo |
+- Victor Carilla ([@victorr-cm](https://github.com/victorr-cm))
+- Martí Bessa López ([@Xinafoato](https://github.com/Xinafoato))
+- Mohamed Ech-Chantoufy Aourram ([@moha-ech](https://github.com/moha-ech))
+- Aina Oskam ([@ainaoskaam](https://github.com/ainaoskaam))
+- Anna Escobosa ([@annaa621](https://github.com/annaa621))
+- Izan Guerrero Sevilla ([@Guerrero018](https://github.com/Guerrero018))
+- Mohamed Amara El Houiti ([@AmaraX7](https://github.com/AmaraX7))
 
-Si algún hook falla, el commit se bloquea. Black, isort y dart format auto-corrigen los archivos — solo hay que hacer `git add` de nuevo y re-commitear.
+## Ejecución en local
 
-### Ejecutar manualmente en todo el proyecto
+**Backend** (requiere Docker):
 
 ```bash
-pre-commit run --all-files
+cd backend
+cp .env.example .env
+make up-build
+make migrate
 ```
 
-**Requisitos:** Python 3.x y Flutter SDK en el PATH.
+La API queda en `http://localhost:8001` y su documentación Swagger en `http://localhost:8001/api/docs/`.
 
----
+**Frontend** (requiere Flutter):
 
-## Licencia y contacto
+```bash
+cd frontend
+cp .env.example .env
+flutter pub get
+flutter run
+```
 
-Proyecto universitario. Ver documentación en cada carpeta (`backend/README.md`, `frontend/`) para más detalle.
+Más detalles en [backend/README.md](backend/README.md) y [frontend/README.md](frontend/README.md).
+
+## Sobre esta copia
+
+Es una copia de portfolio del repositorio privado del equipo. Conserva los commits y su autoría, pero se reescribió el historial para retirar claves, correos y archivos internos.
+
+Las credenciales de Firebase y Google son valores de relleno: las notificaciones push y Google Sign-In necesitan un proyecto de Firebase propio.
+
+El proyecto no tiene licencia de código abierto. Los derechos pertenecen a sus autores.
